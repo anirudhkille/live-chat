@@ -1,8 +1,8 @@
+import { Text } from "@/components/app-text";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   StyleSheet,
-  Text,
   TouchableOpacity,
   View,
 } from "react-native";

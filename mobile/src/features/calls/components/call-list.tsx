@@ -1,10 +1,10 @@
+import { Text } from "@/components/app-text";
 import { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
   RefreshControl,
   SectionList,
   StyleSheet,
-  Text,
   TouchableOpacity,
   View,
 } from "react-native";

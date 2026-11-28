@@ -45,7 +45,7 @@ export function usePeerPublicKeys(ids: string[]) {
   const idsKey = useMemo(
     () =>
       Array.from(new Set(ids.filter(Boolean)))
-        .toSorted()
+        .sort()
         .join("\u0000"),
     [ids],
   );

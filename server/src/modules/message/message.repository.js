@@ -4,6 +4,14 @@ import { AppError } from "../../utils/AppError.js";
 export const withDetails = {
   include: {
     attachments: true,
+    sender: {
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        avatar: true,
+      },
+    },
     reads: {
       where: { user: { readReceipts: true } },
       take: 1,

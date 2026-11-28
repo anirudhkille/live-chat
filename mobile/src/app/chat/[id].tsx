@@ -1,3 +1,4 @@
+import { Text, TextInput } from "@/components/app-text";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -8,8 +9,6 @@ import {
   KeyboardAvoidingView,
   Platform,
   StyleSheet,
-  Text,
-  TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
@@ -21,6 +20,7 @@ import {
 } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   RecordingPresets,
   requestRecordingPermissionsAsync,
@@ -48,6 +48,7 @@ import {
   conversationApi,
   messageApi,
 } from "@/features/conversations/api/conversation-api";
+import { UserAvatar } from "@/features/groups/components/user-avatar";
 import { userApi } from "@/features/users/api/user-api";
 import {
   DECRYPTION_FAILED_TEXT,
@@ -68,7 +69,9 @@ import {
   socket,
 } from "@/lib/socket";
 import { useAuthStore } from "@/store/auth-store";
+import { formatRelativeTime } from "@/lib/datetime";
 import { useAppTheme } from "@/theme/use-app-theme";
+import { fonts } from "@/theme/typography";
 import {
   getApiErrorMessage,
   type Attachment,
@@ -217,6 +220,64 @@ type TypingEvent = {
   isTyping?: boolean;
 };
 
+function ChatHeaderTitle() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { palette } = useAppTheme();
+  const { data: conversation } = useQuery({
+    queryKey: ["conversation", id],
+    queryFn: () => conversationApi.getById(id!),
+    enabled: !!id,
+  });
+
+  const title = conversation?.name ?? "Chat";
+  const subtitle = conversation
+    ? conversation.isGroup
+      ? `${conversation.participants?.length ?? 0} members`
+      : conversation.isOnline
+        ? "online"
+        : conversation.lastOnlineAt
+          ? `last seen ${formatRelativeTime(conversation.lastOnlineAt)}`
+          : (conversation.email ?? "")
+    : "";
+
+  return (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+      {conversation ? (
+        <UserAvatar
+          uri={conversation.photoUrl}
+          name={conversation.name}
+          email={conversation.email}
+          size={32}
+        />
+      ) : null}
+      <View style={{ flexShrink: 1 }}>
+        <Text
+          numberOfLines={1}
+          style={{
+            color: palette.text,
+            fontFamily: fonts.semibold,
+            fontSize: 15,
+          }}
+        >
+          {title}
+        </Text>
+        {subtitle ? (
+          <Text
+            numberOfLines={1}
+            style={{
+              color: conversation?.isOnline ? "#16a34a" : palette.textMuted,
+              fontFamily: fonts.regular,
+              fontSize: 11,
+            }}
+          >
+            {subtitle}
+          </Text>
+        ) : null}
+      </View>
+    </View>
+  );
+}
+
 function ChatHeaderActions() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -276,6 +337,7 @@ export default function ChatScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { palette } = useAppTheme();
   const styles = useMemo(() => createStyles(palette), [palette]);
+  const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
   const currentUser = useAuthStore((state) => state.user);
   const currentUserId = currentUser?.id;
@@ -1320,7 +1382,10 @@ export default function ChatScreen() {
       return counts;
     }, {});
     const edited =
-      item.updatedAt && item.updatedAt !== item.createdAt && !item.deletedAt;
+      Boolean(item.updatedAt) &&
+      !item.deletedAt &&
+      new Date(item.updatedAt).getTime() - new Date(item.createdAt).getTime() >
+        1000;
     const messageText =
       item.decryptionState === "failed"
         ? DECRYPTION_FAILED_TEXT
@@ -1513,13 +1578,14 @@ export default function ChatScreen() {
 
   return (
     <KeyboardAvoidingView
-      style={styles.container}
+      style={[styles.container, { paddingBottom: insets.bottom }]}
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
       <Stack.Screen
         options={{
-          title: conversation?.name ?? "Chat",
-          headerRight: ChatHeaderActions,
+          headerTitle: () => <ChatHeaderTitle />,
+          headerTitleAlign: "left",
+          headerRight: () => <ChatHeaderActions />,
         }}
       />
 

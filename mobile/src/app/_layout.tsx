@@ -1,4 +1,11 @@
 import { QueryClientProvider } from "@tanstack/react-query";
+import {
+  Geist_400Regular,
+  Geist_500Medium,
+  Geist_600SemiBold,
+  Geist_700Bold,
+} from "@expo-google-fonts/geist";
+import { useFonts } from "expo-font";
 import * as Notifications from "expo-notifications";
 import { router, Stack, useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -15,6 +22,7 @@ import { clearSharedSessionState } from "@/lib/session-cleanup";
 import { queryClient } from "@/lib/query-client";
 import { useAuthStore } from "@/store/auth-store";
 import { useAppTheme } from "@/theme/use-app-theme";
+import { fonts } from "@/theme/typography";
 
 const SAFE_ID_PATTERN = /^[A-Za-z0-9_-]{8,64}$/;
 
@@ -112,6 +120,12 @@ function SessionLifecycle() {
 export default function RootLayout() {
   const token = useAuthStore((state) => state.token);
   const { scheme, palette } = useAppTheme();
+  const [fontsLoaded, fontError] = useFonts({
+    Geist_400Regular,
+    Geist_500Medium,
+    Geist_600SemiBold,
+    Geist_700Bold,
+  });
 
   useAuthGate();
 
@@ -125,6 +139,8 @@ export default function RootLayout() {
     }
   }, [token]);
 
+  if (!fontsLoaded && !fontError) return null;
+
   return (
     <QueryClientProvider client={queryClient}>
       <NotificationRouter />
@@ -136,6 +152,10 @@ export default function RootLayout() {
           screenOptions={{
             headerShown: false,
             contentStyle: { backgroundColor: palette.background },
+            headerTitleStyle: {
+              color: palette.text,
+              fontFamily: fonts.semibold,
+            },
           }}
         >
           <Stack.Screen
@@ -145,7 +165,10 @@ export default function RootLayout() {
               title: "Chat",
               headerStyle: { backgroundColor: palette.background },
               headerTintColor: palette.text,
-              headerTitleStyle: { color: palette.text, fontWeight: "600" },
+              headerTitleStyle: {
+                color: palette.text,
+                fontFamily: fonts.semibold,
+              },
               headerShadowVisible: false,
             }}
           />
@@ -156,7 +179,10 @@ export default function RootLayout() {
               title: "New group",
               headerStyle: { backgroundColor: palette.background },
               headerTintColor: palette.text,
-              headerTitleStyle: { color: palette.text, fontWeight: "600" },
+              headerTitleStyle: {
+                color: palette.text,
+                fontFamily: fonts.semibold,
+              },
               headerShadowVisible: false,
             }}
           />
@@ -167,7 +193,10 @@ export default function RootLayout() {
               title: "Group info",
               headerStyle: { backgroundColor: palette.background },
               headerTintColor: palette.text,
-              headerTitleStyle: { color: palette.text, fontWeight: "600" },
+              headerTitleStyle: {
+                color: palette.text,
+                fontFamily: fonts.semibold,
+              },
               headerShadowVisible: false,
             }}
           />
@@ -178,7 +207,10 @@ export default function RootLayout() {
               title: "Edit profile",
               headerStyle: { backgroundColor: palette.background },
               headerTintColor: palette.text,
-              headerTitleStyle: { color: palette.text, fontWeight: "600" },
+              headerTitleStyle: {
+                color: palette.text,
+                fontFamily: fonts.semibold,
+              },
               headerShadowVisible: false,
             }}
           />
@@ -189,7 +221,10 @@ export default function RootLayout() {
               title: "Appearance",
               headerStyle: { backgroundColor: palette.background },
               headerTintColor: palette.text,
-              headerTitleStyle: { color: palette.text, fontWeight: "600" },
+              headerTitleStyle: {
+                color: palette.text,
+                fontFamily: fonts.semibold,
+              },
               headerShadowVisible: false,
             }}
           />
@@ -200,7 +235,10 @@ export default function RootLayout() {
               title: "Notifications",
               headerStyle: { backgroundColor: palette.background },
               headerTintColor: palette.text,
-              headerTitleStyle: { color: palette.text, fontWeight: "600" },
+              headerTitleStyle: {
+                color: palette.text,
+                fontFamily: fonts.semibold,
+              },
               headerShadowVisible: false,
             }}
           />
@@ -211,7 +249,10 @@ export default function RootLayout() {
               title: "New chat",
               headerStyle: { backgroundColor: palette.background },
               headerTintColor: palette.text,
-              headerTitleStyle: { color: palette.text, fontWeight: "600" },
+              headerTitleStyle: {
+                color: palette.text,
+                fontFamily: fonts.semibold,
+              },
               headerShadowVisible: false,
             }}
           />

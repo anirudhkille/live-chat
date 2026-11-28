@@ -1,9 +1,9 @@
+import { Text } from "@/components/app-text";
 import { useEffect, useMemo, useState } from "react";
 import {
   Modal,
   ScrollView,
   StyleSheet,
-  Text,
   TouchableOpacity,
   View,
   type ViewStyle,

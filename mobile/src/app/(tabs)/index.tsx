@@ -1,9 +1,9 @@
+import { Text } from "@/components/app-text";
 import { useCallback, useEffect, useMemo } from "react";
 import {
   ActivityIndicator,
   FlatList,
   StyleSheet,
-  Text,
   TouchableOpacity,
   View,
 } from "react-native";
@@ -16,7 +16,10 @@ import {
   ENCRYPTED_MESSAGE_PREVIEW,
   useDecryptedPreview,
 } from "@/features/e2e/hooks/use-decrypted-preview";
+import { UserAvatar } from "@/features/groups/components/user-avatar";
+import { formatListTime, formatRelativeTime } from "@/lib/datetime";
 import { socket } from "@/lib/socket";
+import { useAuthStore } from "@/store/auth-store";
 import { useAppTheme } from "@/theme/use-app-theme";
 import type { Conversation, Message } from "@/types/api";
 
@@ -33,8 +36,6 @@ function getLastMessagePreview(
 
   if (isEncrypted) {
     if (isPreparing) return DECRYPTION_PENDING_TEXT;
-    // Missing peer/group keys are expected on a fresh device. Never describe
-    // the message as corrupt or show base64; a neutral label is safer.
     return decryptedPreview ?? ENCRYPTED_MESSAGE_PREVIEW;
   }
 
@@ -50,37 +51,105 @@ function getLastMessagePreview(
   return null;
 }
 
+function getPresence(conversation: Conversation) {
+  if (conversation.isGroup) {
+    const count = conversation.participants?.length ?? 0;
+    return `${count} ${count === 1 ? "member" : "members"}`;
+  }
+  if (conversation.isOnline) return "online";
+  if (conversation.lastOnlineAt) {
+    return `last seen ${formatRelativeTime(conversation.lastOnlineAt)}`;
+  }
+  return conversation.email ?? "";
+}
+
 function ConversationRow({
   conversation,
+  currentUserId,
   styles,
   onPress,
 }: {
   conversation: Conversation;
+  currentUserId: string | null;
   styles: Styles;
   onPress: () => void;
 }) {
   const peerId = conversation.isGroup ? null : conversation.otherUserId;
+  const peerAvatar = conversation.isGroup
+    ? conversation.photoUrl
+    : (conversation.participants?.find(
+        (participant) => participant.id !== currentUserId,
+      )?.avatar ?? conversation.photoUrl);
   const { preview, isEncrypted, isPreparing } = useDecryptedPreview({
     message: conversation.lastMessage,
     peerId,
   });
-  const lastMessagePreview = getLastMessagePreview(
-    conversation.lastMessage,
+  const lastMessage = conversation.lastMessage;
+  const messagePreview = getLastMessagePreview(
+    lastMessage,
     preview,
     isEncrypted,
     isPreparing,
   );
+  const presence = getPresence(conversation);
+  const senderName = lastMessage?.sender?.name;
+  const prefix =
+    lastMessage && messagePreview
+      ? lastMessage.senderId === currentUserId
+        ? "You: "
+        : conversation.isGroup && senderName
+          ? `${senderName}: `
+          : ""
+      : "";
+  const previewText = messagePreview ? `${prefix}${messagePreview}` : presence;
+  const unread = conversation.unreadCount ?? 0;
 
   return (
-    <TouchableOpacity style={styles.row} onPress={onPress}>
-      <Text style={styles.name}>
-        {conversation.name ?? conversation.email ?? "Chat"}
-      </Text>
-      {lastMessagePreview ? (
-        <Text style={styles.preview} numberOfLines={1}>
-          {lastMessagePreview}
-        </Text>
-      ) : null}
+    <TouchableOpacity
+      accessibilityRole="button"
+      accessibilityLabel={`Open chat with ${conversation.name ?? conversation.email ?? "unknown"}`}
+      style={styles.row}
+      onPress={onPress}
+    >
+      <View style={styles.avatarWrap}>
+        <UserAvatar
+          uri={peerAvatar}
+          name={conversation.name}
+          email={conversation.email}
+          size={44}
+        />
+        {!conversation.isGroup && conversation.isOnline ? (
+          <View style={styles.onlineDot} />
+        ) : null}
+      </View>
+
+      <View style={styles.rowBody}>
+        <View style={styles.rowTop}>
+          <Text style={styles.name} numberOfLines={1}>
+            {conversation.name ?? conversation.email ?? "Chat"}
+          </Text>
+          {lastMessage ? (
+            <Text style={styles.time}>
+              {formatListTime(lastMessage.createdAt)}
+            </Text>
+          ) : null}
+        </View>
+        <View style={styles.rowBottom}>
+          <Text
+            style={[styles.preview, unread > 0 && styles.previewUnread]}
+            numberOfLines={1}
+          >
+            {previewText}
+          </Text>
+          {unread > 0 ? (
+            <View style={styles.badge}>
+              <Text style={styles.badgeText}>
+                {unread > 99 ? "99+" : String(unread)}
+              </Text>
+            </View>
+          ) : null}
+        </View>
+      </View>
     </TouchableOpacity>
   );
 }
@@ -88,6 +157,7 @@ function ConversationRow({
 export default function ConversationsScreen() {
   const router = useRouter();
   const queryClient = useQueryClient();
+  const currentUserId = useAuthStore((state) => state.user?.id ?? null);
   const { palette } = useAppTheme();
   const styles = useMemo(() => createStyles(palette), [palette]);
   const { data, isLoading, isRefetching, error, refetch } = useQuery({
@@ -96,7 +166,6 @@ export default function ConversationsScreen() {
     staleTime: 10_000,
   });
 
-  // Socket events update the inbox even while another tab or chat is open.
   useEffect(() => {
     const invalidate = () => {
       void queryClient.invalidateQueries({ queryKey: ["conversations"] });
@@ -117,8 +186,6 @@ export default function ConversationsScreen() {
     };
   }, [queryClient]);
 
-  // Realtime can be suspended in the background; refresh whenever the tab is
-  // focused so the list cannot stay stale indefinitely.
   useFocusEffect(
     useCallback(() => {
       void refetch();
@@ -136,7 +203,10 @@ export default function ConversationsScreen() {
   if (error) {
     return (
       <View style={styles.center}>
-        <Text style={styles.text}>Failed to load conversations</Text>
+        <Text style={styles.emptyTitle}>Failed to load conversations</Text>
+        <TouchableOpacity style={styles.retryButton} onPress={() => refetch()}>
+          <Text style={styles.retryText}>Try again</Text>
+        </TouchableOpacity>
       </View>
     );
   }
@@ -150,10 +220,26 @@ export default function ConversationsScreen() {
       renderItem={({ item }) => (
         <ConversationRow
           conversation={item}
+          currentUserId={currentUserId}
           styles={styles}
           onPress={() => router.push(`/chat/${item.id}`)}
         />
       )}
+      ItemSeparatorComponent={() => <View style={styles.separator} />}
+      ListEmptyComponent={
+        <View style={styles.empty}>
+          <Text style={styles.emptyTitle}>No conversations yet</Text>
+          <Text style={styles.emptyText}>
+            Find someone to start a new chat.
+          </Text>
+          <TouchableOpacity
+            style={styles.retryButton}
+            onPress={() => router.push("/search")}
+          >
+            <Text style={styles.retryText}>New chat</Text>
+          </TouchableOpacity>
+        </View>
+      }
       contentContainerStyle={styles.list}
       style={styles.container}
     />
@@ -163,14 +249,103 @@ export default function ConversationsScreen() {
 const createStyles = (palette: ReturnType<typeof useAppTheme>["palette"]) =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: palette.background },
-    center: { flex: 1, alignItems: "center", justifyContent: "center" },
-    list: { padding: 8, backgroundColor: palette.background },
-    row: {
-      padding: 16,
-      borderBottomWidth: 1,
-      borderBottomColor: palette.divider,
+    center: {
+      flex: 1,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: palette.background,
+      padding: 24,
     },
-    name: { fontSize: 16, fontWeight: "600", color: palette.text },
-    preview: { fontSize: 13, color: palette.textMuted, marginTop: 4 },
-    text: { color: palette.textMuted },
+    list: { paddingVertical: 4 },
+    row: {
+      flexDirection: "row",
+      alignItems: "center",
+      paddingHorizontal: 12,
+      paddingVertical: 10,
+      gap: 10,
+    },
+    avatarWrap: { position: "relative" },
+    onlineDot: {
+      position: "absolute",
+      right: 0,
+      bottom: 0,
+      width: 11,
+      height: 11,
+      borderRadius: 6,
+      backgroundColor: "#22c55e",
+      borderWidth: 2,
+      borderColor: palette.background,
+    },
+    rowBody: { flex: 1, minWidth: 0 },
+    rowTop: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      gap: 8,
+    },
+    rowBottom: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      gap: 8,
+      marginTop: 2,
+    },
+    name: {
+      flex: 1,
+      color: palette.text,
+      fontSize: 14,
+      fontWeight: "600",
+    },
+    time: { color: palette.textMuted, fontSize: 11 },
+    preview: {
+      flex: 1,
+      color: palette.textMuted,
+      fontSize: 12,
+    },
+    previewUnread: { color: palette.text, fontWeight: "500" },
+    badge: {
+      minWidth: 20,
+      height: 20,
+      borderRadius: 10,
+      paddingHorizontal: 6,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: palette.primary,
+    },
+    badgeText: {
+      color: palette.primaryText,
+      fontSize: 11,
+      fontWeight: "600",
+    },
+    separator: {
+      height: StyleSheet.hairlineWidth,
+      backgroundColor: palette.divider,
+      marginLeft: 66,
+    },
+    empty: {
+      alignItems: "center",
+      paddingTop: 72,
+      paddingHorizontal: 32,
+      gap: 6,
+    },
+    emptyTitle: {
+      color: palette.text,
+      fontSize: 16,
+      fontWeight: "600",
+      textAlign: "center",
+    },
+    emptyText: {
+      color: palette.textMuted,
+      fontSize: 13,
+      textAlign: "center",
+      marginBottom: 8,
+    },
+    retryButton: {
+      marginTop: 8,
+      backgroundColor: palette.primary,
+      borderRadius: 8,
+      paddingHorizontal: 16,
+      paddingVertical: 9,
+    },
+    retryText: { color: palette.primaryText, fontWeight: "600" },
   });

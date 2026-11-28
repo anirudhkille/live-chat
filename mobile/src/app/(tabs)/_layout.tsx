@@ -5,6 +5,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { Tabs, useRouter } from "expo-router";
 
 import { useAppTheme } from "@/theme/use-app-theme";
+import { fonts } from "@/theme/typography";
 
 type TabIconProps = {
   color: ColorValue;
@@ -59,7 +60,7 @@ export default function TabsLayout() {
     () => ({
       header: { backgroundColor: palette.background },
       tabBar: {
-        backgroundColor: palette.card,
+        backgroundColor: palette.background,
         borderTopColor: palette.divider,
       },
     }),
@@ -72,12 +73,12 @@ export default function TabsLayout() {
         headerShown: true,
         headerStyle: styles.header,
         headerTintColor: palette.text,
-        headerTitleStyle: { color: palette.text, fontWeight: "600" },
+        headerTitleStyle: { color: palette.text, fontFamily: fonts.semibold },
         headerShadowVisible: false,
         tabBarStyle: styles.tabBar,
         tabBarActiveTintColor: palette.primary,
         tabBarInactiveTintColor: palette.textMuted,
-        tabBarLabelStyle: { fontSize: 12, fontWeight: "500" },
+        tabBarLabelStyle: { fontSize: 12, fontFamily: fonts.medium },
         tabBarHideOnKeyboard: true,
       }}
     >

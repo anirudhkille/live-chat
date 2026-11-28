@@ -1,6 +1,7 @@
+import { Text } from "@/components/app-text";
 import type { ComponentProps, ReactNode } from "react";
 import { useMemo } from "react";
-import { StyleSheet, Switch, Text, TouchableOpacity, View } from "react-native";
+import { StyleSheet, Switch, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 
 import { useAppTheme } from "@/theme/use-app-theme";

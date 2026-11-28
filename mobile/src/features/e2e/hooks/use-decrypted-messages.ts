@@ -68,7 +68,7 @@ export function useDecryptedMessages(args: {
       if (message.cipherMeta?.mode === "group") ids.add(message.senderId);
     });
     if (currentUserId) ids.delete(currentUserId);
-    return Array.from(ids).toSorted();
+    return Array.from(ids).sort();
   }, [participantIds, messages, currentUserId]);
 
   const groupKeysQuery = usePeerPublicKeys(groupSenderIds);

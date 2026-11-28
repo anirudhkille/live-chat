@@ -1,6 +1,7 @@
+import { Text } from "@/components/app-text";
 import type { ComponentProps } from "react";
 import { useMemo } from "react";
-import { ScrollView, StyleSheet, Text } from "react-native";
+import { ScrollView, StyleSheet } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Stack } from "expo-router";
 

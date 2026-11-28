@@ -1,6 +1,7 @@
+import { Text } from "@/components/app-text";
 import type { ReactNode } from "react";
 import { useMemo } from "react";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { StyleSheet, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 
 import { UserAvatar } from "@/features/groups/components/user-avatar";

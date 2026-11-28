@@ -1,9 +1,8 @@
+import { Text, TextInput } from "@/components/app-text";
 import { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
   StyleSheet,
-  Text,
-  TextInput,
   TouchableOpacity,
   View,
 } from "react-native";

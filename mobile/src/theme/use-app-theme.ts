@@ -18,32 +18,34 @@ export type ThemePalette = {
   danger: string;
 };
 
+// Mirrors the web client's zinc palette in globals.css so the two apps read as
+// the same product.
 const light: ThemePalette = {
-  background: "#fff",
-  card: "#fff",
-  surface: "#f3f4f6",
-  surfaceMuted: "#f9fafb",
-  text: "#111827",
-  textMuted: "#666",
-  border: "#ddd",
-  divider: "#eee",
-  primary: "#111827",
-  primaryText: "#fff",
-  danger: "#dc2626",
+  background: "#ffffff",
+  card: "#ffffff",
+  surface: "#f4f4f5",
+  surfaceMuted: "#fafafa",
+  text: "#09090b",
+  textMuted: "#71717a",
+  border: "#e4e4e7",
+  divider: "#e4e4e7",
+  primary: "#18181b",
+  primaryText: "#fafafa",
+  danger: "#dc2828",
 };
 
 const dark: ThemePalette = {
-  background: "#0f172a",
-  card: "#1e293b",
-  surface: "#1f2937",
-  surfaceMuted: "#111827",
-  text: "#f9fafb",
-  textMuted: "#cbd5e1",
-  border: "#374151",
-  divider: "#1e293b",
-  primary: "#f9fafb",
-  primaryText: "#111827",
-  danger: "#dc2626",
+  background: "#0e0e10",
+  card: "#18181b",
+  surface: "#27272a",
+  surfaceMuted: "#18181b",
+  text: "#f5f5f5",
+  textMuted: "#a0a0a7",
+  border: "#2c2c30",
+  divider: "#2c2c30",
+  primary: "#f5f5f5",
+  primaryText: "#18181b",
+  danger: "#af2828",
 };
 
 export function useAppTheme() {

@@ -1,3 +1,4 @@
+import { Text } from "@/components/app-text";
 import type { PropsWithChildren } from "react";
 import { useMemo } from "react";
 import {
@@ -5,7 +6,6 @@ import {
   Platform,
   ScrollView,
   StyleSheet,
-  Text,
   View,
 } from "react-native";
 

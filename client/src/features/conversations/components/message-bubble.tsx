@@ -86,7 +86,10 @@ export const MessageBubble = memo(function MessageBubble({
   const isOptimistic = message.id.startsWith("temp-");
   const isDeleted = Boolean(message.deletedAt);
   const isEdited =
-    Boolean(message.updatedAt) && message.updatedAt > message.createdAt;
+    Boolean(message.updatedAt) &&
+    new Date(message.updatedAt).getTime() -
+      new Date(message.createdAt).getTime() >
+      1000;
 
   const { keys } = useE2EIdentity();
   const isEncryptedMessage = Boolean(message.cipherMeta);
