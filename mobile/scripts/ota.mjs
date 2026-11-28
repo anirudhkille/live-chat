@@ -19,7 +19,11 @@ const args = [
 const result = spawnSync(
   process.platform === "win32" ? "npx.cmd" : "npx",
   args,
-  { stdio: "inherit", env: { ...process.env, CI: "1" } },
+  {
+    stdio: "inherit",
+    shell: process.platform === "win32",
+    env: { ...process.env, CI: "1" },
+  },
 );
 
 if (result.error) {
