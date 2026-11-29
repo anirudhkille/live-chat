@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Plus, Trash2, Camera, Pencil, X, LogOut } from "lucide-react";
 import { toast } from "sonner";
 
@@ -46,10 +46,15 @@ export function GroupMembersDialog({
   const [editingName, setEditingName] = useState(false);
   const [groupName, setGroupName] = useState(conversation.name ?? "");
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const nameInputRef = useRef<HTMLInputElement>(null);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [showLeaveConfirm, setShowLeaveConfirm] = useState(false);
 
   const isAdmin = conversation.currentUserRole === "admin";
+
+  useEffect(() => {
+    if (editingName) nameInputRef.current?.focus();
+  }, [editingName]);
 
   const memberIds = new Set((members ?? []).map((member) => member.id));
   const addableUsers = (results ?? []).filter(
@@ -140,9 +145,9 @@ export function GroupMembersDialog({
         {editingName ? (
           <div className="flex w-full items-center gap-2">
             <Input
+              ref={nameInputRef}
               value={groupName}
               onChange={(e) => setGroupName(e.target.value)}
-              autoFocus
               disabled={updateGroup.isPending}
             />
             <Button

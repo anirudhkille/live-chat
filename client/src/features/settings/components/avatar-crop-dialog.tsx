@@ -42,16 +42,18 @@ export function AvatarCropDialog({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Crop profile photo"
-      onClick={onClose}
-    >
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <button
+        type="button"
+        aria-label="Close"
+        className="absolute inset-0 bg-black/60"
+        onClick={onClose}
+      />
       <div
-        className="bg-card w-full max-w-sm overflow-hidden rounded-xl shadow-lg"
-        onClick={(e) => e.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Crop profile photo"
+        className="bg-card relative w-full max-w-sm overflow-hidden rounded-xl shadow-lg"
       >
         <div className="border-b p-4">
           <h2 className="text-card-foreground text-sm font-medium">

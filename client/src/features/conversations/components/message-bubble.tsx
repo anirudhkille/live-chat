@@ -139,6 +139,7 @@ export const MessageBubble = memo(function MessageBubble({
     null
   );
   const rootRef = useRef<HTMLDivElement>(null);
+  const editTextareaRef = useRef<HTMLTextAreaElement>(null);
 
   const editMutation = useEditMessage();
   const deleteMutation = useDeleteMessage();
@@ -164,6 +165,10 @@ export const MessageBubble = memo(function MessageBubble({
       document.removeEventListener("keydown", close);
     };
   }, [activePopover]);
+
+  useEffect(() => {
+    if (isEditing) editTextareaRef.current?.focus();
+  }, [isEditing]);
 
   const beginEditing = () => {
     if (!canEncryptEdit) return;
@@ -423,6 +428,8 @@ export const MessageBubble = memo(function MessageBubble({
                     />
                   </a>
                 ) : attachment.type === "AUDIO" ? (
+                  // Voice notes carry no captions, so an empty <track> would be invalid.
+                  // oxlint-disable-next-line jsx-a11y/media-has-caption
                   <audio
                     key={attachment.id}
                     controls
@@ -588,10 +595,10 @@ export const MessageBubble = memo(function MessageBubble({
         <div className="space-y-1.5">
           {editError && <p className="text-destructive text-xs">{editError}</p>}
           <textarea
+            ref={editTextareaRef}
             value={draft}
             onChange={(e) => setDraft(e.target.value.slice(0, EDIT_MAX_LENGTH))}
             rows={4}
-            autoFocus
             maxLength={EDIT_MAX_LENGTH}
             onKeyDown={(e) => {
               if (

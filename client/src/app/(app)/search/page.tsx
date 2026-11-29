@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Search as SearchIcon, SearchX } from "lucide-react";
 
 import { Input } from "@/components/ui/input";
@@ -17,9 +17,14 @@ import { useCreateConversation } from "@/features/conversations/hooks/useCreateC
 export default function SearchPage() {
   const router = useRouter();
   const [query, setQuery] = useState("");
+  const searchInputRef = useRef<HTMLInputElement>(null);
   const debouncedQuery = useDebounce(query, 250);
   const [creatingId, setCreatingId] = useState<string | null>(null);
   const createConversation = useCreateConversation();
+
+  useEffect(() => {
+    searchInputRef.current?.focus();
+  }, []);
 
   const {
     data: users,
@@ -45,7 +50,7 @@ export default function SearchPage() {
         <div className="bg-muted flex flex-1 items-center gap-2 rounded-md px-2">
           <SearchIcon className="text-muted-foreground h-4 w-4 shrink-0" />
           <Input
-            autoFocus
+            ref={searchInputRef}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Search people"

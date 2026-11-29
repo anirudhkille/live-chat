@@ -294,6 +294,8 @@ export function VoiceRecorder({
             )}
           </Button>
           <div className="flex flex-1 items-center gap-2">
+            {/* Voice notes carry no captions, so an empty <track> would be invalid. */}
+            {/* oxlint-disable-next-line jsx-a11y/media-has-caption */}
             <audio
               ref={audioRef}
               src={previewUrl}

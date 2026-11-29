@@ -179,6 +179,7 @@ export function AppearanceForm() {
         <div
           role="radiogroup"
           aria-label="Theme"
+          tabIndex={-1}
           onKeyDown={handleThemeKeyDown}
           className="grid grid-cols-3 gap-1"
         >

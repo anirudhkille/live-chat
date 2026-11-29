@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Camera, MessageSquarePlus, X } from "lucide-react";
 
@@ -31,6 +31,11 @@ export default function NewChatPage() {
     preview: string;
   } | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    searchInputRef.current?.focus();
+  }, []);
 
   const {
     data: users,
@@ -209,11 +214,11 @@ export default function NewChatPage() {
 
       <div className="p-3">
         <Input
+          ref={searchInputRef}
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           placeholder="Search by name or email"
           aria-label="Search users"
-          autoFocus
         />
       </div>
 
