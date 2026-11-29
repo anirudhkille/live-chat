@@ -1,5 +1,10 @@
 import type { IdentityKeys } from "@/lib/crypto/identity";
 import { createIdentityKeys } from "@/lib/crypto/identity";
+import {
+  buildRecoveryBlobForKeys,
+  restoreFromBlob,
+  type RecoveryBlob,
+} from "@/lib/crypto/recovery";
 
 import { userKeyApi } from "../api/user-key-api";
 import { loadIdentityKeys, saveIdentityKeys } from "./identity-store";
@@ -51,4 +56,44 @@ export async function initializeE2EIdentity(
     publicKey: keys.publicKey,
     status: "ready",
   };
+}
+
+export async function restoreE2EIdentity(
+  passphrase: string,
+  recoveryBlob: RecoveryBlob,
+  userId?: string | null,
+): Promise<IdentityKeys> {
+  const result = restoreFromBlob(passphrase, recoveryBlob);
+  if (!result.ok) throw new Error(result.error);
+
+  const ownKey = await userKeyApi.getOwnKey();
+  if (ownKey.publicKey && ownKey.publicKey !== result.keys.publicKey) {
+    throw new Error("Recovery data does not match this account.");
+  }
+
+  await saveIdentityKeys(result.keys, userId);
+  return result.keys;
+}
+
+export async function resetE2EIdentity(
+  userId?: string | null,
+): Promise<IdentityKeys> {
+  const keys = createIdentityKeys();
+  await userKeyApi.saveKey({
+    publicKey: keys.publicKey,
+    recoveryBlob: null,
+  });
+  await saveIdentityKeys(keys, userId);
+  return keys;
+}
+
+export async function enableRecoveryPassphrase(
+  passphrase: string,
+  keys: IdentityKeys,
+): Promise<void> {
+  const recoveryBlob = buildRecoveryBlobForKeys(passphrase, keys);
+  await userKeyApi.saveKey({
+    publicKey: keys.publicKey,
+    recoveryBlob,
+  });
 }

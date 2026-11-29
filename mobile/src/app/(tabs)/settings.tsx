@@ -16,6 +16,7 @@ import {
   SettingsRow,
   SettingsSection,
 } from "@/features/settings/components/settings-row";
+import { E2ERecoveryPanel } from "@/features/e2e/components/e2e-recovery-panel";
 import { useE2EIdentity } from "@/features/e2e/hooks/use-e2e-identity";
 import { UserAvatar } from "@/features/groups/components/user-avatar";
 import { base64ToBytes } from "@/lib/crypto/crypto";
@@ -43,7 +44,7 @@ export default function SettingsScreen() {
       : e2eStatus === "loading"
         ? "Checking encryption keys…"
         : e2eStatus === "server-key-missing-local"
-          ? "Your encryption keys exist on another device. Restore them from the web app before sending messages here."
+          ? "Restore your keys below or reset them to start fresh on this device."
           : "Encryption setup is unavailable. Messages can't be sent until it is restored.";
 
   const e2eValue =
@@ -154,6 +155,8 @@ export default function SettingsScreen() {
           />
         ) : null}
       </SettingsSection>
+
+      <E2ERecoveryPanel />
 
       <TouchableOpacity
         style={[styles.logoutButton, loggingOut && styles.logoutDisabled]}
