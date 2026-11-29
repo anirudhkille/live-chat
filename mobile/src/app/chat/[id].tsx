@@ -51,7 +51,6 @@ import {
 import { UserAvatar } from "@/features/groups/components/user-avatar";
 import { userApi } from "@/features/users/api/user-api";
 import {
-  DECRYPTION_FAILED_TEXT,
   DECRYPTION_PENDING_TEXT,
   useDecryptedMessages,
   type DisplayMessage,
@@ -1387,11 +1386,9 @@ export default function ChatScreen() {
       new Date(item.updatedAt).getTime() - new Date(item.createdAt).getTime() >
         1000;
     const messageText =
-      item.decryptionState === "failed"
-        ? DECRYPTION_FAILED_TEXT
-        : item.decryptionState === "pending"
-          ? DECRYPTION_PENDING_TEXT
-          : item.content;
+      item.decryptionState === "pending"
+        ? DECRYPTION_PENDING_TEXT
+        : item.content;
 
     return (
       <View style={[styles.messageRow, own && styles.messageRowOwn]}>
@@ -1601,7 +1598,9 @@ export default function ChatScreen() {
         </View>
       ) : (
         <FlatList
-          data={displayMessages}
+          data={displayMessages.filter(
+            (message) => message.decryptionState !== "failed",
+          )}
           inverted
           keyExtractor={(item) => item.id}
           renderItem={renderMessage}
@@ -1751,7 +1750,14 @@ export default function ChatScreen() {
             {finalizingRecording ? (
               <ActivityIndicator color={palette.primaryText} size="small" />
             ) : (
-              <Text style={styles.recordingSendText}>Stop</Text>
+              <>
+                <Ionicons
+                  name="stop-circle-outline"
+                  size={18}
+                  color={palette.primaryText}
+                />
+                <Text style={styles.recordingSendText}>Stop</Text>
+              </>
             )}
           </TouchableOpacity>
         </View>
@@ -1802,7 +1808,7 @@ export default function ChatScreen() {
             {startingRecording ? (
               <ActivityIndicator color={palette.text} size="small" />
             ) : (
-              <Text style={styles.micText}>🎤</Text>
+              <Ionicons name="mic-outline" size={20} color={palette.text} />
             )}
           </TouchableOpacity>
           <TextInput
@@ -2078,7 +2084,6 @@ const createStyles = (palette: Palette) =>
       fontWeight: "500",
       lineHeight: 26,
     },
-    micText: { fontSize: 17 },
     recordingBar: {
       flexDirection: "row",
       alignItems: "center",
@@ -2126,6 +2131,8 @@ const createStyles = (palette: Palette) =>
       paddingHorizontal: 16,
       paddingVertical: 10,
       borderRadius: 10,
+      flexDirection: "row",
+      gap: 6,
       alignItems: "center",
       justifyContent: "center",
       backgroundColor: palette.primary,
