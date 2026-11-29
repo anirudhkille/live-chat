@@ -11,17 +11,25 @@ export function E2ERecoveryPanel() {
   const styles = useMemo(() => createStyles(palette), [palette]);
   const {
     status,
+    recoveryBlob,
     recoveryAvailable,
     restoreWithPassphrase,
     resetIdentity,
+    addRecoveryPassphrase,
     isRestoring,
     isResetting,
+    isAddingPassphrase,
     recoveryError,
   } = useE2EIdentity();
   const [passphrase, setPassphrase] = useState("");
+  const [confirmPassphrase, setConfirmPassphrase] = useState("");
   const [localError, setLocalError] = useState<string | null>(null);
 
-  if (status !== "server-key-missing-local") return null;
+  const needsRestore = status === "server-key-missing-local";
+  const needsSetup = status === "ready" && !recoveryBlob;
+  const isEnabled = status === "ready" && Boolean(recoveryBlob);
+
+  if (!needsRestore && !needsSetup && !isEnabled) return null;
 
   const restore = async () => {
     if (!passphrase.trim() || isRestoring) return;
@@ -32,6 +40,31 @@ export function E2ERecoveryPanel() {
     } catch (error) {
       setLocalError(
         error instanceof Error ? error.message : "Couldn't restore keys.",
+      );
+    }
+  };
+
+  const enableRecovery = async () => {
+    setLocalError(null);
+    if (passphrase.length < 8) {
+      setLocalError("Use at least 8 characters.");
+      return;
+    }
+    if (passphrase !== confirmPassphrase) {
+      setLocalError("Passphrases don't match.");
+      return;
+    }
+    try {
+      await addRecoveryPassphrase(passphrase);
+      setPassphrase("");
+      setConfirmPassphrase("");
+      Alert.alert(
+        "Recovery enabled",
+        "You can restore your encryption keys on another device with this passphrase.",
+      );
+    } catch (error) {
+      setLocalError(
+        error instanceof Error ? error.message : "Couldn't enable recovery.",
       );
     }
   };
@@ -62,15 +95,25 @@ export function E2ERecoveryPanel() {
     <View style={styles.card}>
       <View style={styles.headingRow}>
         <Ionicons name="key-outline" size={18} color={palette.text} />
-        <Text style={styles.title}>Restore encryption keys</Text>
+        <Text style={styles.title}>
+          {needsSetup
+            ? "Set up key recovery"
+            : isEnabled
+              ? "Key recovery enabled"
+              : "Restore encryption keys"}
+        </Text>
       </View>
       <Text style={styles.description}>
-        {recoveryAvailable
-          ? "Enter your recovery passphrase to read encrypted messages on this device."
-          : "This account has no recovery passphrase. Reset to create new keys; old messages will stay but become unreadable."}
+        {needsSetup
+          ? "Add a recovery passphrase so you can unlock encrypted messages on a new device."
+          : isEnabled
+            ? "Your encryption keys can be restored on another device with your recovery passphrase."
+            : recoveryAvailable
+              ? "Enter your recovery passphrase to read encrypted messages on this device."
+              : "This account has no recovery passphrase. Reset to create new keys; old messages will stay but become unreadable."}
       </Text>
 
-      {recoveryAvailable ? (
+      {needsRestore && recoveryAvailable ? (
         <>
           <TextInput
             value={passphrase}
@@ -96,17 +139,65 @@ export function E2ERecoveryPanel() {
         </>
       ) : null}
 
-      <TouchableOpacity
-        style={styles.resetButton}
-        onPress={reset}
-        disabled={isResetting}
-        accessibilityRole="button"
-        accessibilityLabel="Reset encryption keys"
-      >
-        <Text style={styles.resetText}>
-          {isResetting ? "Resetting…" : "Reset keys"}
-        </Text>
-      </TouchableOpacity>
+      {needsSetup ? (
+        <>
+          <TextInput
+            value={passphrase}
+            onChangeText={setPassphrase}
+            placeholder="Recovery passphrase"
+            placeholderTextColor={palette.textMuted}
+            secureTextEntry
+            autoCapitalize="none"
+            autoCorrect={false}
+            style={styles.input}
+          />
+          <TextInput
+            value={confirmPassphrase}
+            onChangeText={setConfirmPassphrase}
+            placeholder="Confirm passphrase"
+            placeholderTextColor={palette.textMuted}
+            secureTextEntry
+            autoCapitalize="none"
+            autoCorrect={false}
+            style={styles.input}
+          />
+          <TouchableOpacity
+            style={[
+              styles.primaryButton,
+              (isAddingPassphrase ||
+                passphrase.length < 8 ||
+                passphrase !== confirmPassphrase) &&
+                styles.disabled,
+            ]}
+            onPress={() => void enableRecovery()}
+            disabled={
+              isAddingPassphrase ||
+              passphrase.length < 8 ||
+              passphrase !== confirmPassphrase
+            }
+            accessibilityRole="button"
+            accessibilityLabel="Enable key recovery"
+          >
+            <Text style={styles.primaryText}>
+              {isAddingPassphrase ? "Enabling…" : "Enable recovery"}
+            </Text>
+          </TouchableOpacity>
+        </>
+      ) : null}
+
+      {needsRestore ? (
+        <TouchableOpacity
+          style={styles.resetButton}
+          onPress={reset}
+          disabled={isResetting}
+          accessibilityRole="button"
+          accessibilityLabel="Reset encryption keys"
+        >
+          <Text style={styles.resetText}>
+            {isResetting ? "Resetting…" : "Reset keys"}
+          </Text>
+        </TouchableOpacity>
+      ) : null}
 
       {localError || recoveryError ? (
         <Text style={styles.error}>
