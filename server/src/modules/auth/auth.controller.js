@@ -148,10 +148,13 @@ export const googleCallback = asyncHandler(async (req, res) => {
   }
 
   try {
-    const { user, accessToken, refreshToken } =
-      await authService.googleLogin(code);
+    const {
+      user,
+      accessToken,
+      refreshToken: refreshTokenValue,
+    } = await authService.googleLogin(code);
 
-    setRefreshCookie(res, refreshToken);
+    setRefreshCookie(res, refreshTokenValue);
 
     const userData = {
       id: user.id,
@@ -163,7 +166,7 @@ export const googleCallback = asyncHandler(async (req, res) => {
     const exchangeCode = await authService.createGoogleExchangeCode({
       user: userData,
       accessToken,
-      refreshToken,
+      refreshToken: refreshTokenValue,
     });
 
     return res.redirect(buildOAuthRedirectUrl(requestedRedirect, exchangeCode));

@@ -1,8 +1,6 @@
 import { env } from "../config/env.config.js";
 
-export const otpTemplate = (otp) => {
-  const logoUrl = `${env.SERVER_URL}/logo.svg`;
-  return `
+const renderHeader = (logoUrl) => `
   <!DOCTYPE html>
   <html>
     <head>
@@ -57,7 +55,33 @@ export const otpTemplate = (otp) => {
                   <span style="vertical-align: middle;">Live Chat</span>
                 </td>
               </tr>
+`;
 
+const renderFooter = (year) => `
+              <tr>
+                <td
+                  align="center"
+                  style="
+                    padding: 20px;
+                    background: #f9fafb;
+                    color: #6b7280;
+                    font-size: 12px;
+                  "
+                >
+                  © ${year} Live Chat
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+      </table>
+    </body>
+  </html>
+  `;
+
+export const otpTemplate = (otp) => {
+  const logoUrl = `${env.SERVER_URL}/logo.svg`;
+  return `${renderHeader(logoUrl)}
               <tr>
                 <td style="padding: 32px">
                   <h2 style="margin-top: 0">
@@ -101,25 +125,5 @@ export const otpTemplate = (otp) => {
                   </p>
                 </td>
               </tr>
-
-              <tr>
-                <td
-                  align="center"
-                  style="
-                    padding: 20px;
-                    background: #f9fafb;
-                    color: #6b7280;
-                    font-size: 12px;
-                  "
-                >
-                  © ${new Date().getFullYear()} Live Chat
-                </td>
-              </tr>
-            </table>
-          </td>
-        </tr>
-      </table>
-    </body>
-  </html>
-  `;
+${renderFooter(new Date().getFullYear())}`;
 };

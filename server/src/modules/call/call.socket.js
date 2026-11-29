@@ -725,7 +725,13 @@ export const registerCallHandlers = ({ io, socket, getOnline, emitToUser }) => {
     socket.on(event, (payload) => {
       const { callId, toUserId } = payload ?? {};
       const call = getCall(callId);
-      if (!call || !toUserId || payload?.[field] == null) return;
+      if (
+        !call ||
+        !toUserId ||
+        payload?.[field] === null ||
+        payload?.[field] === undefined
+      )
+        return;
       if (!isJoined(call, socket.userId)) return;
 
       const target = getParticipant(call, toUserId);

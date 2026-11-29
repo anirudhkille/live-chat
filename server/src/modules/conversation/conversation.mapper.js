@@ -8,32 +8,55 @@ export const toParticipants = (participants) =>
     role: p.role,
   }));
 
+const findParticipants = (conversation, userId) => ({
+  otherUser: conversation.participants.find((p) => p.userId !== userId),
+  me: conversation.participants.find((p) => p.userId === userId),
+});
+
+const directPeerFields = (otherUser) => ({
+  name: otherUser?.user?.name || null,
+  photoUrl: otherUser?.user?.avatar,
+  email: otherUser?.user?.email ?? null,
+});
+
+const peerPresence = (otherUser, isGroup) => {
+  if (isGroup) return { isOnline: null, lastOnlineAt: null };
+  if (!otherUser?.user?.showOnline) {
+    return { isOnline: false, lastOnlineAt: null };
+  }
+  return {
+    isOnline: otherUser.user.isOnline ?? false,
+    lastOnlineAt: otherUser.user.lastOnlineAt ?? null,
+  };
+};
+
+const peerIdentityFields = (conversation, peer, isGroup) => ({
+  name: isGroup ? conversation.name : peer.name,
+  photoUrl: isGroup ? conversation.photoUrl : peer.photoUrl,
+  email: isGroup ? null : peer.email,
+});
+
+const viewerFields = (conversation, me) => ({
+  currentUserRole: me?.role ?? null,
+  unreadCount: conversation.unreadCount ?? 0,
+});
+
+const participantsField = (conversation, isGroup) =>
+  isGroup ? toParticipants(conversation.participants) : [];
+
 export const toConversationResponse = (conversation, userId) => {
-  const lastMessage = conversation.messages?.[0] ?? null;
-  const isGroup = conversation.isGroup;
-  const otherUser = conversation.participants.find((p) => p.userId !== userId);
-  const me = conversation.participants.find((p) => p.userId === userId);
-  const peerVisible = !!otherUser?.user?.showOnline;
+  const isGroup = Boolean(conversation.isGroup);
+  const { otherUser, me } = findParticipants(conversation, userId);
+  const peer = directPeerFields(otherUser);
+  const presence = peerPresence(otherUser, isGroup);
   return {
     id: conversation.id,
     isGroup,
-    name: isGroup ? conversation.name : otherUser?.user?.name || null,
-    photoUrl: isGroup ? conversation.photoUrl : otherUser?.user?.avatar,
-    email: isGroup ? null : (otherUser?.user?.email ?? null),
+    ...peerIdentityFields(conversation, peer, isGroup),
     otherUserId: otherUser?.userId ?? null,
-    isOnline: isGroup
-      ? null
-      : peerVisible
-        ? (otherUser?.user?.isOnline ?? false)
-        : false,
-    lastOnlineAt: isGroup
-      ? null
-      : peerVisible
-        ? (otherUser?.user?.lastOnlineAt ?? null)
-        : null,
-    currentUserRole: me?.role ?? null,
-    unreadCount: conversation._unreadCount ?? 0,
-    participants: isGroup ? toParticipants(conversation.participants) : [],
-    lastMessage: toLastMessagePreview(lastMessage),
+    ...presence,
+    ...viewerFields(conversation, me),
+    participants: participantsField(conversation, isGroup),
+    lastMessage: toLastMessagePreview(conversation.messages?.[0]),
   };
 };

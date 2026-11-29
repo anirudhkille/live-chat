@@ -15,11 +15,11 @@ export const unsubscribe = asyncHandler(async (req, res) => {
   sendResponse(res, 200, "Push subscription removed");
 });
 
-export const vapidKey = asyncHandler(async (req, res) => {
+export const vapidKey = (req, res) => {
   sendResponse(res, 200, "VAPID public key", {
     publicKey: pushService.getPublicKey(),
   });
-});
+};
 
 export const registerExpoToken = asyncHandler(async (req, res) => {
   const token = await pushService.saveExpoToken(req.user.id, req.body?.token);

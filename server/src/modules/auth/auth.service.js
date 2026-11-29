@@ -38,7 +38,7 @@ const CONSUME_SCRIPT =
 
 // Atomically read and delete a key. GETDEL needs Redis 6.2+; the Lua fallback
 // keeps older deployments working while remaining atomic.
-const consumeRedisKey = async (key) => {
+const consumeRedisKey = (key) => {
   if (typeof redis.getdel === "function") {
     return redis.getdel(key);
   }
@@ -165,7 +165,7 @@ export const logout = async (token) => {
   }
 };
 
-export const updateUserProfile = async (userId, body) => {
+export const updateUserProfile = (userId, body) => {
   const { name } = body;
 
   if (typeof name !== "string" || !name.trim()) {
@@ -192,7 +192,7 @@ export const createGoogleOAuthState = async (redirect) => {
   return state;
 };
 
-export const consumeGoogleOAuthState = async (state) => {
+export const consumeGoogleOAuthState = (state) => {
   if (!state) return null;
 
   return consumeRedisKey(`${OAUTH_STATE_PREFIX}${state}`);

@@ -26,7 +26,11 @@ export const saveKey = async (userId, publicKey, recoveryBlob) => {
   if (typeof publicKey !== "string" || publicKey.length > 2048) {
     throw new AppError(400, "publicKey must be a valid string");
   }
-  if (recoveryBlob != null && !isRecoveryBlob(recoveryBlob)) {
+  if (
+    recoveryBlob !== null &&
+    recoveryBlob !== undefined &&
+    !isRecoveryBlob(recoveryBlob)
+  ) {
     throw new AppError(400, "recoveryBlob must be a valid object");
   }
 

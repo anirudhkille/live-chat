@@ -4,6 +4,7 @@ import { logger } from "../../config/logger.js";
 import { webpush } from "../../config/push.js";
 import { AppError } from "../../utils/AppError.js";
 import * as pushRepository from "./push.repository.js";
+import { buildCallPayload, buildMessagePayload } from "./push.payload.js";
 
 const subscriptionSchema = z.object({
   endpoint: z.string().url(),
@@ -171,35 +172,6 @@ const sendToSubscriptions = async (userId, payload, options, subscriptions) => {
   await deliver(list, userId, payload, options);
 };
 
-const buildMessagePayload = ({
-  senderName,
-  conversationId,
-  content,
-  attachmentCount,
-  isAudio,
-  isEncrypted,
-}) => {
-  let body = "";
-  if (!isEncrypted && typeof content === "string" && content.trim()) {
-    body = content.trim();
-  }
-  if (!body) {
-    body = isAudio
-      ? "Voice message"
-      : attachmentCount > 0
-        ? attachmentCount === 1
-          ? "Shared a photo or file"
-          : `Shared ${attachmentCount} items`
-        : "Sent a message";
-  }
-
-  return {
-    title: senderName || "New message",
-    body,
-    url: `/chats/${conversationId}`,
-  };
-};
-
 export const sendMessageNotification = async ({
   userId,
   senderName,
@@ -283,33 +255,9 @@ export const sendBulkMessageNotifications = async (notifications) => {
   );
 };
 
-export const sendCallNotification = async ({
-  userId,
-  callerName,
-  conversationId,
-  callType,
-  callId,
-  isGroup = false,
-  conversationName = null,
-}) => {
-  const kind = callType === "video" ? "video" : "voice";
-  const caller = callerName || "Someone";
-  const payload = {
-    type: "call",
-    title: isGroup ? `Incoming group ${kind} call` : `Incoming ${kind} call`,
-    body: isGroup
-      ? `${caller} started a ${kind} call${
-          conversationName ? ` in ${conversationName}` : ""
-        }`
-      : `${caller} is calling you`,
-    url: `/chats/${conversationId}`,
-    conversationId,
-    callId,
-    callType,
-    callerName: callerName ?? null,
-    isGroup,
-    conversationName: conversationName ?? null,
-  };
+export const sendCallNotification = async (call) => {
+  const { userId } = call;
+  const payload = buildCallPayload(call);
 
   await sendToSubscriptions(userId, payload, { TTL: 120, urgency: "high" });
 

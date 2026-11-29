@@ -1,6 +1,8 @@
-import "dotenv/config";
+import dotenv from "dotenv";
 import { z } from "zod";
 import { logger } from "./logger.js";
+
+dotenv.config();
 
 const envSchema = z.object({
   NODE_ENV: z.enum(["development", "production"]).default("development"),

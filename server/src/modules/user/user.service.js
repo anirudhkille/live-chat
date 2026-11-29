@@ -22,7 +22,7 @@ export const findUserByIdOrThrow = async (id) => {
   return user;
 };
 
-export const searchUser = async (search, page, limit, id) => {
+export const searchUser = (search, page, limit, id) => {
   if (!search?.trim()) {
     throw new AppError(400, "Search query is required");
   }
@@ -94,11 +94,11 @@ export const getUserPreferences = async (userId) => {
   return preferences;
 };
 
-export const updateUserPreferences = async (userId, data) => {
+export const updateUserPreferences = (userId, data) => {
   return userRepository.updatePreferences(userId, data);
 };
 
-export const setUserPresence = async (userId, isOnline) => {
+export const setUserPresence = (userId, isOnline) => {
   return userRepository.updatePresence(
     userId,
     isOnline,

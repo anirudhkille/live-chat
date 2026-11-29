@@ -89,7 +89,7 @@ export const deleteMessage = (messageId) => {
   });
 };
 
-export const markMessagesRead = async (conversationId, userId) => {
+export const markMessagesRead = (conversationId, userId) => {
   return prisma.$transaction(async (tx) => {
     const messages = await tx.message.findMany({
       where: {
@@ -132,14 +132,14 @@ export const markReadPosition = (conversationId, userId) => {
   });
 };
 
-export const sendMessage = async (
+export const sendMessage = ({
   senderId,
   conversationId,
   content,
   cipherMeta,
   attachmentIds,
   replyToId,
-) => {
+}) => {
   const now = new Date();
   const ids = attachmentIds?.length ? [...new Set(attachmentIds)] : [];
 

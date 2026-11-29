@@ -37,7 +37,7 @@ const assertGroupAdmin = async (conversationId, actorId) => {
   return conversation;
 };
 
-const assertGroupPhoto = async (photoKey) => {
+const assertGroupPhotoKey = (photoKey) => {
   if (
     typeof photoKey !== "string" ||
     !photoKey.startsWith("groups/") ||
@@ -46,13 +46,9 @@ const assertGroupPhoto = async (photoKey) => {
   ) {
     throw new AppError(403, "Invalid group photo key");
   }
+};
 
-  let metadata;
-  try {
-    metadata = await storageService.getObjectMetadata(photoKey);
-  } catch {
-    throw new AppError(404, "Group photo not found");
-  }
+const assertGroupPhotoMetadata = (metadata) => {
   if ((metadata.ContentLength ?? 0) <= 0) {
     throw new AppError(400, "Group photo is empty");
   }
@@ -65,6 +61,18 @@ const assertGroupPhoto = async (photoKey) => {
   ) {
     throw new AppError(400, "Unsupported group photo type");
   }
+};
+
+const assertGroupPhoto = async (photoKey) => {
+  assertGroupPhotoKey(photoKey);
+
+  let metadata;
+  try {
+    metadata = await storageService.getObjectMetadata(photoKey);
+  } catch {
+    throw new AppError(404, "Group photo not found");
+  }
+  assertGroupPhotoMetadata(metadata);
 };
 
 export const createOrGetConversation = async (userId1, userId2) => {

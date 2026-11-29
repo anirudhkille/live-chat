@@ -65,7 +65,7 @@ export const createSocketServer = (httpServer) => {
     },
   });
 
-  io.use(async (socket, next) => {
+  io.use((socket, next) => {
     try {
       const token = socket.handshake.auth?.token;
       if (!token) {
