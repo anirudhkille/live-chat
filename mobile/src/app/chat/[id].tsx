@@ -1676,9 +1676,15 @@ export default function ChatScreen() {
                 />
               ) : (
                 <View style={styles.attachmentThumb}>
-                  <Text style={styles.attachmentThumbIcon}>
-                    {attachment.contentType.startsWith("audio/") ? "🎤" : "📄"}
-                  </Text>
+                  <Ionicons
+                    name={
+                      attachment.contentType.startsWith("audio/")
+                        ? "mic-outline"
+                        : "document-outline"
+                    }
+                    size={20}
+                    color={palette.textMuted}
+                  />
                 </View>
               )}
               <View style={styles.attachmentChipBody}>
@@ -1922,11 +1928,6 @@ const createStyles = (palette: Palette) =>
       justifyContent: "center",
       backgroundColor: palette.primary,
     },
-    audioPlayIcon: {
-      color: palette.primaryText,
-      fontSize: 12,
-      fontWeight: "700",
-    },
     audioBody: { flex: 1, gap: 4 },
     audioName: { color: palette.text, fontSize: 12, fontWeight: "600" },
     audioProgressTrack: {
@@ -2051,7 +2052,6 @@ const createStyles = (palette: Palette) =>
       justifyContent: "center",
       backgroundColor: palette.surface,
     },
-    attachmentThumbIcon: { fontSize: 18 },
     attachmentChipBody: { flexShrink: 1, gap: 2 },
     attachmentChipName: {
       color: palette.text,
@@ -2191,6 +2191,7 @@ function AudioAttachmentBubble({
   attachment: Attachment;
   styles: ReturnType<typeof createStyles>;
 }) {
+  const { palette } = useAppTheme();
   const player = useAudioPlayer(attachment.url, { updateInterval: 250 });
   const status = useAudioPlayerStatus(player);
 
@@ -2243,7 +2244,11 @@ function AudioAttachmentBubble({
           status.playing ? "Pause voice note" : "Play voice note"
         }
       >
-        <Text style={styles.audioPlayIcon}>{status.playing ? "❚❚" : "▶"}</Text>
+        <Ionicons
+          name={status.playing ? "pause" : "play"}
+          size={16}
+          color={palette.primaryText}
+        />
       </TouchableOpacity>
       <View style={styles.audioBody}>
         <Text style={styles.audioName} numberOfLines={1}>
