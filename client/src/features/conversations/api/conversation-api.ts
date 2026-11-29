@@ -100,13 +100,21 @@ export async function addGroupParticipants(
   return response.data;
 }
 
-export async function sendMessage(
-  conversationId: string,
-  content: string,
-  attachmentIds?: string[],
-  replyToId?: string,
-  cipherMeta?: Record<string, unknown> | null
-): Promise<ApiResponse<Message>> {
+export type SendMessageParams = {
+  conversationId: string;
+  content: string;
+  attachmentIds?: string[];
+  replyToId?: string;
+  cipherMeta?: Record<string, unknown> | null;
+};
+
+export async function sendMessage({
+  conversationId,
+  content,
+  attachmentIds,
+  replyToId,
+  cipherMeta,
+}: SendMessageParams): Promise<ApiResponse<Message>> {
   const response = await api.post<ApiResponse<Message>>(
     `/message/${conversationId}`,
     {

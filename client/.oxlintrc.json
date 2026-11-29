@@ -46,6 +46,9 @@
     "import/no-cycle": "error",
     "import/no-duplicates": "error",
     "import/first": "error",
+    "import/no-unassigned-import": ["warn", { "allow": ["**/*.css"] }],
+
+    "no-underscore-dangle": ["warn", { "allow": ["_id"] }],
 
     "no-unused-vars": [
       "warn",

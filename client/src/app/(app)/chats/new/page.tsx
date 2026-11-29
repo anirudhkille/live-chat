@@ -2,34 +2,35 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Camera, MessageSquarePlus, X } from "lucide-react";
 
 import { Input } from "@/components/ui/input";
-import { Avatar } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
 import { useDebounce } from "@/hooks/use-debounce";
 import { useSearchUsers } from "@/features/users/hooks/useSearch";
 import { useCreateConversation } from "@/features/conversations/hooks/useCreateConversation";
 import { useCreateGroup } from "@/features/conversations/hooks/useCreateGroup";
 import { useUploadGroupPhoto } from "@/features/conversations/hooks/useGroupAdmin";
-import { cn } from "@/lib/utils";
-import { getApiErrorMessage } from "@/types/api";
 import type { User } from "@/types/api";
+import { ChatModeTabs } from "./chat-mode-tabs";
+import type { NewChatMode } from "./chat-mode-tabs";
+import { GroupDetailsFields } from "./group-details-fields";
+import { SelectedParticipants } from "./selected-participants";
+import { NewChatResults } from "./new-chat-results";
+import { CreateGroupFooter } from "./create-group-footer";
+import { NewChatHeader } from "./new-chat-header";
 
-type Mode = "chat" | "group";
+type GroupPhoto = {
+  key: string;
+  preview: string;
+};
 
 export default function NewChatPage() {
   const router = useRouter();
-  const [mode, setMode] = useState<Mode>("chat");
+  const [mode, setMode] = useState<NewChatMode>("chat");
   const [query, setQuery] = useState("");
   const debouncedQuery = useDebounce(query, 250);
   const [groupName, setGroupName] = useState("");
   const [selected, setSelected] = useState<User[]>([]);
-  const [groupPhoto, setGroupPhoto] = useState<{
-    key: string;
-    preview: string;
-  } | null>(null);
+  const [groupPhoto, setGroupPhoto] = useState<GroupPhoto | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
@@ -72,6 +73,12 @@ export default function NewChatPage() {
     });
   };
 
+  const handleModeChange = (nextMode: NewChatMode) => {
+    setMode(nextMode);
+    setQuery("");
+    setSelected([]);
+  };
+
   const canCreateGroup = groupName.trim().length > 0 && selected.length >= 2;
 
   const handlePhotoSelected = (file: File | undefined) => {
@@ -85,131 +92,24 @@ export default function NewChatPage() {
 
   return (
     <div className="bg-background flex h-full flex-col">
-      <header className="flex items-center gap-2 border-b p-3">
-        <button
-          type="button"
-          aria-label="Back"
-          onClick={() => router.push("/chats")}
-          className="text-foreground hover:bg-accent rounded-md p-1"
-        >
-          <ArrowLeft className="h-4 w-4" />
-        </button>
-        <div className="flex items-center gap-2">
-          <span className="text-foreground text-sm font-medium">
-            {mode === "group" ? "New group" : "New chat"}
-          </span>
-        </div>
-      </header>
+      <NewChatHeader mode={mode} onBack={() => router.push("/chats")} />
 
-      <div
-        role="tablist"
-        aria-label="New chat type"
-        className="grid grid-cols-2 gap-1 p-3 pb-0"
-      >
-        <button
-          type="button"
-          role="tab"
-          aria-selected={mode === "chat"}
-          onClick={() => {
-            setMode("chat");
-            setQuery("");
-            setSelected([]);
-          }}
-          className={cn(
-            "rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
-            mode === "chat"
-              ? "bg-accent text-foreground"
-              : "text-muted-foreground"
-          )}
-        >
-          New chat
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={mode === "group"}
-          onClick={() => {
-            setMode("group");
-            setQuery("");
-            setSelected([]);
-          }}
-          className={cn(
-            "rounded-md border px-3 py-1.5 text-sm font-medium transition-colors",
-            mode === "group"
-              ? "bg-accent text-foreground"
-              : "text-muted-foreground hover:bg-accent/50"
-          )}
-        >
-          New group
-        </button>
-      </div>
+      <ChatModeTabs mode={mode} onChange={handleModeChange} />
 
       {mode === "group" && (
-        <div className="space-y-2 p-3 pb-0">
-          <Input
-            value={groupName}
-            onChange={(event) => setGroupName(event.target.value)}
-            placeholder="Group name"
-            aria-label="Group name"
-          />
-          <div className="flex items-center gap-3">
-            <Avatar
-              name={groupName || "Group"}
-              src={groupPhoto?.preview ?? null}
-              size="md"
-              variant="primary"
-            />
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              disabled={uploadPhoto.isPending}
-              className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 text-sm transition-colors disabled:opacity-50"
-            >
-              {uploadPhoto.isPending ? (
-                <Spinner size="sm" />
-              ) : (
-                <Camera className="h-4 w-4" />
-              )}
-              {groupPhoto ? "Change photo" : "Add group photo"}
-            </button>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              className="hidden"
-              onChange={(e) => {
-                handlePhotoSelected(e.target.files?.[0]);
-                e.target.value = "";
-              }}
-            />
-          </div>
-        </div>
+        <GroupDetailsFields
+          groupName={groupName}
+          onGroupNameChange={setGroupName}
+          photoPreview={groupPhoto?.preview ?? null}
+          hasPhoto={!!groupPhoto}
+          photoUploading={uploadPhoto.isPending}
+          fileInputRef={fileInputRef}
+          onPhotoSelected={handlePhotoSelected}
+        />
       )}
 
       {mode === "group" && selected.length > 0 && (
-        <div className="flex max-h-28 flex-wrap gap-1.5 overflow-y-auto p-3 pb-0">
-          {selected.map((user) => (
-            <button
-              key={user.id}
-              type="button"
-              onClick={() => toggleSelect(user)}
-              className="hover:bg-accent bg-muted flex items-center gap-1.5 rounded-full py-1 pr-2 pl-1 text-xs transition-colors"
-              aria-label={`Remove ${user.name ?? user.email}`}
-            >
-              <Avatar
-                name={user.name}
-                email={user.email}
-                src={user.avatar}
-                size="xs"
-                className="h-5 w-5 text-[9px]"
-              />
-              <span className="max-w-28 truncate">
-                {user.name ?? user.email}
-              </span>
-              <X className="h-3 w-3" />
-            </button>
-          ))}
-        </div>
+        <SelectedParticipants users={selected} onToggle={toggleSelect} />
       )}
 
       <div className="p-3">
@@ -222,106 +122,25 @@ export default function NewChatPage() {
         />
       </div>
 
-      <div className="flex-1 overflow-y-auto">
-        {debouncedQuery.trim().length < 2 && (
-          <div className="text-muted-foreground flex flex-col items-center justify-center gap-2 p-6 text-center">
-            <MessageSquarePlus className="h-8 w-8" />
-            <p className="text-sm">
-              {mode === "group"
-                ? "Search for people to add to the group"
-                : "Search for a user to start chatting"}
-            </p>
-          </div>
-        )}
-
-        {debouncedQuery.trim().length >= 2 && isLoading && (
-          <div className="flex justify-center p-6">
-            <Spinner size="sm" className="text-muted-foreground h-5 w-5" />
-          </div>
-        )}
-
-        {debouncedQuery.trim().length >= 2 && isError && (
-          <div className="text-destructive px-3 text-center text-sm">
-            {getApiErrorMessage(error)}
-          </div>
-        )}
-
-        {debouncedQuery.trim().length >= 2 &&
-          !isLoading &&
-          !isError &&
-          users?.length === 0 && (
-            <div className="text-muted-foreground p-6 text-center text-sm">
-              No users found for &ldquo;{query}&rdquo;
-            </div>
-          )}
-
-        {mode === "group" &&
-          debouncedQuery.trim().length >= 2 &&
-          !isLoading &&
-          !isError &&
-          users &&
-          users.length > 0 &&
-          users.every((user) =>
-            selected.some((item) => item.id === user.id)
-          ) && (
-            <div className="text-muted-foreground p-6 text-center text-sm">
-              Everyone matching is already selected.
-            </div>
-          )}
-
-        {users?.map((user) => {
-          const isSelected =
-            mode === "group" && selected.some((item) => item.id === user.id);
-          return (
-            <button
-              key={user.id}
-              type="button"
-              disabled={createConversation.isPending || createGroup.isPending}
-              onClick={() => handleClickUser(user)}
-              className={cn(
-                "hover:bg-accent text-foreground flex w-full items-center gap-3 px-3 py-2.5 text-left text-sm transition-colors disabled:opacity-50",
-                isSelected && "bg-accent"
-              )}
-            >
-              <Avatar
-                name={user.name}
-                email={user.email}
-                src={user.avatar}
-                size="sm"
-              />
-              <div className="min-w-0 flex-1">
-                <p className="text-foreground truncate font-medium">
-                  {user.name ?? "Unnamed"}
-                </p>
-                <p className="text-muted-foreground truncate text-xs">
-                  {user.email}
-                </p>
-              </div>
-              {isSelected && (
-                <span className="bg-primary text-primary-foreground flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[10px]">
-                  ✓
-                </span>
-              )}
-            </button>
-          );
-        })}
-      </div>
+      <NewChatResults
+        mode={mode}
+        query={query}
+        debouncedQuery={debouncedQuery}
+        users={users}
+        isLoading={isLoading}
+        isError={isError}
+        error={error}
+        selected={selected}
+        createPending={createConversation.isPending || createGroup.isPending}
+        onClickUser={handleClickUser}
+      />
 
       {mode === "group" && (
-        <div className="border-t p-3">
-          <Button
-            className="w-full"
-            disabled={!canCreateGroup || createGroup.isPending}
-            onClick={handleCreateGroup}
-          >
-            {createGroup.isPending ? <Spinner size="sm" /> : "Create group"}
-          </Button>
-          {!canCreateGroup && (
-            <p className="text-muted-foreground mt-1.5 text-center text-xs">
-              Pick at least 2 people and a group name
-            </p>
-          )}
-        </div>
+        <CreateGroupFooter
+          canCreate={canCreateGroup}
+          isPending={createGroup.isPending}
+          onCreate={handleCreateGroup}
+        />
       )}
     </div>
   );

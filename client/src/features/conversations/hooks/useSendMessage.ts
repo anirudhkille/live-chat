@@ -11,19 +11,6 @@ export type SendMessageInput = {
 
 export function useSendMessage() {
   return useMutation({
-    mutationFn: ({
-      conversationId,
-      content,
-      attachmentIds,
-      replyToId,
-      cipherMeta,
-    }: SendMessageInput) =>
-      sendMessage(
-        conversationId,
-        content,
-        attachmentIds,
-        replyToId,
-        cipherMeta
-      ),
+    mutationFn: (input: SendMessageInput) => sendMessage(input),
   });
 }

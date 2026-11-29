@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 
+// Font package ships its own CSS; imported purely for side effects.
+// oxlint-disable-next-line import/no-unassigned-import
 import "@fontsource-variable/geist";
 import "./globals.css";
 
