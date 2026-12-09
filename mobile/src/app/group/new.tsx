@@ -18,7 +18,7 @@ import { ParticipantPicker } from "@/features/groups/components/participant-pick
 import { UserAvatar } from "@/features/groups/components/user-avatar";
 import { conversationApi } from "@/features/conversations/api/conversation-api";
 import { useAppTheme } from "@/theme/use-app-theme";
-import { getApiErrorMessage, type User } from "@/types/api";
+import { getApiErrorMessage, type UserSummary } from "@/types/api";
 
 export default function NewGroupScreen() {
   const router = useRouter();
@@ -28,7 +28,7 @@ export default function NewGroupScreen() {
   const styles = useMemo(() => createStyles(palette), [palette]);
 
   const [name, setName] = useState("");
-  const [selected, setSelected] = useState<User[]>([]);
+  const [selected, setSelected] = useState<UserSummary[]>([]);
   const [formError, setFormError] = useState<string | null>(null);
 
   const createGroup = useMutation({
@@ -44,7 +44,7 @@ export default function NewGroupScreen() {
     },
   });
 
-  const toggleParticipant = (user: User) => {
+  const toggleParticipant = (user: UserSummary) => {
     setFormError(null);
     setSelected((current) =>
       current.some((item) => item.id === user.id)
@@ -116,16 +116,16 @@ export default function NewGroupScreen() {
                 <View key={user.id} style={styles.chip}>
                   <UserAvatar
                     uri={user.avatar}
-                    name={user.name ?? user.email}
+                    name={user.name ?? "Unnamed"}
                     size={22}
                   />
                   <Text style={styles.chipName} numberOfLines={1}>
-                    {user.name ?? user.email}
+                    {user.name ?? "Unnamed"}
                   </Text>
                   <TouchableOpacity
                     onPress={() => removeParticipant(user.id)}
                     hitSlop={8}
-                    accessibilityLabel={`Remove ${user.name ?? user.email}`}
+                    accessibilityLabel={`Remove ${user.name ?? "Unnamed"}`}
                   >
                     <Ionicons
                       name="close"

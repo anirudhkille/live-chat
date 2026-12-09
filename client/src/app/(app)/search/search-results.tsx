@@ -5,7 +5,7 @@ import { SearchX } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Spinner } from "@/components/ui/spinner";
 import { UserRow } from "@/components/ui/user-row";
-import type { User } from "@/types/api";
+import type { UserSummary } from "@/types/api";
 
 type SearchResultsProps = {
   query: string;
@@ -13,7 +13,7 @@ type SearchResultsProps = {
   isLoading: boolean;
   isError: boolean;
   isEmpty: boolean;
-  users: User[] | undefined;
+  users: UserSummary[] | undefined;
   creatingId: string | null;
   createPending: boolean;
   onStartChat: (userId: string) => void;
@@ -35,7 +35,7 @@ export function SearchResults({
       {!showResults && (
         <EmptyState
           icon={SearchX}
-          title="Type at least 2 characters to search"
+          title="Type at least 3 characters to search"
         />
       )}
 
@@ -60,7 +60,6 @@ export function SearchResults({
               <UserRow
                 key={user.id}
                 name={user.name}
-                email={user.email}
                 avatar={user.avatar}
                 disabled={pending}
                 onClick={() => onStartChat(user.id)}

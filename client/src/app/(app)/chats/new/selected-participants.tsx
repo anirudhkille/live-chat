@@ -3,11 +3,11 @@
 import { X } from "lucide-react";
 
 import { Avatar } from "@/components/ui/avatar";
-import type { User } from "@/types/api";
+import type { UserSummary } from "@/types/api";
 
 type SelectedParticipantsProps = {
-  users: User[];
-  onToggle: (user: User) => void;
+  users: UserSummary[];
+  onToggle: (user: UserSummary) => void;
 };
 
 export function SelectedParticipants({
@@ -22,16 +22,15 @@ export function SelectedParticipants({
           type="button"
           onClick={() => onToggle(user)}
           className="hover:bg-accent bg-muted flex items-center gap-1.5 rounded-full py-1 pr-2 pl-1 text-xs transition-colors"
-          aria-label={`Remove ${user.name ?? user.email}`}
+          aria-label={`Remove ${user.name ?? "Unnamed"}`}
         >
           <Avatar
             name={user.name}
-            email={user.email}
             src={user.avatar}
             size="xs"
             className="h-5 w-5 text-[9px]"
           />
-          <span className="max-w-28 truncate">{user.name ?? user.email}</span>
+          <span className="max-w-28 truncate">{user.name ?? "Unnamed"}</span>
           <X className="h-3 w-3" />
         </button>
       ))}

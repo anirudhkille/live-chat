@@ -6,41 +6,41 @@ import { Avatar } from "@/components/ui/avatar";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
 import { getApiErrorMessage } from "@/types/api";
-import type { User } from "@/types/api";
+import type { UserSummary } from "@/types/api";
 import type { NewChatMode } from "./chat-mode-tabs";
 
 type NewChatResultsProps = {
   mode: NewChatMode;
   query: string;
   debouncedQuery: string;
-  users: User[] | undefined;
+  users: UserSummary[] | undefined;
   isLoading: boolean;
   isError: boolean;
   error: unknown;
-  selected: User[];
+  selected: UserSummary[];
   createPending: boolean;
-  onClickUser: (user: User) => void;
+  onClickUser: (user: UserSummary) => void;
 };
 
 type SearchStatusProps = {
   mode: NewChatMode;
   query: string;
   debouncedQuery: string;
-  users: User[] | undefined;
+  users: UserSummary[] | undefined;
   isLoading: boolean;
   isError: boolean;
   error: unknown;
 };
 
 function hasQuery(value: string) {
-  return value.trim().length >= 2;
+  return value.trim().length >= 3;
 }
 
-function isSelectedUser(selected: User[], user: User) {
+function isSelectedUser(selected: UserSummary[], user: UserSummary) {
   return selected.some((item) => item.id === user.id);
 }
 
-function allUsersSelected(users: User[], selected: User[]) {
+function allUsersSelected(users: UserSummary[], selected: UserSummary[]) {
   return users.every((user) => isSelectedUser(selected, user));
 }
 
@@ -145,18 +145,10 @@ export function NewChatResults({
               selectedUser && "bg-accent"
             )}
           >
-            <Avatar
-              name={user.name}
-              email={user.email}
-              src={user.avatar}
-              size="sm"
-            />
+            <Avatar name={user.name} src={user.avatar} size="sm" />
             <div className="min-w-0 flex-1">
               <p className="text-foreground truncate font-medium">
                 {user.name ?? "Unnamed"}
-              </p>
-              <p className="text-muted-foreground truncate text-xs">
-                {user.email}
               </p>
             </div>
             {selectedUser && (

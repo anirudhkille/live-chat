@@ -38,7 +38,7 @@ export default function SearchPage() {
     });
   };
 
-  const showResults = debouncedQuery.trim().length >= 2;
+  const showResults = debouncedQuery.trim().length >= 3;
   const isEmpty =
     showResults && !isLoading && !isError && (!users || users.length === 0);
 

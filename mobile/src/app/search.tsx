@@ -16,7 +16,7 @@ import { userApi } from "@/features/users/api/user-api";
 import { UserSearchRow } from "@/features/users/components/user-search-row";
 import { useAuthStore } from "@/store/auth-store";
 import { useAppTheme } from "@/theme/use-app-theme";
-import { getApiErrorMessage, type User } from "@/types/api";
+import { getApiErrorMessage, type UserSummary } from "@/types/api";
 
 export default function NewChatScreen() {
   const router = useRouter();
@@ -38,7 +38,7 @@ export default function NewChatScreen() {
   const { data, isFetching, isError, refetch } = useQuery({
     queryKey: ["users", "search", debouncedQuery],
     queryFn: () => userApi.search(debouncedQuery),
-    enabled: debouncedQuery.length > 0,
+    enabled: debouncedQuery.length >= 3,
     staleTime: 30_000,
   });
 
@@ -59,7 +59,7 @@ export default function NewChatScreen() {
 
   const results = (data ?? []).filter((user) => user.id !== currentUserId);
 
-  const startChat = (user: User) => {
+  const startChat = (user: UserSummary) => {
     if (createConversation.isPending) return;
     setError(null);
     setSelectingId(user.id);
@@ -107,6 +107,10 @@ export default function NewChatScreen() {
       {debouncedQuery.length === 0 ? (
         <Text style={styles.hint}>
           Search for someone to start a direct conversation.
+        </Text>
+      ) : debouncedQuery.length < 3 ? (
+        <Text style={styles.hint}>
+          Type at least 3 characters to search.
         </Text>
       ) : isFetching ? (
         <View style={styles.statusRow}>

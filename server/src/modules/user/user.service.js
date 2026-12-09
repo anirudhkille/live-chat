@@ -23,12 +23,16 @@ export const findUserByIdOrThrow = async (id) => {
 };
 
 export const searchUser = (search, page, limit, id) => {
-  if (!search?.trim()) {
+  const query = search?.trim();
+  if (!query) {
     throw new AppError(400, "Search query is required");
+  }
+  if (query.length < 3) {
+    throw new AppError(400, "Search query must be at least 3 characters");
   }
   const safePage = Math.max(1, parseInt(page, 10) || 1);
   const safeLimit = Math.min(100, Math.max(1, parseInt(limit, 10) || 10));
-  return userRepository.searchUser(search.trim(), safePage, safeLimit, id);
+  return userRepository.searchUser(query, safePage, safeLimit, id);
 };
 
 const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];

@@ -6,10 +6,10 @@ import { Ionicons } from "@expo/vector-icons";
 
 import { UserAvatar } from "@/features/groups/components/user-avatar";
 import { useAppTheme } from "@/theme/use-app-theme";
-import type { User } from "@/types/api";
+import type { UserSummary } from "@/types/api";
 
 type UserSearchRowProps = {
-  user: User;
+  user: UserSummary;
   onPress: () => void;
   selected?: boolean;
   showSelection?: boolean;
@@ -37,16 +37,11 @@ export function UserSearchRow({
       accessibilityRole={showSelection ? "checkbox" : "button"}
       accessibilityState={showSelection ? { checked: selected } : undefined}
     >
-      <UserAvatar uri={user.avatar} name={user.name ?? user.email} size={40} />
+      <UserAvatar uri={user.avatar} name={user.name ?? "Unnamed"} size={40} />
       <View style={styles.body}>
         <Text style={styles.name} numberOfLines={1}>
-          {user.name ?? user.email}
+          {user.name ?? "Unnamed"}
         </Text>
-        {user.name ? (
-          <Text style={styles.email} numberOfLines={1}>
-            {user.email}
-          </Text>
-        ) : null}
       </View>
       {right ??
         (showSelection ? (
@@ -81,5 +76,4 @@ const createStyles = (palette: ReturnType<typeof useAppTheme>["palette"]) =>
     disabled: { opacity: 0.6 },
     body: { flex: 1, gap: 2 },
     name: { color: palette.text, fontSize: 15, fontWeight: "600" },
-    email: { color: palette.textMuted, fontSize: 12 },
   });

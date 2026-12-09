@@ -5,6 +5,8 @@ export type User = {
   avatar: string | null;
 };
 
+export type UserSummary = Pick<User, "id" | "name" | "avatar">;
+
 export type ApiResponse<T = unknown> = {
   success: boolean;
   message: string;

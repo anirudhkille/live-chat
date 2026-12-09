@@ -9,7 +9,7 @@ import { useSearchUsers } from "@/features/users/hooks/useSearch";
 import { useCreateConversation } from "@/features/conversations/hooks/useCreateConversation";
 import { useCreateGroup } from "@/features/conversations/hooks/useCreateGroup";
 import { useUploadGroupPhoto } from "@/features/conversations/hooks/useGroupAdmin";
-import type { User } from "@/types/api";
+import type { UserSummary } from "@/types/api";
 import { ChatModeTabs } from "./chat-mode-tabs";
 import type { NewChatMode } from "./chat-mode-tabs";
 import { GroupDetailsFields } from "./group-details-fields";
@@ -29,7 +29,7 @@ export default function NewChatPage() {
   const [query, setQuery] = useState("");
   const debouncedQuery = useDebounce(query, 250);
   const [groupName, setGroupName] = useState("");
-  const [selected, setSelected] = useState<User[]>([]);
+  const [selected, setSelected] = useState<UserSummary[]>([]);
   const [groupPhoto, setGroupPhoto] = useState<GroupPhoto | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -48,7 +48,7 @@ export default function NewChatPage() {
   const createGroup = useCreateGroup();
   const uploadPhoto = useUploadGroupPhoto();
 
-  const toggleSelect = (user: User) => {
+  const toggleSelect = (user: UserSummary) => {
     setSelected((prev) =>
       prev.some((item) => item.id === user.id)
         ? prev.filter((item) => item.id !== user.id)
@@ -56,7 +56,7 @@ export default function NewChatPage() {
     );
   };
 
-  const handleClickUser = (user: User) => {
+  const handleClickUser = (user: UserSummary) => {
     if (mode === "group") {
       toggleSelect(user);
       return;
