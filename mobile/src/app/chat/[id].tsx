@@ -409,7 +409,6 @@ export default function ChatScreen() {
     queryFn: userApi.getPreferences,
     staleTime: 5 * 60 * 1000,
   });
-  const readReceiptsEnabled = preferences?.readReceipts !== false;
   const typingIndicatorsEnabled = preferences?.typingIndicators !== false;
 
   const { keys: identityKeys, status: e2eStatus } = useE2EIdentity();
@@ -575,26 +574,13 @@ export default function ChatScreen() {
   }, [id]);
 
   useEffect(() => {
-    if (
-      !id ||
-      !newestMessageId ||
-      !screenFocused ||
-      !appActive ||
-      !readReceiptsEnabled
-    ) {
+    if (!id || !newestMessageId || !screenFocused || !appActive) {
       return;
     }
 
     const timer = setTimeout(markRead, 400);
     return () => clearTimeout(timer);
-  }, [
-    appActive,
-    id,
-    markRead,
-    newestMessageId,
-    readReceiptsEnabled,
-    screenFocused,
-  ]);
+  }, [appActive, id, markRead, newestMessageId, screenFocused]);
 
   useEffect(() => {
     if (!id) return;
