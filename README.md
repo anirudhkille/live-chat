@@ -7,6 +7,7 @@ A full-stack real-time chat application with OTP and Google authentication, dire
 | Part      | Stack                                                              |
 | --------- | ------------------------------------------------------------------- |
 | `client/` | Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS v4 · React Query · Zustand |
+| `mobile/` | Expo SDK 58 · React Native 0.88 · Expo Router · TypeScript · React Query · Zustand |
 | `server/` | Express · Prisma (PostgreSQL) · Redis · Socket.IO · Cloudflare R2   |
 
 ## Features
@@ -23,11 +24,12 @@ A full-stack real-time chat application with OTP and Google authentication, dire
 - 🔒 End-to-end encryption for direct and group messages
 - 📹 Voice and video calls (WebRTC + Socket.IO signalling)
 - 🔐 JWT access + refresh token auth with automatic rotation
+- 📱 Expo mobile app for iOS and Android
 - ⚡ Virtualized message lists, bundle analyzer, and performance-optimized data fetching
 
 ## Prerequisites
 
-- Node.js 20+
+- Node.js 26+
 - A PostgreSQL database
 - A Redis instance
 - A Cloudflare R2 bucket (for avatars, conversation photos, and message attachments)
@@ -49,9 +51,9 @@ cd live-chat
 cd server
 npm install
 # create server/.env with the variables in the table below
-node_modules/.bin/prisma db push   # sync the schema to your database
-node_modules/.bin/prisma generate  # generate the Prisma client
-npm run dev                        # http://localhost:8080
+npx prisma migrate deploy   # apply the migration history
+npx prisma generate         # generate the Prisma client
+npm run dev                 # http://localhost:8080
 ```
 
 ### 3. Client setup
@@ -64,6 +66,17 @@ npm run dev                  # http://localhost:3000
 ```
 
 > **Note:** Make sure `http://localhost:3000` is included in `ALLOWED_ORIGNS` and that `CLIENT_URL=http://localhost:3000` is set in `server/.env` — otherwise CORS and the Google sign-in redirect will fail.
+
+### 4. Mobile setup
+
+```bash
+cd mobile
+npm install
+# create mobile/.env with EXPO_PUBLIC_API_URL pointing at your server
+npm start                    # Expo dev server (press i / a for a simulator)
+```
+
+> **Note:** Set `EXPO_PUBLIC_API_URL` to the machine-reachable API URL (for example `http://192.168.1.10:8080/api`), not `localhost`, when testing on a physical device.
 
 ## Environment Variables
 
@@ -106,6 +119,17 @@ npm run dev                  # http://localhost:3000
 | `NEXT_PUBLIC_TURN_USERNAME` | Optional TURN username                          |
 | `NEXT_PUBLIC_TURN_CREDENTIAL` | Optional TURN credential                      |
 
+### Mobile (`mobile/.env`)
+
+| Variable                       | Purpose                                                    |
+| ------------------------------ | ---------------------------------------------------------- |
+| `EXPO_PUBLIC_API_URL`          | REST base URL, e.g. `http://192.168.1.10:8080/api`          |
+| `EXPO_PUBLIC_SOCKET_URL`       | Socket.IO URL; defaults to `EXPO_PUBLIC_API_URL`            |
+| `EXPO_PUBLIC_TURN_URL`         | Optional TURN relay URL                                     |
+| `EXPO_PUBLIC_TURN_USERNAME`    | Optional TURN username                                      |
+| `EXPO_PUBLIC_TURN_CREDENTIAL`  | Optional TURN credential                                    |
+| `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` | Google OAuth web client ID used by Google Sign-In       |
+
 ## API Overview
 
 All responses use the envelope `{ success, message, data }`. Every route except the public auth endpoints requires a `Bearer` access token.
@@ -115,10 +139,13 @@ All responses use the envelope `{ success, message, data }`. Every route except 
 | Method | Path                | Description                                                                 |
 | ------ | -------------------- | ----------------------------------------------------------------------------- |
 | POST   | `/send-login-otp`    | Sends an OTP to the given email                                              |
-| POST   | `/verify-login-otp`  | Verifies the OTP → returns `{ user, accessToken }` and sets an httpOnly `refreshToken` cookie |
-| GET    | `/refresh`           | Rotates the refresh cookie → returns a new `accessToken`                     |
-| POST   | `/logout`            | Clears the refresh cookie                                                    |
+| POST   | `/verify-login-otp`  | Verifies the OTP → returns `{ user, accessToken }`; mobile clients also receive a `refreshToken`, web receives it as an httpOnly cookie |
+| GET    | `/refresh`           | Rotates the web refresh cookie → returns a new `accessToken`                 |
+| POST   | `/refresh`           | Rotates a refresh token from the request body → returns `{ accessToken, refreshToken }` (mobile) |
+| POST   | `/logout`            | Clears the refresh cookie and revokes the refresh token                      |
 | PATCH  | `/profile`           | Updates the current user's name                                              |
+| POST   | `/google/mobile`     | Google ID-token login for mobile clients                                     |
+| POST   | `/google/exchange`   | Exchanges a short-lived OAuth code for tokens                                |
 | GET    | `/google`            | Redirects to Google OAuth                                                    |
 | GET    | `/google/callback`   | OAuth callback → redirects to the client with `accessToken` and `user`       |
 
@@ -126,11 +153,13 @@ All responses use the envelope `{ success, message, data }`. Every route except 
 
 | Method | Path                 | Description                                                          |
 | ------ | -------------------- | ------------------------------------------------------------------------ |
-| GET    | `/search`            | Search users by name/email — query params `search`, `page`, `limit`      |
+| GET    | `/search`            | Search users by name or email — requires at least 3 characters and returns `{ id, name, avatar }`; query params `search`, `page`, `limit` (30 req/min) |
 | GET    | `/me/preferences`    | Get the current user's preference flags                                |
 | PATCH  | `/me/preferences`    | Update preference flags — body `{ showOnline?, readReceipts?, … }`       |
 | POST   | `/me/avatar-url`     | Returns a presigned R2 upload URL and `key` — body `{ contentType }`     |
 | POST   | `/me/avatar`         | Confirms the upload and updates the avatar — body `{ key }`              |
+| POST   | `/me/wallpaper-url`  | Returns a presigned R2 upload URL and `key` for the chat wallpaper — body `{ contentType }` |
+| POST   | `/me/wallpaper`      | Confirms the wallpaper upload — body `{ key }`                           |
 
 ### Conversations — `/api/conversation`
 
@@ -139,10 +168,14 @@ All responses use the envelope `{ success, message, data }`. Every route except 
 | POST   | `/`                            | Create/get a direct conversation — body `{ userId }`                    |
 | GET    | `/`                            | List the current user's conversations (includes peer presence)          |
 | POST   | `/group`                       | Create a group — body `{ name, participantIds }`                        |
+| POST   | `/group/photo-url`             | Returns a presigned R2 upload URL for a group photo — body `{ contentType }` |
 | GET    | `/:id`                         | Get a single conversation                                               |
 | GET    | `/:id/with-messages`           | Get a conversation plus the first page of messages in one call            |
+| PATCH  | `/:id`                         | Update a group's name or photo                                          |
+| DELETE | `/:id`                         | Delete a group (admin only)                                             |
 | GET    | `/:id/participants`            | List a group's participants                                             |
 | POST   | `/:id/participants`            | Add participants to a group                                             |
+| DELETE | `/:id/participants/:userId`    | Remove a participant from a group (admin only)                          |
 | DELETE | `/:id/leave`                   | Leave a group (deletes it when the last member leaves)                  |
 
 ### Messages — `/api/message`
@@ -150,7 +183,7 @@ All responses use the envelope `{ success, message, data }`. Every route except 
 | Method | Path                       | Description                                    |
 | ------ | -------------------------- | ------------------------------------------------- |
 | GET    | `/:conversationId`         | List messages for a conversation                 |
-| POST   | `/:conversationId`         | Send a message — body `{ content, attachmentIds, replyToId }` |
+| POST   | `/:conversationId`         | Send a message — body `{ content, cipherMeta, attachmentIds, replyToId }` (120 req/min) |
 | PATCH  | `/:messageId`              | Edit a message                                   |
 | DELETE | `/:messageId`              | Delete a message                                 |
 | POST   | `/read/:conversationId`    | Mark messages as read                            |
@@ -163,6 +196,20 @@ All responses use the envelope `{ success, message, data }`. Every route except 
 | POST   | `/upload-url`  | Returns a presigned R2 upload URL — body `{ contentType, fileName, fileSize }` |
 | POST   | `/`            | Confirms an upload and creates the attachment — body `{ key, … }`    |
 
+### Calls — `/api/call`
+
+| Method | Path | Description                                 |
+| ------ | ---- | ------------------------------------------- |
+| GET    | `/`  | List the current user's call history        |
+
+### User keys — `/api/user-key`
+
+| Method | Path              | Description                                                     |
+| ------ | ----------------- | --------------------------------------------------------------- |
+| GET    | `/me`             | Get the current user's public key and encrypted recovery blob   |
+| POST   | `/`               | Save or replace the current user's key bundle                   |
+| GET    | `/peer/:peerId`   | Get a peer's public key bundle                                  |
+
 ### Push — `/api/push`
 
 | Method | Path           | Description                                                |
@@ -170,37 +217,41 @@ All responses use the envelope `{ success, message, data }`. Every route except 
 | GET    | `/vapid-key`   | Returns the VAPID public key                                |
 | POST   | `/subscribe`   | Saves a push subscription — body `{ endpoint, keys }`        |
 | POST   | `/unsubscribe` | Removes a push subscription — body `{ endpoint }`            |
+| POST   | `/expo-token`  | Registers an Expo push token — body `{ token }`              |
+| DELETE | `/expo-token`  | Removes an Expo push token — body `{ token }`                |
 
 ## Client Structure
 
 ```
 client/src/
-├── app/                    # App Router pages ((auth) group, protected (app) group)
+├── app/                    # App Router: (auth), (app), search, chat, group
 ├── components/
-│   ├── ui/                 # Primitives: button, input, card, avatar, spinner, …
+│   ├── ui/                 # Primitives: button, dialog, avatar, spinner, …
 │   └── theme-toggle.tsx
 ├── layout/                 # Sidebar, BottomNav, ProtectedRoute (auth gate)
 ├── features/
 │   ├── auth/                # schemas/, api/, hooks/, components/ for login/OTP flow
 │   ├── conversations/       # api/, hooks/, components/ (list, thread, input, typing, bubble)
 │   ├── attachments/         # api/, hooks/ (message photo/file upload)
+│   ├── calls/               # WebRTC session, socket signalling, call UI
+│   ├── e2e/                 # key management, message encryption/decryption
 │   ├── push-notifications/  # api/, hooks/ (web-push subscribe/unsubscribe)
 │   ├── users/               # api/, hooks/ (search, avatar upload)
 │   └── settings/            # api/, hooks/, components/ (profile update, avatar crop dialog)
 ├── hooks/                   # use-auth, use-logout, use-media-query
-├── lib/                      # env, api (axios + refresh queue), socket, crop-image, utils
+├── lib/                      # env, api (axios + refresh queue), socket, crypto, csp, crop-image, utils
 ├── store/                    # zustand: auth (persisted), chat (drafts, typing, active chat)
 └── types/                    # shared API types + normalizers
 ```
 
-**Feature pattern:** each feature owns its API functions (`features/<x>/api/`), React Query hooks (`features/<x>/hooks/`), and components (`features/<x>/components/`), keeping the boundary between mock data and real endpoints contained to one place.
+**Feature pattern:** each feature owns its API functions (`features/<x>/api/`), React Query hooks (`features/<x>/hooks/`), and components (`features/<x>/components/`), keeping UI and network concerns separated.
 
 ### Client auth flow
 
 1. `POST /auth/send-login-otp` — sends an email OTP
 2. `POST /auth/verify-login-otp` — returns `{ user, accessToken }`; the server sets an httpOnly `refreshToken` cookie (requests use `withCredentials: true`)
 3. The access token lives in a persisted Zustand store and is attached as a `Bearer` header by the axios request interceptor (`lib/api.ts`)
-4. On a `401`/`403`, the response interceptor queues in-flight requests, calls `GET /auth/refresh`, stores the rotated access token, and replays the queued requests
+4. On a `401`, the response interceptor queues in-flight requests, calls `GET /auth/refresh`, stores the rotated access token, and replays the queued requests
 5. **Google sign-in:** `GET /auth/google` → Google OAuth → callback → redirects to `/auth/callback?accessToken=…&user=…`
 
 ### Avatar upload flow
@@ -217,16 +268,18 @@ server/src/
 ├── app.js                  # Express app wiring (cors, cookie-parser, routes)
 ├── server.js                # HTTP + Socket.IO bootstrap + graceful shutdown
 ├── instrument.js            # Sentry init, loaded via `--import` before everything else
-├── generated/prisma/        # Generated Prisma client (run `node_modules/.bin/prisma generate`)
-├── config/                   # env validation, prisma, redis, r2, mail, logger
-├── middleware/                # auth (JWT), validate (zod), error handler
+├── generated/prisma/        # Generated Prisma client (run `npx prisma generate`)
+├── config/                   # env validation, prisma, redis, socket, r2, mail, push, logger
+├── middleware/                # auth (JWT), validate (zod), rate limit, error handler
 ├── modules/
 │   ├── auth/                 # OTP + Google login, tokens, profile
-│   ├── user/                  # search, avatar presigned-URL flow
-│   ├── conversation/          # conversations (groups/DMs by participants)
+│   ├── user/                  # search, preferences, avatar/wallpaper upload flows
+│   ├── conversation/          # direct conversations and groups
 │   ├── message/               # messages, reactions, read receipts
 │   ├── attachment/            # message photo/file uploads
-│   ├── push/                  # web-push subscriptions + VAPID
+│   ├── call/                  # call history + Socket.IO signalling
+│   ├── user-key/              # E2EE public key bundles
+│   ├── push/                  # web-push subscriptions + Expo push tokens
 │   └── storage/               # R2 presigned URL helpers
 ├── templates/                 # OTP email template
 └── utils/                      # jwt, otp, email, response envelope, errors, sentry
@@ -248,7 +301,8 @@ Optional — with no `SENTRY_DSN` the SDK stays inert and nothing is sent.
 | ------------------ | ------------------------------------ |
 | `npm run dev`     | Start with nodemon (`server.js`)   |
 | `npm run build`   | Run `prisma generate`               |
-| `npm run lint`     | Run ESLint                          |
+| `npm run lint`     | Run oxlint                          |
+| `npm test`         | Run the Node.js test suite          |
 | `npm run format`   | Run Prettier                        |
 
 ### Client (`client/`)
@@ -257,8 +311,21 @@ Optional — with no `SENTRY_DSN` the SDK stays inert and nothing is sent.
 | ------------------- | --------------------------------------------------------- |
 | `npm run dev`      | Start the development server                             |
 | `npm run build`    | Production build (includes type-checking)                |
-| `npm run lint`     | Run ESLint                                               |
+| `npm run lint`     | Run oxlint                                               |
+| `npm test`         | Run the Vitest suite                                     |
 | `npm run analyze`  | Build and open the bundle analyzer                       |
+
+### Mobile (`mobile/`)
+
+| Command              | Description                                  |
+| -------------------- | -------------------------------------------- |
+| `npm start`          | Start the Expo dev server                    |
+| `npm run android`    | Start on an Android device or emulator       |
+| `npm run ios`        | Start on an iOS simulator                    |
+| `npm run web`        | Start the web build                          |
+| `npm run lint`       | Run oxlint                                   |
+| `npm run typecheck`  | Run `tsc --noEmit`                           |
+| `npm run format`     | Run Prettier                                 |
 
 ## License
 
