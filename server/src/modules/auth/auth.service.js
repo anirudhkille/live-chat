@@ -6,7 +6,6 @@ import { AppError } from "../../utils/AppError.js";
 import { generateAccessToken, generateRefreshToken } from "../../utils/jwt.js";
 import { sendEmail } from "../../utils/sendEmail.js";
 import { generateOtp } from "../../utils/otp.js";
-import * as userService from "../user/user.service.js";
 import jwt from "jsonwebtoken";
 import * as userRepository from "../user/user.repository.js";
 import {
@@ -36,6 +35,29 @@ const OAUTH_CODE_PREFIX = "oauthCode:";
 const CONSUME_SCRIPT =
   'local value = redis.call("GET", KEYS[1]) if value then redis.call("DEL", KEYS[1]) end return value';
 
+// Verify and consume the OTP in one round trip so concurrent attempts cannot
+// both succeed, and apply the attempt limit atomically.
+const VERIFY_OTP_SCRIPT = `
+local otp = redis.call("GET", KEYS[1])
+if not otp then
+  return -1
+end
+if otp ~= ARGV[1] then
+  local attempts = redis.call("INCR", KEYS[2])
+  redis.call("EXPIRE", KEYS[2], ARGV[2])
+  if attempts >= tonumber(ARGV[3]) then
+    redis.call("DEL", KEYS[1])
+    redis.call("DEL", KEYS[2])
+    return 2
+  end
+  return 0
+end
+redis.call("DEL", KEYS[1])
+redis.call("DEL", KEYS[2])
+return 1`;
+
+const normalizeEmail = (email) => email.trim().toLowerCase();
+
 // Atomically read and delete a key. GETDEL needs Redis 6.2+; the Lua fallback
 // keeps older deployments working while remaining atomic.
 const consumeRedisKey = (key) => {
@@ -62,50 +84,50 @@ const issueSession = async (userId) => {
 };
 
 export const loginUser = async (email) => {
-  const cooldownKey = `loginOtpCooldown:${email}`;
+  const normalizedEmail = normalizeEmail(email);
+  const cooldownKey = `loginOtpCooldown:${normalizedEmail}`;
   const cooldown = await redis.get(cooldownKey);
   if (cooldown) {
     throw new AppError(429, "Please wait before requesting another OTP");
   }
 
-  await userRepository.upsertByEmail(email);
-
   const otp = generateOtp();
 
-  await redis.set(`loginOtp:${email}`, otp, "EX", OTP_TTL_SECONDS);
-  await redis.del(`loginOtpAttempts:${email}`);
+  await redis.set(`loginOtp:${normalizedEmail}`, otp, "EX", OTP_TTL_SECONDS);
+  await redis.del(`loginOtpAttempts:${normalizedEmail}`);
 
-  await sendEmail(email, "Your Login OTP", otpTemplate(otp));
+  await sendEmail(normalizedEmail, "Your Login OTP", otpTemplate(otp));
   await redis.set(cooldownKey, "1", "EX", OTP_RESEND_COOLDOWN_SECONDS);
 };
 
 export const verifyOtp = async (email, otp) => {
-  const otpKey = `loginOtp:${email}`;
-  const attemptsKey = `loginOtpAttempts:${email}`;
+  const normalizedEmail = normalizeEmail(email);
+  const otpKey = `loginOtp:${normalizedEmail}`;
+  const attemptsKey = `loginOtpAttempts:${normalizedEmail}`;
 
-  const otpValue = await redis.get(otpKey);
-  if (!otpValue) {
+  const result = await redis.eval(
+    VERIFY_OTP_SCRIPT,
+    2,
+    otpKey,
+    attemptsKey,
+    otp,
+    OTP_TTL_SECONDS,
+    OTP_MAX_ATTEMPTS,
+  );
+
+  if (result === -1) {
     throw new AppError(401, "Otp expired");
   }
 
-  if (otpValue !== otp) {
-    const attempts = await redis.incr(attemptsKey);
-    await redis.expire(attemptsKey, OTP_TTL_SECONDS);
-    if (attempts >= OTP_MAX_ATTEMPTS) {
-      await redis.del(otpKey);
-      await redis.del(attemptsKey);
-      throw new AppError(
-        429,
-        "Too many incorrect attempts. Request a new OTP.",
-      );
-    }
+  if (result === 2) {
+    throw new AppError(429, "Too many incorrect attempts. Request a new OTP.");
+  }
+
+  if (result !== 1) {
     throw new AppError(401, "Invalid Otp");
   }
 
-  await redis.del(otpKey);
-  await redis.del(attemptsKey);
-
-  const user = await userService.findUserByEmailOrThrow(email);
+  const user = await userRepository.upsertByEmail(normalizedEmail);
   const tokens = await issueSession(user.id);
   return { user, ...tokens };
 };
