@@ -16,10 +16,15 @@ function registerPeerSignalHandlers(deps: CallSocketDeps) {
       try {
         await deps.ensureLocalStream(useCallStore.getState().type ?? "voice");
       } catch {
-        deps.failMedia();
+        if (deps.getCallId() === payload.callId) deps.failMedia();
         return;
       }
     }
+
+    // The call may have ended while media was being acquired.
+    if (deps.getCallId() !== payload.callId) return;
+    const status = useCallStore.getState().status;
+    if (status === "ended" || status === "idle") return;
 
     const pc = deps.createPeer(payload.fromUserId);
     try {

@@ -20,6 +20,7 @@ export function ensureLocalStream(refs: RtcRefs, type: CallType) {
     return Promise.resolve(refs.localStream.current);
   if (refs.mediaPromise.current) return refs.mediaPromise.current;
 
+  const requestedCallId = refs.callId.current;
   const promise = navigator.mediaDevices
     .getUserMedia({
       audio: {
@@ -33,8 +34,14 @@ export function ensureLocalStream(refs: RtcRefs, type: CallType) {
           : false,
     })
     .then((stream) => {
-      refs.localStream.current = stream;
       refs.mediaPromise.current = null;
+      // The call can end while the permission prompt is open. Never attach or
+      // store media for a call that is no longer the active one.
+      if (refs.callId.current !== requestedCallId) {
+        stopStream(stream);
+        return stream;
+      }
+      refs.localStream.current = stream;
       useCallStore.getState().setLocalStream(stream);
       return stream;
     })

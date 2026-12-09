@@ -61,19 +61,26 @@ export function useCallSessionActions({
   const acceptCall = useCallback(async () => {
     const state = useCallStore.getState();
     if (state.status !== "incoming" || !state.callId || !state.type) return;
-    setCallId(state.callId);
+    const { callId, type } = state;
+    setCallId(callId);
     if (state.conversationId) joinConversationRoom(state.conversationId);
 
     try {
-      const stream = await ensureLocalStream(state.type);
-      useCallStore.getState().toActive(stream);
+      const stream = await ensureLocalStream(type);
+      // The caller may have cancelled while the permission prompt was open.
+      const current = useCallStore.getState();
+      if (current.callId !== callId || current.status !== "incoming") return;
+      current.toActive(stream);
     } catch {
-      failMedia();
+      const current = useCallStore.getState();
+      if (current.callId === callId && current.status === "incoming") {
+        failMedia();
+      }
       return;
     }
 
     socket.emit(state.pending ? "call:accept-pending" : "call:accept", {
-      callId: state.callId,
+      callId,
     });
   }, [setCallId, ensureLocalStream, failMedia]);
 

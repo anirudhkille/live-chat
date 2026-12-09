@@ -2,7 +2,7 @@ import { useCallback } from "react";
 
 import { useAuthStore } from "@/store/auth-store";
 import { useCallStore } from "../call-store";
-import type { CallType } from "../call-store-types";
+import type { CallState, CallType } from "../call-store-types";
 import {
   offerToNewPeers,
   selectRemoteParticipants,
@@ -10,6 +10,37 @@ import {
 } from "../lib/call-participants";
 import type { ServerParticipant } from "../lib/call-socket-types";
 import type { RtcRefs } from "../lib/rtc-connection";
+
+type StreamSyncArgs = {
+  refs: RtcRefs;
+  ensureLocalStream: (type: CallType) => Promise<MediaStream>;
+  failMedia: () => void;
+};
+
+// Acquires media and revalidates the call afterwards: it may have ended (or a
+// different call may have started) while the permission prompt was open.
+async function activeStreamFor(
+  state: Pick<CallState, "callId" | "type">,
+  { refs, ensureLocalStream, failMedia }: StreamSyncArgs
+): Promise<MediaStream | null> {
+  if (!refs.localStream.current) {
+    try {
+      await ensureLocalStream(state.type ?? "voice");
+    } catch {
+      if (useCallStore.getState().callId === state.callId) failMedia();
+      return null;
+    }
+  }
+
+  const stream = refs.localStream.current;
+  if (!stream) return null;
+
+  const current = useCallStore.getState();
+  if (current.callId !== state.callId) return null;
+  if (current.status === "outgoing") current.toActive(stream);
+  else if (current.status !== "active") return null;
+  return stream;
+}
 
 export function useCallSyncPeers({
   refs,
@@ -34,19 +65,12 @@ export function useCallSyncPeers({
 
       state.setParticipants(remote.map(toParticipantSeed));
 
-      if (!refs.localStream.current) {
-        try {
-          await ensureLocalStream(state.type ?? "voice");
-        } catch {
-          failMedia();
-          return;
-        }
-      }
-
-      const stream = refs.localStream.current;
-      if (!stream) return;
-      const current = useCallStore.getState();
-      if (current.status !== "active") current.toActive(stream);
+      const ready = await activeStreamFor(state, {
+        refs,
+        ensureLocalStream,
+        failMedia,
+      });
+      if (!ready) return;
 
       offerToNewPeers({
         participants: remote,
