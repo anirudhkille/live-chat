@@ -79,14 +79,31 @@ export const getBearerToken = (authorization) => {
  * the header so a normal access token attached by an HTTP interceptor cannot
  * shadow the real refresh token.
  */
-export const getRefreshToken = ({ body, headers, cookies } = {}) => {
+const resolveRefreshToken = ({ body, headers, cookies } = {}) => {
   const bodyToken = body?.refreshToken;
-  if (isNonEmptyString(bodyToken)) return bodyToken;
+  if (isNonEmptyString(bodyToken)) return { token: bodyToken, source: "body" };
 
   const cookieToken = cookies?.refreshToken;
-  if (isNonEmptyString(cookieToken)) return cookieToken;
+  if (isNonEmptyString(cookieToken)) {
+    return { token: cookieToken, source: "cookie" };
+  }
 
-  return getBearerToken(headers?.authorization);
+  const headerToken = getBearerToken(headers?.authorization);
+  return headerToken ? { token: headerToken, source: "header" } : null;
+};
+
+export const getRefreshToken = (request) =>
+  resolveRefreshToken(request)?.token ?? null;
+
+/**
+ * True when the caller supplied the refresh token itself (native request body
+ * or bearer header) instead of relying on the browser's httpOnly cookie. Only
+ * these callers may receive the rotated token in the JSON response, otherwise a
+ * same-origin script could read the cookie-backed token from a refresh call.
+ */
+export const isRefreshTokenClientProvided = (request) => {
+  const source = resolveRefreshToken(request)?.source;
+  return source === "body" || source === "header";
 };
 
 export const isMobileClient = ({ body, headers } = {}) => {

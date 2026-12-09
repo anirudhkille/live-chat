@@ -11,6 +11,7 @@ import {
   getRefreshToken,
   getWebOrigin,
   isMobileClient,
+  isRefreshTokenClientProvided,
 } from "./auth.helpers.js";
 
 const REFRESH_COOKIE_MAX_AGE = 7 * 24 * 60 * 60 * 1000;
@@ -94,9 +95,10 @@ export const refreshToken = asyncHandler(async (req, res) => {
   const incomingToken = getRefreshToken(req);
   const tokens = await authService.refreshToken(incomingToken);
 
-  // Native clients keep the rotated refresh token in their secure store; web
-  // clients receive it only as an httpOnly cookie.
-  if (isMobileClient(req)) {
+  // Native clients send the refresh token in the body and keep the rotated
+  // token in their secure store; web clients rely on the httpOnly cookie, so
+  // their refresh token must never be exposed in the JSON response.
+  if (isRefreshTokenClientProvided(req)) {
     sendResponse(res, 200, "Token refreshed", {
       accessToken: tokens.accessToken,
       refreshToken: tokens.refreshToken,
