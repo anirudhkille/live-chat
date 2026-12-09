@@ -36,6 +36,7 @@ export const api = create({
     "Content-Type": "application/json",
   },
   withCredentials: true,
+  timeout: 20_000,
 });
 
 api.interceptors.request.use((config) => {
@@ -62,6 +63,25 @@ function isRefreshRequest(config: RetriableConfig | undefined): boolean {
   return config?.url?.includes(REFRESH_PATH) ?? false;
 }
 
+let refreshPromise: Promise<string> | null = null;
+
+export function refreshAccessToken(): Promise<string> {
+  if (!refreshPromise) {
+    refreshPromise = api
+      .get<{ data: { accessToken: string } }>(REFRESH_PATH)
+      .then((response) => {
+        const token = response.data.data.accessToken;
+        useAuthStore.getState().setToken(token);
+        return token;
+      })
+      .finally(() => {
+        refreshPromise = null;
+      });
+  }
+
+  return refreshPromise;
+}
+
 function queueRetry(config: RetriableConfig): Promise<unknown> {
   return new Promise((resolve, reject) => {
     pendingRequests.push({
@@ -79,12 +99,8 @@ async function refreshSession(
   authStore: AuthStore
 ): Promise<unknown> {
   try {
-    const response = await api.get<{ data: { accessToken: string } }>(
-      REFRESH_PATH
-    );
-    const newAccessToken = response.data.data.accessToken;
+    const newAccessToken = await refreshAccessToken();
 
-    authStore.setToken(newAccessToken);
     processQueue(newAccessToken);
 
     config.headers.Authorization = `Bearer ${newAccessToken}`;

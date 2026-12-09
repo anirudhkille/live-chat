@@ -12,14 +12,18 @@ import { useAuthStore } from "@/store/auth-store";
 function CompleteProfileInner() {
   const router = useRouter();
   const token = useAuthStore((state) => state.token);
+  const user = useAuthStore((state) => state.user);
   const hasHydrated = useAuthStore((state) => state.hasHydrated);
   const setUser = useAuthStore((state) => state.setUser);
 
   useEffect(() => {
-    if (hasHydrated && !token) router.replace("/login");
-  }, [hasHydrated, token, router]);
+    // A persisted user without a token means SessionBootstrap is still
+    // exchanging the refresh cookie; redirecting here would bounce a
+    // reloading user to the login page.
+    if (hasHydrated && !token && !user) router.replace("/login");
+  }, [hasHydrated, token, user, router]);
 
-  if (!hasHydrated) {
+  if (!hasHydrated || (!token && user)) {
     return (
       <div className="flex h-dvh items-center justify-center">
         <Spinner />
@@ -30,8 +34,8 @@ function CompleteProfileInner() {
   if (!token) return null;
 
   const handleSuccess = (result: ApiResponse<{ user: unknown }>) => {
-    const user = normalizeUser(result.data.user);
-    if (user) setUser(user);
+    const updatedUser = normalizeUser(result.data.user);
+    if (updatedUser) setUser(updatedUser);
     router.replace("/chats");
   };
 
