@@ -8,23 +8,24 @@ import { useAuthStore } from "@/store/auth-store";
 import type { Message } from "@/types/api";
 import { useE2EIdentity } from "./useE2EIdentity";
 import { usePeerPublicKey, usePeerPublicKeys } from "./usePeerPublicKey";
+import {
+  EMPTY_IDS,
+  buildDisplayMessages,
+  collectGroupSenderIds,
+  entryFor,
+  pendingMessages,
+  type DecryptedEntry,
+} from "../lib/decrypted-display";
 
 type DecryptedMessagesOptions = {
   isGroup?: boolean;
   participantIds?: string[];
 };
 
-export type MessageDecryptionError = "keys-unavailable" | "failed";
-
-export type DisplayMessage = Message & {
-  decryptionError?: MessageDecryptionError;
-};
-
-type DecryptedEntry = {
-  text: string | null;
-  error?: MessageDecryptionError;
-  signature: string;
-};
+export type {
+  DisplayMessage,
+  MessageDecryptionError,
+} from "../lib/decrypted-display";
 
 type DecryptContext = {
   conversationId: string;
@@ -37,43 +38,6 @@ type DecryptContext = {
 };
 
 type GroupDecryptContext = DecryptContext & { currentUserId: string };
-
-const EMPTY_IDS: string[] = [];
-
-// A message's plaintext is only valid for the exact ciphertext/metadata that
-// produced it. Including updatedAt means an edit automatically invalidates the
-// cached plaintext instead of showing stale text.
-function signatureOf(message: Message): string {
-  const mode = message.cipherMeta?.mode ?? "";
-  const iv = message.cipherMeta?.iv ?? "";
-  return `${message.updatedAt}|${message.content}|${mode}|${iv}`;
-}
-
-function errorForMessage(
-  message: Message,
-  error: MessageDecryptionError
-): DisplayMessage {
-  return { ...message, content: "", decryptionError: error };
-}
-
-function entryFor(
-  message: Message,
-  text: string | null,
-  error?: MessageDecryptionError
-): DecryptedEntry {
-  return { text, error, signature: signatureOf(message) };
-}
-
-function pendingMessages(
-  messages: Message[],
-  decrypted: Record<string, DecryptedEntry>
-): Message[] {
-  return messages.filter((message) => {
-    if (!message.cipherMeta) return false;
-    const entry = decrypted[message.id];
-    return !entry || entry.signature !== signatureOf(message);
-  });
-}
 
 function tryDeriveConversationKey(args: {
   privateKey: string;
@@ -89,7 +53,8 @@ function tryDeriveConversationKey(args: {
 
 async function decryptDirectEntry(
   conversationKey: Uint8Array,
-  message: Message
+  message: Message,
+  keyId: string
 ): Promise<DecryptedEntry> {
   let text: string | null = null;
   try {
@@ -101,7 +66,7 @@ async function decryptDirectEntry(
   } catch {
     text = null;
   }
-  return entryFor(message, text, text === null ? "failed" : undefined);
+  return entryFor(message, text, text === null ? "failed" : undefined, keyId);
 }
 
 async function decryptDirectPending(
@@ -127,13 +92,22 @@ async function decryptDirectPending(
 
   if (!conversationKey) {
     for (const message of pending) {
-      results[message.id] = entryFor(message, null, "failed");
+      results[message.id] = entryFor(
+        message,
+        null,
+        "failed",
+        context.peerPublicKey
+      );
     }
     return results;
   }
 
   for (const message of pending) {
-    results[message.id] = await decryptDirectEntry(conversationKey, message);
+    results[message.id] = await decryptDirectEntry(
+      conversationKey,
+      message,
+      context.peerPublicKey
+    );
   }
   return results;
 }
@@ -144,14 +118,14 @@ async function decryptGroupEntry(
 ): Promise<DecryptedEntry | null> {
   const cipherMeta = message.cipherMeta!;
 
-  if (cipherMeta.mode !== "group") {
-    return entryFor(message, null, "failed");
-  }
-
   const senderPublicKey =
     message.senderId === context.currentUserId
       ? context.keys.publicKey
       : context.groupPublicKeys[message.senderId];
+
+  if (cipherMeta.mode !== "group") {
+    return entryFor(message, null, "failed", senderPublicKey ?? "");
+  }
 
   // The sender's key is still loading; leave the message pending so this
   // effect can retry once the key arrives.
@@ -173,7 +147,12 @@ async function decryptGroupEntry(
     text = null;
   }
 
-  return entryFor(message, text, text === null ? "failed" : undefined);
+  return entryFor(
+    message,
+    text,
+    text === null ? "failed" : undefined,
+    senderPublicKey
+  );
 }
 
 async function decryptGroupPending(
@@ -198,54 +177,6 @@ async function decryptPendingMessages(
   const { currentUserId } = context;
   if (!currentUserId) return null;
   return decryptGroupPending(pending, { ...context, currentUserId });
-}
-
-function collectGroupSenderIds(
-  isGroup: boolean,
-  participantIds: string[],
-  messages: Message[],
-  currentUserId: string | null
-): string[] {
-  if (!isGroup) return EMPTY_IDS;
-
-  const ids = new Set<string>();
-  participantIds.forEach((id) => {
-    if (id) ids.add(id);
-  });
-  messages.forEach((message) => {
-    if (message.cipherMeta?.mode === "group") ids.add(message.senderId);
-  });
-  if (currentUserId) ids.delete(currentUserId);
-  return Array.from(ids).sort();
-}
-
-function toDisplayMessage(
-  message: Message,
-  entry: DecryptedEntry | undefined,
-  hasKeys: boolean
-): DisplayMessage | null {
-  if (message.deletedAt) return message;
-  if (!message.cipherMeta) return message;
-
-  if (!entry) {
-    // Identity is known to be unavailable, so don't wait forever.
-    return hasKeys ? null : errorForMessage(message, "keys-unavailable");
-  }
-
-  if (entry.error) return errorForMessage(message, entry.error);
-  if (entry.text === null) return errorForMessage(message, "failed");
-  return { ...message, content: entry.text };
-}
-
-function buildDisplayMessages(
-  messages: Message[],
-  decrypted: Record<string, DecryptedEntry>,
-  hasKeys: boolean
-): DisplayMessage[] {
-  return messages.flatMap((message) => {
-    const display = toDisplayMessage(message, decrypted[message.id], hasKeys);
-    return display ? [display] : [];
-  });
 }
 
 export function useDecryptedMessages(
@@ -293,7 +224,12 @@ export function useDecryptedMessages(
   useEffect(() => {
     if (!keys || !conversationId) return;
 
-    const pending = pendingMessages(messages, decrypted);
+    const keyIdFor = (message: Message) => {
+      if (!isGroup) return peerPublicKey ?? "";
+      if (message.senderId === currentUserId) return keys.publicKey;
+      return groupPublicKeys[message.senderId] ?? "";
+    };
+    const pending = pendingMessages(messages, decrypted, keyIdFor);
     if (pending.length === 0) return;
 
     let cancelled = false;

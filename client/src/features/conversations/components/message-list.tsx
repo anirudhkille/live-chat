@@ -126,6 +126,12 @@ export function MessageList({
   participantIds,
   initialMessages,
 }: MessageListProps) {
+  // TanStack Virtual keeps its measurements in an internal store. Memoizing
+  // reads of the virtualizer instance freezes the rendered row window, so this
+  // component must stay outside the React Compiler (as it was before the
+  // virtualization hook was extracted).
+  "use no memo";
+
   const {
     data,
     isLoading,
