@@ -2,11 +2,10 @@
 
 import { useState, useSyncExternalStore } from "react";
 import { ShieldCheck, ShieldAlert } from "lucide-react";
-import { sha256 } from "@noble/hashes/sha2.js";
 import { Button } from "@/components/ui/button";
 import { useUserKey } from "@/features/e2e/hooks/useUserKey";
 import { useE2EIdentity } from "@/features/e2e/hooks/useE2EIdentity";
-import { base64ToBytes } from "@/lib/crypto/crypto";
+import { formatFingerprint } from "@/features/e2e/lib/fingerprint";
 import type { IdentityKeys } from "@/lib/crypto/identity";
 import { isPasskeyRecoverySupported } from "@/lib/crypto/passkey";
 import {
@@ -21,20 +20,6 @@ import { E2ERecoveryBanner } from "./e2e-recovery-banner";
 import { E2ESetupDialog } from "./e2e-setup-dialog";
 
 type IdentityApi = ReturnType<typeof useE2EIdentity>;
-
-function fingerprint(publicKey: string): string {
-  try {
-    const digest = sha256(base64ToBytes(publicKey));
-    const hex = Array.from(digest)
-      .map((byte) => byte.toString(16).padStart(2, "0"))
-      .join("")
-      .slice(0, 32)
-      .toUpperCase();
-    return hex.match(/.{1,4}/g)?.join(" ") ?? hex;
-  } catch {
-    return publicKey.slice(0, 16);
-  }
-}
 
 const subscribeToNothing = () => () => {};
 const getServerPasskeySupport = () => false;
@@ -90,11 +75,17 @@ function EncryptionEnabledCard() {
 }
 
 function FingerprintCard({ publicKey }: { publicKey: string }) {
+  const fingerprint = formatFingerprint(publicKey);
+
   return (
     <div className="rounded-md border p-4">
-      <p className="text-sm font-medium">Public key fingerprint</p>
+      <p className="text-sm font-medium">Your key fingerprint</p>
       <p className="text-muted-foreground mt-1 font-mono text-xs">
-        {fingerprint(publicKey)}
+        {fingerprint ?? "Unavailable"}
+      </p>
+      <p className="text-muted-foreground mt-2 text-xs">
+        Compare this with your contact over another channel to verify your
+        encryption.
       </p>
     </div>
   );
