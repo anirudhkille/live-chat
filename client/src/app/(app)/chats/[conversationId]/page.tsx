@@ -89,6 +89,7 @@ export default function ChatThreadPage({
       />
 
       <MessageInput
+        key={conversationId}
         conversationId={conversationId}
         peerId={peerId}
         isGroup={isGroup}
