@@ -20,13 +20,24 @@ export const authenticate = asyncHandler(async (req, res, next) => {
     throw new AppError(401, "Not authorized, no token");
   }
 
+  let decoded;
   try {
-    const decoded = jwt.verify(token, env.JWT_ACCESS_SECRET);
-    req.user = await findUserByIdOrThrow(decoded._id);
-    setSentryUser(req.user);
-    next();
+    decoded = jwt.verify(token, env.JWT_ACCESS_SECRET);
   } catch (error) {
     logger.error(error);
     throw new AppError(401, "Not authorized, token failed");
   }
+
+  try {
+    req.user = await findUserByIdOrThrow(decoded._id);
+  } catch (error) {
+    if (!(error instanceof AppError && error.statusCode === 404)) {
+      throw error;
+    }
+    logger.error(error);
+    throw new AppError(401, "Not authorized, token failed");
+  }
+
+  setSentryUser(req.user);
+  next();
 });
