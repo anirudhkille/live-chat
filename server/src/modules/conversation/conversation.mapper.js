@@ -8,55 +8,38 @@ export const toParticipants = (participants) =>
     role: p.role,
   }));
 
-const findParticipants = (conversation, userId) => ({
-  otherUser: conversation.participants.find((p) => p.userId !== userId),
-  me: conversation.participants.find((p) => p.userId === userId),
+const peerIdentityFields = (conversation, peer, isGroup) => ({
+  name: isGroup ? conversation.name : peer?.name || null,
+  photoUrl: isGroup ? conversation.photoUrl : peer?.avatar,
+  email: isGroup ? null : (peer?.email ?? null),
 });
 
-const directPeerFields = (otherUser) => ({
-  name: otherUser?.user?.name || null,
-  photoUrl: otherUser?.user?.avatar,
-  email: otherUser?.user?.email ?? null,
-});
-
-const peerPresence = (otherUser, isGroup) => {
+const peerPresence = (peer, isGroup) => {
   if (isGroup) return { isOnline: null, lastOnlineAt: null };
-  if (!otherUser?.user?.showOnline) {
+  if (!peer?.showOnline) {
     return { isOnline: false, lastOnlineAt: null };
   }
   return {
-    isOnline: otherUser.user.isOnline ?? false,
-    lastOnlineAt: otherUser.user.lastOnlineAt ?? null,
+    isOnline: peer.isOnline ?? false,
+    lastOnlineAt: peer.lastOnlineAt ?? null,
   };
 };
 
-const peerIdentityFields = (conversation, peer, isGroup) => ({
-  name: isGroup ? conversation.name : peer.name,
-  photoUrl: isGroup ? conversation.photoUrl : peer.photoUrl,
-  email: isGroup ? null : peer.email,
-});
-
-const viewerFields = (conversation, me) => ({
-  currentUserRole: me?.role ?? null,
-  unreadCount: conversation.unreadCount ?? 0,
-});
-
-const participantsField = (conversation, isGroup) =>
-  isGroup ? toParticipants(conversation.participants) : [];
-
 export const toConversationResponse = (conversation, userId) => {
   const isGroup = Boolean(conversation.isGroup);
-  const { otherUser, me } = findParticipants(conversation, userId);
-  const peer = directPeerFields(otherUser);
-  const presence = peerPresence(otherUser, isGroup);
+  const otherUser = conversation.participants.find((p) => p.userId !== userId);
+  const me = conversation.participants.find((p) => p.userId === userId);
+  const peer = otherUser?.user;
+
   return {
     id: conversation.id,
     isGroup,
     ...peerIdentityFields(conversation, peer, isGroup),
     otherUserId: otherUser?.userId ?? null,
-    ...presence,
-    ...viewerFields(conversation, me),
-    participants: participantsField(conversation, isGroup),
+    ...peerPresence(peer, isGroup),
+    currentUserRole: me?.role ?? null,
+    unreadCount: conversation.unreadCount ?? 0,
+    participants: isGroup ? toParticipants(conversation.participants) : [],
     lastMessage: toLastMessagePreview(conversation.messages?.[0]),
   };
 };

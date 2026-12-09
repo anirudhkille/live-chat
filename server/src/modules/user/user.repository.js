@@ -1,9 +1,5 @@
 import { prisma } from "../../config/prisma.js";
 
-export const create = (email) => {
-  return prisma.user.create({ data: { email } });
-};
-
 export const upsertByEmail = (email) => {
   return prisma.user.upsert({
     where: { email },

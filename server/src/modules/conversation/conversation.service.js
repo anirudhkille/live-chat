@@ -20,6 +20,12 @@ import { AppError } from "../../utils/AppError.js";
 const GROUP_PHOTO_ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const GROUP_PHOTO_MAX_SIZE = 5 * 1024 * 1024; // 5MB
 
+const emitConversationUpdated = (conversationId) => {
+  emitToConversation(conversationId, "conversation-updated", {
+    conversationId,
+  });
+};
+
 const assertGroupAdmin = async (conversationId, actorId) => {
   const conversation = await conversationRepository.getById(conversationId);
   if (!conversation || !conversation.isGroup) {
@@ -89,8 +95,8 @@ export const createOrGetConversation = async (userId1, userId2) => {
 };
 
 export const getConversations = async (userId1) => {
-  const conversation = await conversationRepository.getAll(userId1);
-  return conversation.map((c) => toConversationResponse(c, userId1));
+  const conversations = await conversationRepository.getAll(userId1);
+  return conversations.map((c) => toConversationResponse(c, userId1));
 };
 
 export const getConversationById = async (conversationId, userId) => {
@@ -186,9 +192,7 @@ export const updateGroup = async (
 
   const updated = await conversationRepository.updateById(conversationId, data);
 
-  emitToConversation(conversationId, "conversation-updated", {
-    conversationId,
-  });
+  emitConversationUpdated(conversationId);
 
   return toConversationResponse(updated, actorId);
 };
@@ -246,9 +250,7 @@ export const addGroupParticipants = async (
 
   const updated = await conversationRepository.getById(conversationId);
 
-  emitToConversation(conversationId, "conversation-updated", {
-    conversationId,
-  });
+  emitConversationUpdated(conversationId);
   for (const id of newIds) {
     if (isUserOnline(id)) {
       emitToUser(id, "new-conversation", { conversationId });
@@ -280,9 +282,7 @@ export const removeGroupParticipant = async (
   await conversationRepository.removeParticipant(conversationId, targetUserId);
   removeUserFromConversation(targetUserId, conversationId);
 
-  emitToConversation(conversationId, "conversation-updated", {
-    conversationId,
-  });
+  emitConversationUpdated(conversationId);
   if (isUserOnline(targetUserId)) {
     emitToUser(targetUserId, "removed-from-group", { conversationId });
   }
@@ -310,9 +310,7 @@ export const leaveGroup = async (conversationId, userId) => {
 
   removeUserFromConversation(userId, conversationId);
 
-  emitToConversation(conversationId, "conversation-updated", {
-    conversationId,
-  });
+  emitConversationUpdated(conversationId);
   if (isUserOnline(userId)) {
     emitToUser(userId, "removed-from-group", { conversationId });
   }

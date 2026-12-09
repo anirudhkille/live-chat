@@ -134,26 +134,22 @@ export const registerCallHandlers = ({ io, socket, getOnline, emitToUser }) => {
     const clientProvidedCallId =
       typeof callId === "string" && callId.length > 0;
     const resolvedCallId = clientProvidedCallId ? callId : randomUUID();
-
-    if (findCallForUser(socket.userId) || getCall(resolvedCallId)) {
+    const respondUnavailable = (reason, unavailableTargetId = targetUserId) =>
       send(socket.id, "call:unavailable", {
         callId: resolvedCallId,
         conversationId,
-        targetUserId: targetUserId ?? null,
+        targetUserId: unavailableTargetId ?? null,
         type,
-        reason: "busy",
+        reason,
       });
+
+    if (findCallForUser(socket.userId) || getCall(resolvedCallId)) {
+      respondUnavailable("busy");
       return;
     }
 
     if (reservedCallIds.has(resolvedCallId)) {
-      send(socket.id, "call:unavailable", {
-        callId: resolvedCallId,
-        conversationId,
-        targetUserId: targetUserId ?? null,
-        type,
-        reason: "busy",
-      });
+      respondUnavailable("busy");
       return;
     }
 
@@ -191,13 +187,7 @@ export const registerCallHandlers = ({ io, socket, getOnline, emitToUser }) => {
           persistedCall: Boolean(persistedCall),
         });
         if (!validation.ok) {
-          send(socket.id, "call:unavailable", {
-            callId: resolvedCallId,
-            conversationId,
-            targetUserId: targetUserId ?? null,
-            type,
-            reason: validation.reason,
-          });
+          respondUnavailable(validation.reason);
           return;
         }
       }
@@ -214,13 +204,7 @@ export const registerCallHandlers = ({ io, socket, getOnline, emitToUser }) => {
         return;
       }
       if (!conversation) {
-        send(socket.id, "call:unavailable", {
-          callId: resolvedCallId,
-          conversationId,
-          targetUserId: targetUserId ?? null,
-          type,
-          reason: "unavailable",
-        });
+        respondUnavailable("unavailable");
         return;
       }
 
@@ -244,24 +228,12 @@ export const registerCallHandlers = ({ io, socket, getOnline, emitToUser }) => {
         : others;
 
       if (targets.length === 0) {
-        send(socket.id, "call:unavailable", {
-          callId: resolvedCallId,
-          conversationId,
-          targetUserId: targetUserId ?? null,
-          type,
-          reason: "unavailable",
-        });
+        respondUnavailable("unavailable");
         return;
       }
 
       if (targets.length + 1 > MAX_CALL_PARTICIPANTS) {
-        send(socket.id, "call:unavailable", {
-          callId: resolvedCallId,
-          conversationId,
-          targetUserId: targetUserId ?? null,
-          type,
-          reason: "tooMany",
-        });
+        respondUnavailable("tooMany");
         return;
       }
 
@@ -296,24 +268,10 @@ export const registerCallHandlers = ({ io, socket, getOnline, emitToUser }) => {
         busyTargets.length === 0
       ) {
         const target = offlineTargets[0];
-        let canPush = false;
-        try {
-          canPush = Boolean(target.user?.pushNotifications);
-        } catch (error) {
-          logger.error(
-            { err: error.message, targetUserId: target.userId },
-            "Failed to load call target",
-          );
-        }
+        const canPush = Boolean(target.user?.pushNotifications);
 
         if (!canPush) {
-          send(socket.id, "call:unavailable", {
-            callId: resolvedCallId,
-            conversationId,
-            targetUserId: target.userId,
-            type,
-            reason: "offline",
-          });
+          respondUnavailable("offline", target.userId);
           return;
         }
 
@@ -337,13 +295,7 @@ export const registerCallHandlers = ({ io, socket, getOnline, emitToUser }) => {
             { err: error.message, callId: resolvedCallId },
             "Failed to store pending call",
           );
-          send(socket.id, "call:unavailable", {
-            callId: resolvedCallId,
-            conversationId,
-            targetUserId: target.userId,
-            type,
-            reason: "unavailable",
-          });
+          respondUnavailable("unavailable", target.userId);
           return;
         }
 
@@ -419,13 +371,7 @@ export const registerCallHandlers = ({ io, socket, getOnline, emitToUser }) => {
           });
         }
         void writeCallLogsForCall(emptyCall);
-        send(socket.id, "call:unavailable", {
-          callId: resolvedCallId,
-          conversationId,
-          targetUserId: targetUserId ?? null,
-          type,
-          reason: "offline",
-        });
+        respondUnavailable("offline");
         return;
       }
 

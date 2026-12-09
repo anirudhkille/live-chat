@@ -20,30 +20,48 @@ const toCallLogResponse = (call, usersById) => ({
   endedAt: call.endedAt,
 });
 
+const buildCallLogData = ({
+  type,
+  conversationId,
+  callerId,
+  calleeId,
+  status,
+  startedAt,
+  answeredAt: answeredAtCandidate,
+  endedAt,
+}) => {
+  const completed = status === "completed";
+  const answeredAt = completed ? (answeredAtCandidate ?? endedAt) : null;
+  const durationSeconds = completed
+    ? Math.max(0, Math.floor((endedAt - answeredAt) / 1000))
+    : 0;
+
+  return {
+    type,
+    conversationId,
+    callerId,
+    calleeId,
+    status,
+    startedAt,
+    answeredAt,
+    endedAt,
+    durationSeconds,
+  };
+};
+
 export const writeCallLog = (record, endStatus = "missed") => {
   const status = CALL_STATUSES.has(endStatus) ? endStatus : "missed";
   const endedAt = new Date();
-  const answeredAt =
-    status === "completed" ? (record.answeredAt ?? endedAt) : null;
-  const durationSeconds =
-    status === "completed"
-      ? Math.max(
-          0,
-          Math.floor((endedAt - (record.answeredAt ?? endedAt)) / 1000),
-        )
-      : 0;
-
-  const data = {
+  const data = buildCallLogData({
     type: record.type,
     conversationId: record.conversationId,
     callerId: record.callerId,
     calleeId: record.calleeId,
     status,
     startedAt: record.startedAt ?? new Date(),
-    answeredAt,
+    answeredAt: record.answeredAt,
     endedAt,
-    durationSeconds,
-  };
+  });
 
   return callRepository.upsert(record.callId, data).catch((error) => {
     logger.error(
@@ -69,30 +87,20 @@ export const writeCallLogsForCall = (call) => {
   const endedAt = new Date();
 
   const writes = callees.map((participant) => {
-    const status = participantStatus(participant);
-    const answeredAt =
-      status === "completed"
-        ? (participant.joinedAt ?? call.answeredAt ?? endedAt)
-        : null;
-    const durationSeconds =
-      status === "completed"
-        ? Math.max(0, Math.floor((endedAt - answeredAt) / 1000))
-        : 0;
     const logCallId = multiParty
       ? `${call.callId}:${participant.userId}`
       : call.callId;
 
-    const data = {
+    const data = buildCallLogData({
       type: call.type,
       conversationId: call.conversationId,
       callerId: call.callerId,
       calleeId: participant.userId,
-      status,
+      status: participantStatus(participant),
       startedAt: call.startedAt ?? endedAt,
-      answeredAt,
+      answeredAt: participant.joinedAt ?? call.answeredAt,
       endedAt,
-      durationSeconds,
-    };
+    });
 
     return callRepository.upsert(logCallId, data).catch((error) => {
       logger.error(

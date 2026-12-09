@@ -23,17 +23,6 @@ const participantsWithUser = {
   },
 };
 
-export const create = (userId1, userId2) => {
-  return prisma.conversation.create({
-    data: {
-      participants: {
-        create: [{ userId: userId1 }, { userId: userId2 }],
-      },
-    },
-    include: { participants: participantsWithUser },
-  });
-};
-
 /**
  * Create or fetch a direct conversation atomically.
  *
@@ -66,19 +55,6 @@ export const getOrCreateDirect = (userId1, userId2) => {
       },
       include: { participants: participantsWithUser },
     });
-  });
-};
-
-export const get = (userId1, userId2) => {
-  return prisma.conversation.findFirst({
-    where: {
-      isGroup: false,
-      AND: [
-        { participants: { some: { userId: userId1 } } },
-        { participants: { some: { userId: userId2 } } },
-      ],
-    },
-    include: { participants: participantsWithUser },
   });
 };
 
@@ -304,12 +280,5 @@ export const leaveGroup = async (conversationId, userId) => {
 export const removeParticipant = (conversationId, userId) => {
   return prisma.conversationParticipant.deleteMany({
     where: { conversationId, userId },
-  });
-};
-
-export const updateParticipantRole = (conversationId, userId, role) => {
-  return prisma.conversationParticipant.updateMany({
-    where: { conversationId, userId },
-    data: { role },
   });
 };
