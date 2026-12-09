@@ -1580,9 +1580,9 @@ export default function ChatScreen() {
     >
       <Stack.Screen
         options={{
-          headerTitle: ChatHeaderTitle,
+          headerTitle: () => <ChatHeaderTitle />,
           headerTitleAlign: "left",
-          headerRight: ChatHeaderActions,
+          headerRight: () => <ChatHeaderActions />,
         }}
       />
 
