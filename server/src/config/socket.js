@@ -8,6 +8,7 @@ import {
   handleCallDisconnect,
 } from "../modules/call/call.socket.js";
 import * as userService from "../modules/user/user.service.js";
+import * as userRepository from "../modules/user/user.repository.js";
 import * as conversationRepository from "../modules/conversation/conversation.repository.js";
 
 let io;
@@ -65,7 +66,7 @@ export const createSocketServer = (httpServer) => {
     },
   });
 
-  io.use((socket, next) => {
+  io.use(async (socket, next) => {
     try {
       const token = socket.handshake.auth?.token;
       if (!token) {
@@ -73,6 +74,11 @@ export const createSocketServer = (httpServer) => {
       }
 
       const decoded = jwt.verify(token, env.JWT_ACCESS_SECRET);
+      const user = await userRepository.findById(decoded._id);
+      if (!user) {
+        return next(new Error("Not authorized, user not found"));
+      }
+
       socket.userId = decoded._id;
       next();
     } catch (error) {
