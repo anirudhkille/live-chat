@@ -38,6 +38,12 @@ export default function NewChatPage() {
     searchInputRef.current?.focus();
   }, []);
 
+  const groupPhotoPreview = groupPhoto?.preview;
+  useEffect(() => {
+    if (!groupPhotoPreview) return;
+    return () => URL.revokeObjectURL(groupPhotoPreview);
+  }, [groupPhotoPreview]);
+
   const {
     data: users,
     isLoading,

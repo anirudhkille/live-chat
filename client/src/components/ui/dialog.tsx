@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useId, useRef, type ReactNode } from "react";
 
 type DialogProps = {
   open: boolean;
@@ -19,6 +19,7 @@ export function Dialog({
   children,
   footer,
 }: DialogProps) {
+  const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
   const previouslyFocusedRef = useRef<HTMLElement | null>(null);
   const onCloseRef = useRef(onClose);
@@ -77,11 +78,11 @@ export function Dialog({
         ref={panelRef}
         role="dialog"
         aria-modal="true"
-        aria-labelledby="dialog-title"
+        aria-labelledby={titleId}
         tabIndex={-1}
         className="bg-background w-full max-w-md rounded-lg border p-5 shadow-xl outline-none"
       >
-        <div id="dialog-title" className="text-primary text-base">
+        <div id={titleId} className="text-primary text-base">
           {title}
         </div>
         {description ? (

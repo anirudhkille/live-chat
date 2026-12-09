@@ -139,6 +139,7 @@ export function NewChatResults({
             key={user.id}
             type="button"
             disabled={createPending}
+            aria-pressed={mode === "group" ? selectedUser : undefined}
             onClick={() => onClickUser(user)}
             className={cn(
               "hover:bg-accent text-foreground flex w-full items-center gap-3 px-3 py-2.5 text-left text-sm transition-colors disabled:opacity-50",
