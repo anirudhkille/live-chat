@@ -212,7 +212,6 @@ function useAudioRecording(): UseAudioRecordingResult {
     setCurrentTime(value);
   }, []);
 
-  // Start recording on mount.
   useEffect(() => {
     let cancelled = false;
 

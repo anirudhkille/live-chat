@@ -57,7 +57,5 @@ export async function dbDelete(key: string): Promise<void> {
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);
     });
-  } catch {
-    // no-op
-  }
+  } catch {}
 }

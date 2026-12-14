@@ -76,7 +76,6 @@ export function VerifyEmailForm({
               onChange={(value) => {
                 field.onChange(value);
                 if (value.length === 6 && !isPending) {
-                  // auto-submit once all six digits are entered
                   setTimeout(submitWithCurrentOtp, 0);
                 }
               }}

@@ -3,9 +3,6 @@ import { useMemo, type CSSProperties } from "react";
 import { useUserPreferences } from "@/features/users/hooks/useUserPreferences";
 import { safeImageUrl } from "@/lib/safe-url";
 
-/**
- * Builds the chat wallpaper style from the user's preferences.
- */
 export function useChatWallpaper(): CSSProperties | undefined {
   const { data: preferences } = useUserPreferences();
 

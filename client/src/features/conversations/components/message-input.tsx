@@ -86,7 +86,6 @@ export function MessageInput({
     sendMessage,
   });
 
-  // Auto-resize textarea as content grows
   useEffect(() => {
     const textarea = textareaRef.current;
     if (!textarea || textarea.value !== draft) return;
