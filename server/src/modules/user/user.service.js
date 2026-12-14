@@ -22,57 +22,21 @@ export const findUserByIdOrThrow = async (id) => {
   return user;
 };
 
-export const searchUser = async (search, page, limit, id) => {
-  if (!search?.trim()) {
+export const searchUser = (search, page, limit, id) => {
+  const query = search?.trim();
+  if (!query) {
     throw new AppError(400, "Search query is required");
+  }
+  if (query.length < 3) {
+    throw new AppError(400, "Search query must be at least 3 characters");
   }
   const safePage = Math.max(1, parseInt(page, 10) || 1);
   const safeLimit = Math.min(100, Math.max(1, parseInt(limit, 10) || 10));
-  return userRepository.searchUser(search.trim(), safePage, safeLimit, id);
+  return userRepository.searchUser(query, safePage, safeLimit, id);
 };
 
 const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const MAX_SIZE = 5 * 1024 * 1024; // 5MB
-
-export async function getAvatarUploadUrl(userId, contentType) {
-  if (!ALLOWED_TYPES.includes(contentType)) {
-    throw new AppError(400, "Unsupported file type");
-  }
-
-  const key = `avatars/${userId}`;
-  const uploadUrl = await generatePresignedUploadUrl(key, contentType);
-
-  return { uploadUrl, key };
-}
-
-export async function confirmAvatarUpload(userId, key) {
-  if (key !== `avatars/${userId}`) {
-    throw new AppError(403, "Invalid upload key");
-  }
-  await assertUploadSize(key);
-  const avatarUrl = `${env.R2_PUBLIC_URL}/${key}`;
-  return userRepository.updateAvatar(userId, avatarUrl);
-}
-
-export async function getWallpaperUploadUrl(userId, contentType) {
-  if (!ALLOWED_TYPES.includes(contentType)) {
-    throw new AppError(400, "Unsupported file type");
-  }
-
-  const key = `wallpapers/${userId}`;
-  const uploadUrl = await generatePresignedUploadUrl(key, contentType);
-
-  return { uploadUrl, key };
-}
-
-export async function confirmWallpaperUpload(userId, key) {
-  if (key !== `wallpapers/${userId}`) {
-    throw new AppError(403, "Invalid upload key");
-  }
-  await assertUploadSize(key);
-  const wallpaperUrl = `${env.R2_PUBLIC_URL}/${key}`;
-  return userRepository.updateWallpaper(userId, wallpaperUrl);
-}
 
 const assertUploadSize = async (key) => {
   let metadata;
@@ -86,6 +50,37 @@ const assertUploadSize = async (key) => {
   }
 };
 
+const buildUploadUrl = async (userId, contentType, prefix) => {
+  if (!ALLOWED_TYPES.includes(contentType)) {
+    throw new AppError(400, "Unsupported file type");
+  }
+
+  const key = `${prefix}${userId}`;
+  const uploadUrl = await generatePresignedUploadUrl(key, contentType);
+
+  return { uploadUrl, key };
+};
+
+const confirmUpload = async (userId, key, prefix, update) => {
+  if (key !== `${prefix}${userId}`) {
+    throw new AppError(403, "Invalid upload key");
+  }
+  await assertUploadSize(key);
+  return update(userId, `${env.R2_PUBLIC_URL}/${key}`);
+};
+
+export const getAvatarUploadUrl = (userId, contentType) =>
+  buildUploadUrl(userId, contentType, "avatars/");
+
+export const confirmAvatarUpload = (userId, key) =>
+  confirmUpload(userId, key, "avatars/", userRepository.updateAvatar);
+
+export const getWallpaperUploadUrl = (userId, contentType) =>
+  buildUploadUrl(userId, contentType, "wallpapers/");
+
+export const confirmWallpaperUpload = (userId, key) =>
+  confirmUpload(userId, key, "wallpapers/", userRepository.updateWallpaper);
+
 export const getUserPreferences = async (userId) => {
   const preferences = await userRepository.findPreferencesById(userId);
   if (!preferences) {
@@ -94,11 +89,11 @@ export const getUserPreferences = async (userId) => {
   return preferences;
 };
 
-export const updateUserPreferences = async (userId, data) => {
+export const updateUserPreferences = (userId, data) => {
   return userRepository.updatePreferences(userId, data);
 };
 
-export const setUserPresence = async (userId, isOnline) => {
+export const setUserPresence = (userId, isOnline) => {
   return userRepository.updatePresence(
     userId,
     isOnline,

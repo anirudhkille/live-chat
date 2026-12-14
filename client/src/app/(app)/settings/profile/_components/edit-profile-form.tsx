@@ -28,11 +28,157 @@ type PendingAvatar = {
   contentType: string;
 };
 
+type ProfileMutations = {
+  mutation: ReturnType<typeof useUpdateProfile>;
+  avatarMutation: ReturnType<typeof useAvatarUpload>;
+};
+
+function getAvatarSrc(
+  pendingAvatar: PendingAvatar | null,
+  userAvatar: string | null | undefined
+): string | null {
+  return pendingAvatar?.src ?? userAvatar ?? null;
+}
+
+function isProfileSaveDisabled(
+  isDirty: boolean,
+  hasPendingAvatar: boolean,
+  { mutation, avatarMutation }: ProfileMutations
+): boolean {
+  return (
+    mutation.isPending ||
+    avatarMutation.isPending ||
+    (!isDirty && !hasPendingAvatar)
+  );
+}
+
+type ProfileAvatarFieldProps = {
+  name: string | null | undefined;
+  email: string | null | undefined;
+  src: string | null;
+  fileError: string | null;
+  onFileSelected: (file: File | undefined) => void;
+};
+
+function ProfileAvatarField({
+  name,
+  email,
+  src,
+  fileError,
+  onFileSelected,
+}: ProfileAvatarFieldProps) {
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  return (
+    <div className="flex flex-col items-center gap-2">
+      <div className="relative">
+        <Avatar
+          name={name}
+          email={email}
+          src={src}
+          size="lg"
+          variant="primary"
+        />
+        <button
+          type="button"
+          aria-label="Change photo"
+          onClick={() => fileInputRef.current?.click()}
+          title="Change photo"
+          className="bg-card absolute right-1 bottom-1 flex h-6 w-6 items-center justify-center rounded-full border"
+        >
+          <Camera className="text-muted-foreground h-3 w-3" />
+        </button>
+      </div>
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept={IMAGE_ACCEPT}
+        className="hidden"
+        onChange={(e) => {
+          onFileSelected(e.target.files?.[0]);
+          e.target.value = "";
+        }}
+      />
+      {fileError && (
+        <p role="alert" className="text-destructive text-xs">
+          {fileError}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function ProfileEmailField({ email }: { email: string | null | undefined }) {
+  return (
+    <div className="grid gap-2">
+      <Label htmlFor="email">Email</Label>
+      <Input id="email" value={email ?? ""} disabled readOnly />
+      <p className="text-muted-foreground text-xs">
+        Email can&apos;t be changed
+      </p>
+    </div>
+  );
+}
+
+type ProfileStatusMessagesProps = ProfileMutations & {
+  saveError: string | null;
+};
+
+function ProfileStatusMessages({
+  mutation,
+  avatarMutation,
+  saveError,
+}: ProfileStatusMessagesProps) {
+  return (
+    <>
+      {(mutation.isError || avatarMutation.isError) && (
+        <p role="alert" className="text-destructive text-sm">
+          {getApiErrorMessage(mutation.error ?? avatarMutation.error)}
+        </p>
+      )}
+      {saveError && (
+        <p role="alert" className="text-destructive text-sm">
+          {saveError}
+        </p>
+      )}
+      {mutation.isSuccess && !mutation.isPending && (
+        <p className="text-sm text-green-600 dark:text-green-400">
+          Profile updated.
+        </p>
+      )}
+    </>
+  );
+}
+
+type ProfileSubmitButtonProps = ProfileMutations & {
+  disabled: boolean;
+};
+
+function ProfileSubmitButton({
+  mutation,
+  avatarMutation,
+  disabled,
+}: ProfileSubmitButtonProps) {
+  const isSaving = mutation.isPending || avatarMutation.isPending;
+
+  return (
+    <Button type="submit" disabled={disabled}>
+      {isSaving ? (
+        <>
+          <Spinner size="sm" />
+          Saving…
+        </>
+      ) : (
+        "Save changes"
+      )}
+    </Button>
+  );
+}
+
 export function EditProfileForm() {
   const router = useRouter();
   const { user } = useAuth();
   const setUser = useAuthStore((state) => state.setUser);
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [pendingAvatar, setPendingAvatar] = useState<PendingAvatar | null>(
     null
@@ -92,8 +238,8 @@ export function EditProfileForm() {
 
       const nextUser = {
         ...user,
-        ...(avatarResult?.data ?? {}),
-        ...(nameResult?.data.user ?? {}),
+        ...avatarResult?.data,
+        ...nameResult?.data.user,
       };
       setUser(nextUser);
       router.push("/settings");
@@ -102,12 +248,12 @@ export function EditProfileForm() {
     }
   };
 
-  const saveDisabled =
-    mutation.isPending ||
-    avatarMutation.isPending ||
-    (!isDirty && !pendingAvatar);
+  const saveDisabled = isProfileSaveDisabled(isDirty, pendingAvatar !== null, {
+    mutation,
+    avatarMutation,
+  });
 
-  const avatarSrc = pendingAvatar?.src ?? user?.avatar ?? null;
+  const avatarSrc = getAvatarSrc(pendingAvatar, user?.avatar);
 
   return (
     <>
@@ -116,41 +262,13 @@ export function EditProfileForm() {
         noValidate
         className="mx-auto flex w-full max-w-sm flex-col gap-6 p-6"
       >
-        <div className="flex flex-col items-center gap-2">
-          <div className="relative">
-            <Avatar
-              name={user?.name}
-              email={user?.email}
-              src={avatarSrc}
-              size="lg"
-              variant="primary"
-            />
-            <button
-              type="button"
-              aria-label="Change photo"
-              onClick={() => fileInputRef.current?.click()}
-              title="Change photo"
-              className="bg-card absolute right-1 bottom-1 flex h-6 w-6 items-center justify-center rounded-full border"
-            >
-              <Camera className="text-muted-foreground h-3 w-3" />
-            </button>
-          </div>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept={IMAGE_ACCEPT}
-            className="hidden"
-            onChange={(e) => {
-              handleFileSelected(e.target.files?.[0]);
-              e.target.value = "";
-            }}
-          />
-          {fileError && (
-            <p role="alert" className="text-destructive text-xs">
-              {fileError}
-            </p>
-          )}
-        </div>
+        <ProfileAvatarField
+          name={user?.name}
+          email={user?.email}
+          src={avatarSrc}
+          fileError={fileError}
+          onFileSelected={handleFileSelected}
+        />
 
         <FormField
           label="Name"
@@ -161,40 +279,19 @@ export function EditProfileForm() {
           error={errors.name}
         />
 
-        <div className="grid gap-2">
-          <Label htmlFor="email">Email</Label>
-          <Input id="email" value={user?.email ?? ""} disabled readOnly />
-          <p className="text-muted-foreground text-xs">
-            Email can&apos;t be changed
-          </p>
-        </div>
+        <ProfileEmailField email={user?.email} />
 
-        {(mutation.isError || avatarMutation.isError) && (
-          <p role="alert" className="text-destructive text-sm">
-            {getApiErrorMessage(mutation.error ?? avatarMutation.error)}
-          </p>
-        )}
-        {saveError && (
-          <p role="alert" className="text-destructive text-sm">
-            {saveError}
-          </p>
-        )}
-        {mutation.isSuccess && !mutation.isPending && (
-          <p className="text-sm text-green-600 dark:text-green-400">
-            Profile updated.
-          </p>
-        )}
+        <ProfileStatusMessages
+          mutation={mutation}
+          avatarMutation={avatarMutation}
+          saveError={saveError}
+        />
 
-        <Button type="submit" disabled={saveDisabled}>
-          {mutation.isPending || avatarMutation.isPending ? (
-            <>
-              <Spinner size="sm" />
-              Saving…
-            </>
-          ) : (
-            "Save changes"
-          )}
-        </Button>
+        <ProfileSubmitButton
+          mutation={mutation}
+          avatarMutation={avatarMutation}
+          disabled={saveDisabled}
+        />
       </form>
 
       {cropImageSrc && (

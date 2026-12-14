@@ -5,8 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
-import { getApiErrorMessage, type ApiResponse } from "@/types/api";
-import { type User } from "@/types/api";
+import { getApiErrorMessage, type ApiResponse, type User } from "@/types/api";
 import {
   completeProfileSchema,
   type CompleteProfileValues,

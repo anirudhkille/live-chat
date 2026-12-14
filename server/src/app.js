@@ -51,8 +51,8 @@ app.get("/api/health", (req, res) => {
   });
 });
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-app.use(express.static(path.join(__dirname, "..", "public")));
+const publicDir = path.dirname(fileURLToPath(import.meta.url));
+app.use(express.static(path.join(publicDir, "..", "public")));
 
 app.use("/api/attachment", attachmentRoutes);
 app.use("/api/auth", authRoutes);

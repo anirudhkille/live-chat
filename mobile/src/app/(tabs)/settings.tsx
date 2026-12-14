@@ -10,7 +10,6 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import { sha256 } from "@noble/hashes/sha2.js";
 
 import {
   SettingsRow,
@@ -18,8 +17,8 @@ import {
 } from "@/features/settings/components/settings-row";
 import { E2ERecoveryPanel } from "@/features/e2e/components/e2e-recovery-panel";
 import { useE2EIdentity } from "@/features/e2e/hooks/use-e2e-identity";
+import { formatFingerprint } from "@/features/e2e/lib/fingerprint";
 import { UserAvatar } from "@/features/groups/components/user-avatar";
-import { base64ToBytes } from "@/lib/crypto/crypto";
 import { logout } from "@/lib/session";
 import { useAuthStore } from "@/store/auth-store";
 import { useAppTheme, type ThemePreference } from "@/theme/use-app-theme";
@@ -54,20 +53,7 @@ export default function SettingsScreen() {
         ? "Checking"
         : "Unavailable";
 
-  const fingerprint = useMemo(() => {
-    if (!publicKey) return null;
-
-    try {
-      const digest = sha256(base64ToBytes(publicKey));
-      const hex = Array.from(digest)
-        .map((byte) => byte.toString(16).padStart(2, "0"))
-        .join("")
-        .toUpperCase();
-      return hex.match(/.{1,4}/g)?.join(" ") ?? hex;
-    } catch {
-      return null;
-    }
-  }, [publicKey]);
+  const fingerprint = publicKey ? formatFingerprint(publicKey) : null;
 
   const onLogout = () => {
     if (loggingOut) return;
@@ -149,8 +135,8 @@ export default function SettingsScreen() {
         {fingerprint ? (
           <SettingsRow
             icon="finger-print-outline"
-            label="Key fingerprint"
-            description={`SHA-256 fingerprint of this device's public encryption key: ${fingerprint}`}
+            label="Your key fingerprint"
+            description={`SHA-256 fingerprint of your public key: ${fingerprint}. Compare it with a contact over another channel to verify your encryption.`}
             showDivider={false}
           />
         ) : null}

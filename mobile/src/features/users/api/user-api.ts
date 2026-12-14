@@ -1,7 +1,7 @@
 import { File, UploadType } from "expo-file-system";
 
 import { api } from "@/lib/api";
-import type { ApiResponse, User, UserPreferences } from "@/types/api";
+import type { ApiResponse, User, UserPreferences, UserSummary } from "@/types/api";
 
 export type AvatarUploadInput = {
   uri: string;
@@ -10,7 +10,7 @@ export type AvatarUploadInput = {
 
 export const userApi = {
   search: async (query: string) => {
-    const { data } = await api.get<ApiResponse<User[]>>(`/user/search`, {
+    const { data } = await api.get<ApiResponse<UserSummary[]>>(`/user/search`, {
       params: { search: query, limit: 30 },
     });
     return data.data;

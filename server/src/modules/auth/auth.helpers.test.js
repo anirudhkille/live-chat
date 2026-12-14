@@ -10,6 +10,7 @@ import {
   getRedirectTarget,
   getRefreshToken,
   isMobileClient,
+  isRefreshTokenClientProvided,
   isVerifiedGoogleUser,
   MOBILE_REDIRECT_URI,
   normalizeGoogleEmail,
@@ -161,6 +162,42 @@ describe("getRefreshToken", () => {
 
   it("returns null when no token is present", () => {
     assert.equal(getRefreshToken({}), null);
+  });
+});
+
+describe("isRefreshTokenClientProvided", () => {
+  it("accepts a body token", () => {
+    assert.equal(
+      isRefreshTokenClientProvided({
+        body: { refreshToken: "body-token" },
+        cookies: { refreshToken: "cookie-token" },
+      }),
+      true,
+    );
+  });
+
+  it("accepts a bearer token", () => {
+    assert.equal(
+      isRefreshTokenClientProvided({
+        headers: { authorization: "Bearer refresh-token" },
+      }),
+      true,
+    );
+  });
+
+  it("rejects a cookie-only refresh even when the client claims to be mobile", () => {
+    assert.equal(
+      isRefreshTokenClientProvided({
+        headers: { "x-client": "mobile" },
+        body: { client: "mobile" },
+        cookies: { refreshToken: "cookie-token" },
+      }),
+      false,
+    );
+  });
+
+  it("rejects requests without a refresh token", () => {
+    assert.equal(isRefreshTokenClientProvided({}), false);
   });
 });
 

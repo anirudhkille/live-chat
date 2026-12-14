@@ -44,15 +44,15 @@ export const sendMessage = asyncHandler(async (req, res) => {
   const { conversationId } = req.params;
   const { content, cipherMeta, attachmentIds, replyToId } = req.body;
 
-  const messages = await messageService.sendMessage(
-    req.user.id,
+  const message = await messageService.sendMessage({
+    senderId: req.user.id,
     conversationId,
     content,
     cipherMeta,
-    Array.isArray(attachmentIds) ? attachmentIds : undefined,
+    attachmentIds: Array.isArray(attachmentIds) ? attachmentIds : undefined,
     replyToId,
-  );
-  sendResponse(res, 200, "Messages sent successfully", messages);
+  });
+  sendResponse(res, 200, "Messages sent successfully", message);
 });
 
 export const toggleReaction = asyncHandler(async (req, res) => {

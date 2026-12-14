@@ -129,50 +129,57 @@ export const markMessagesRead = async (userId, conversationId) => {
   return { conversationId, updatedCount };
 };
 
-export const sendMessage = async (
+const assertValidAttachments = async (senderId, attachmentIds) => {
+  const uniqueAttachmentIds = Array.isArray(attachmentIds)
+    ? [...new Set(attachmentIds)]
+    : [];
+  if (uniqueAttachmentIds.length === 0) return uniqueAttachmentIds;
+  if (uniqueAttachmentIds.length !== attachmentIds.length) {
+    throw new AppError(400, "Duplicate attachment ids are not allowed");
+  }
+  const attachments = await attachmentRepository.findByIds(uniqueAttachmentIds);
+  const claim = validateAttachmentClaim({
+    attachments,
+    attachmentIds: uniqueAttachmentIds,
+    senderId,
+  });
+  if (!claim.ok) {
+    throw new AppError(claim.status, claim.message);
+  }
+  return uniqueAttachmentIds;
+};
+
+const assertReplyTarget = async (conversationId, replyToId) => {
+  if (!replyToId) return;
+  const parent = await messageRepository.findById(replyToId);
+  if (!parent || parent.conversationId !== conversationId) {
+    throw new AppError(400, "The message you're replying to is not valid");
+  }
+};
+
+export const sendMessage = async ({
   senderId,
   conversationId,
   content,
   cipherMeta,
   attachmentIds,
   replyToId,
-) => {
+}) => {
   await assertParticipant(conversationId, senderId);
+  const uniqueAttachmentIds = await assertValidAttachments(
+    senderId,
+    attachmentIds,
+  );
+  await assertReplyTarget(conversationId, replyToId);
 
-  const uniqueAttachmentIds = Array.isArray(attachmentIds)
-    ? [...new Set(attachmentIds)]
-    : [];
-  if (uniqueAttachmentIds.length > 0) {
-    if (uniqueAttachmentIds.length !== attachmentIds.length) {
-      throw new AppError(400, "Duplicate attachment ids are not allowed");
-    }
-    const attachments =
-      await attachmentRepository.findByIds(uniqueAttachmentIds);
-    const claim = validateAttachmentClaim({
-      attachments,
-      attachmentIds: uniqueAttachmentIds,
-      senderId,
-    });
-    if (!claim.ok) {
-      throw new AppError(claim.status, claim.message);
-    }
-  }
-
-  if (replyToId) {
-    const parent = await messageRepository.findById(replyToId);
-    if (!parent || parent.conversationId !== conversationId) {
-      throw new AppError(400, "The message you're replying to is not valid");
-    }
-  }
-
-  const message = await messageRepository.sendMessage(
+  const message = await messageRepository.sendMessage({
     senderId,
     conversationId,
     content,
     cipherMeta,
-    uniqueAttachmentIds,
+    attachmentIds: uniqueAttachmentIds,
     replyToId,
-  );
+  });
 
   const response = {
     ...toMessageResponse(message),
@@ -189,14 +196,14 @@ export const sendMessage = async (
     conversationId,
   });
 
-  notifyRecipients(
+  notifyRecipients({
     senderId,
     conversationId,
     content,
-    uniqueAttachmentIds,
+    attachmentIds: uniqueAttachmentIds,
     isAudio,
-    !!cipherMeta,
-  );
+    isEncrypted: !!cipherMeta,
+  });
 
   return response;
 };
@@ -230,14 +237,14 @@ export const toggleReaction = async (userId, messageId, emoji) => {
   return toMessageResponse(updated);
 };
 
-const notifyRecipients = async (
+const notifyRecipients = async ({
   senderId,
   conversationId,
   content,
   attachmentIds,
   isAudio,
   isEncrypted,
-) => {
+}) => {
   try {
     const conversation = await conversationRepository.getById(conversationId);
     if (!conversation) return;

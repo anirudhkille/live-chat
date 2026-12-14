@@ -9,7 +9,7 @@ import { env } from "../../config/env.config.js";
 
 const BUCKET = env.R2_BUCKET;
 
-export async function generatePresignedUploadUrl(key, contentType) {
+export function generatePresignedUploadUrl(key, contentType) {
   const command = new PutObjectCommand({
     Bucket: BUCKET,
     Key: key,

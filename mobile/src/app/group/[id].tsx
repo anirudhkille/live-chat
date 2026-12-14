@@ -26,7 +26,7 @@ import { useAppTheme } from "@/theme/use-app-theme";
 import {
   getApiErrorMessage,
   type GroupParticipant,
-  type User,
+  type UserSummary,
 } from "@/types/api";
 
 const ALLOWED_GROUP_PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -58,7 +58,7 @@ export default function GroupDetailsScreen() {
 
   const [draftName, setDraftName] = useState("");
   const [addOpen, setAddOpen] = useState(false);
-  const [toAdd, setToAdd] = useState<User[]>([]);
+  const [toAdd, setToAdd] = useState<UserSummary[]>([]);
   const [actionError, setActionError] = useState<string | null>(null);
   const [photoUploading, setPhotoUploading] = useState(false);
   const initializedId = useRef<string | null>(null);
@@ -190,7 +190,7 @@ export default function GroupDetailsScreen() {
       ),
   });
 
-  const toggleAddUser = (user: User) => {
+  const toggleAddUser = (user: UserSummary) => {
     setActionError(null);
     setToAdd((current) =>
       current.some((item) => item.id === user.id)

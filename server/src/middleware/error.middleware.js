@@ -9,34 +9,42 @@ const PRISMA_ERRORS = {
   P2025: { status: 404, message: "Not found" },
 };
 
+const resolveError = (err) => {
+  const prismaError = err?.code ? PRISMA_ERRORS[err.code] : undefined;
+  const statusCode =
+    prismaError?.status ??
+    (Number.isInteger(err?.statusCode) ? err.statusCode : 500);
+  return { prismaError, statusCode };
+};
+
+const reportServerError = (err, req) => {
+  logger.error(
+    {
+      err: err?.message,
+      prismaCode: err?.code,
+      method: req.method,
+      path: req.originalUrl,
+      userId: req.user?.id,
+      stack: err?.stack,
+    },
+    "Request failed",
+  );
+  captureError(err, {
+    path: req.originalUrl,
+    method: req.method,
+    userId: req.user?.id,
+  });
+};
+
 export const errorHandler = (err, req, res, next) => {
   if (res.headersSent) {
     return next(err);
   }
 
-  const prismaError = err?.code ? PRISMA_ERRORS[err.code] : undefined;
-  const statusCode =
-    prismaError?.status ??
-    (Number.isInteger(err?.statusCode) ? err.statusCode : 500);
+  const { prismaError, statusCode } = resolveError(err);
 
   if (statusCode >= 500) {
-    logger.error(
-      {
-        err: err?.message,
-        prismaCode: err?.code,
-        method: req.method,
-        path: req.originalUrl,
-        userId: req.user?.id,
-        stack: err?.stack,
-      },
-      "Request failed",
-    );
-    captureError(err, {
-      path: req.originalUrl,
-      method: req.method,
-      userId: req.user?.id,
-    });
-
+    reportServerError(err, req);
     return sendResponse(res, 500, "Internal Server Error");
   }
 

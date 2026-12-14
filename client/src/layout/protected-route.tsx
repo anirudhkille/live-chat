@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { Spinner } from "@/components/ui/spinner";
@@ -18,8 +19,10 @@ import { useAuthStore } from "@/store/auth-store";
  */
 export function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const { token, user, hasHydrated, isRestoring } = useAuth();
   const userId = user?.id ?? null;
+  const hasConnectedRef = useRef(false);
 
   useEffect(() => {
     if (!hasHydrated || isRestoring) return;
@@ -53,6 +56,22 @@ export function ProtectedRoute({ children }: { children: React.ReactNode }) {
     if (!token) return;
     socket.auth = { token };
   }, [token]);
+
+  // Events emitted while the socket was down are lost. Refetch active queries
+  // after a reconnect so the UI catches up with what it missed.
+  useEffect(() => {
+    const handleConnect = () => {
+      if (hasConnectedRef.current) {
+        void queryClient.invalidateQueries();
+      }
+      hasConnectedRef.current = true;
+    };
+
+    socket.on("connect", handleConnect);
+    return () => {
+      socket.off("connect", handleConnect);
+    };
+  }, [queryClient]);
 
   // A join rejection (removed from a group, lost access to a conversation)
   // otherwise looks like an empty chat. Surface the server's reason.

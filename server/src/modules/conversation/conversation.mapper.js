@@ -8,32 +8,38 @@ export const toParticipants = (participants) =>
     role: p.role,
   }));
 
+const peerIdentityFields = (conversation, peer, isGroup) => ({
+  name: isGroup ? conversation.name : peer?.name || null,
+  photoUrl: isGroup ? conversation.photoUrl : peer?.avatar,
+  email: isGroup ? null : (peer?.email ?? null),
+});
+
+const peerPresence = (peer, isGroup) => {
+  if (isGroup) return { isOnline: null, lastOnlineAt: null };
+  if (!peer?.showOnline) {
+    return { isOnline: false, lastOnlineAt: null };
+  }
+  return {
+    isOnline: peer.isOnline ?? false,
+    lastOnlineAt: peer.lastOnlineAt ?? null,
+  };
+};
+
 export const toConversationResponse = (conversation, userId) => {
-  const lastMessage = conversation.messages?.[0] ?? null;
-  const isGroup = conversation.isGroup;
+  const isGroup = Boolean(conversation.isGroup);
   const otherUser = conversation.participants.find((p) => p.userId !== userId);
   const me = conversation.participants.find((p) => p.userId === userId);
-  const peerVisible = !!otherUser?.user?.showOnline;
+  const peer = otherUser?.user;
+
   return {
     id: conversation.id,
     isGroup,
-    name: isGroup ? conversation.name : otherUser?.user?.name || null,
-    photoUrl: isGroup ? conversation.photoUrl : otherUser?.user?.avatar,
-    email: isGroup ? null : (otherUser?.user?.email ?? null),
+    ...peerIdentityFields(conversation, peer, isGroup),
     otherUserId: otherUser?.userId ?? null,
-    isOnline: isGroup
-      ? null
-      : peerVisible
-        ? (otherUser?.user?.isOnline ?? false)
-        : false,
-    lastOnlineAt: isGroup
-      ? null
-      : peerVisible
-        ? (otherUser?.user?.lastOnlineAt ?? null)
-        : null,
+    ...peerPresence(peer, isGroup),
     currentUserRole: me?.role ?? null,
-    unreadCount: conversation._unreadCount ?? 0,
+    unreadCount: conversation.unreadCount ?? 0,
     participants: isGroup ? toParticipants(conversation.participants) : [],
-    lastMessage: toLastMessagePreview(lastMessage),
+    lastMessage: toLastMessagePreview(conversation.messages?.[0]),
   };
 };

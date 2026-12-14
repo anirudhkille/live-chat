@@ -12,11 +12,11 @@ import { useQuery } from "@tanstack/react-query";
 import { userApi } from "@/features/users/api/user-api";
 import { UserSearchRow } from "@/features/users/components/user-search-row";
 import { useAppTheme } from "@/theme/use-app-theme";
-import type { User } from "@/types/api";
+import type { UserSummary } from "@/types/api";
 
 type ParticipantPickerProps = {
   selectedIds: string[];
-  onToggle: (user: User) => void;
+  onToggle: (user: UserSummary) => void;
   excludedIds?: string[];
   autoFocus?: boolean;
 };
@@ -40,7 +40,7 @@ export function ParticipantPicker({
   const { data, isFetching, isError } = useQuery({
     queryKey: ["users", "search", debouncedQuery],
     queryFn: () => userApi.search(debouncedQuery),
-    enabled: debouncedQuery.length > 0,
+    enabled: debouncedQuery.length >= 3,
     staleTime: 30_000,
   });
 
@@ -77,6 +77,8 @@ export function ParticipantPicker({
         <Text style={styles.hint}>
           Search for people to add them to the group.
         </Text>
+      ) : debouncedQuery.length < 3 ? (
+        <Text style={styles.hint}>Type at least 3 characters to search.</Text>
       ) : isFetching ? (
         <View style={styles.statusRow}>
           <ActivityIndicator color={palette.textMuted} size="small" />

@@ -1,13 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { api } from "@/lib/api";
+import { exchangeGoogleCode } from "./auth-api";
+
 vi.mock("@/lib/api", () => ({
   api: {
     post: vi.fn(),
   },
 }));
-
-import { api } from "@/lib/api";
-import { exchangeGoogleCode } from "./auth-api";
 
 const postMock = vi.mocked(api.post);
 

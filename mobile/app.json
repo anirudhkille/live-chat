@@ -43,6 +43,12 @@
         }
       ],
       [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow $(PRODUCT_NAME) to access your photos to change your avatar, group photo or attach images."
+        }
+      ],
+      [
         "expo-build-properties",
         {
           "android": {

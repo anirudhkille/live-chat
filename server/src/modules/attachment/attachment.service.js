@@ -52,16 +52,7 @@ export async function getAttachmentUploadUrl(
   return { uploadUrl, key };
 }
 
-export async function confirmAttachmentUpload(userId, data) {
-  const { key, contentType, fileName, fileSize, width, height, duration } =
-    data;
-
-  if (!ALLOWED_TYPES.includes(contentType)) {
-    throw new AppError(400, "Unsupported file type");
-  }
-  if (fileSize > MAX_SIZE) {
-    throw new AppError(400, "File too large");
-  }
+const assertUploadLocation = (userId, key) => {
   const prefix = `attachments/${userId}/`;
   if (!key.startsWith(prefix) || key.includes("..")) {
     throw new AppError(403, "Invalid upload key");
@@ -70,7 +61,9 @@ export async function confirmAttachmentUpload(userId, data) {
   if (!objectName || objectName.includes("/")) {
     throw new AppError(403, "Invalid upload key");
   }
+};
 
+const verifyUploadedObject = async (key, { contentType, fileSize }) => {
   let metadata;
   try {
     metadata = await getObjectMetadata(key);
@@ -85,6 +78,20 @@ export async function confirmAttachmentUpload(userId, data) {
     await deleteObject(key).catch(() => {});
     throw new AppError(400, "Upload content type does not match declared type");
   }
+};
+
+export async function confirmAttachmentUpload(userId, data) {
+  const { key, contentType, fileName, fileSize, width, height, duration } =
+    data;
+
+  if (!ALLOWED_TYPES.includes(contentType)) {
+    throw new AppError(400, "Unsupported file type");
+  }
+  if (fileSize > MAX_SIZE) {
+    throw new AppError(400, "File too large");
+  }
+  assertUploadLocation(userId, key);
+  await verifyUploadedObject(key, { contentType, fileSize });
 
   const url = `${env.R2_PUBLIC_URL}/${key}`;
   const type = CONTENT_TYPE_TO_ENUM[contentType] ?? "FILE";

@@ -2,45 +2,181 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { deriveConversationKey } from "@/lib/crypto/conversationKey";
+import type { IdentityKeys } from "@/lib/crypto/identity";
 import { decryptGroupMessage, decryptMessage } from "@/lib/crypto/messaging";
 import { useAuthStore } from "@/store/auth-store";
 import type { Message } from "@/types/api";
 import { useE2EIdentity } from "./useE2EIdentity";
 import { usePeerPublicKey, usePeerPublicKeys } from "./usePeerPublicKey";
+import {
+  EMPTY_IDS,
+  buildDisplayMessages,
+  collectGroupSenderIds,
+  entryFor,
+  pendingMessages,
+  type DecryptedEntry,
+} from "../lib/decrypted-display";
 
 type DecryptedMessagesOptions = {
   isGroup?: boolean;
   participantIds?: string[];
 };
 
-export type MessageDecryptionError = "keys-unavailable" | "failed";
+export type {
+  DisplayMessage,
+  MessageDecryptionError,
+} from "../lib/decrypted-display";
 
-export type DisplayMessage = Message & {
-  decryptionError?: MessageDecryptionError;
+type DecryptContext = {
+  conversationId: string;
+  keys: IdentityKeys;
+  currentUserId: string | null;
+  peerPublicKey: string | null | undefined;
+  peerKeyPending: boolean;
+  groupPublicKeys: Record<string, string>;
+  groupKeysPending: boolean;
 };
 
-type DecryptedEntry = {
-  text: string | null;
-  error?: MessageDecryptionError;
-  signature: string;
-};
+type GroupDecryptContext = DecryptContext & { currentUserId: string };
 
-const EMPTY_IDS: string[] = [];
-
-// A message's plaintext is only valid for the exact ciphertext/metadata that
-// produced it. Including updatedAt means an edit automatically invalidates the
-// cached plaintext instead of showing stale text.
-function signatureOf(message: Message): string {
-  const mode = message.cipherMeta?.mode ?? "";
-  const iv = message.cipherMeta?.iv ?? "";
-  return `${message.updatedAt}|${message.content}|${mode}|${iv}`;
+function tryDeriveConversationKey(args: {
+  privateKey: string;
+  peerPublicKey: string;
+  conversationId: string;
+}): Uint8Array | null {
+  try {
+    return deriveConversationKey(args);
+  } catch {
+    return null;
+  }
 }
 
-function errorForMessage(
+async function decryptDirectEntry(
+  conversationKey: Uint8Array,
   message: Message,
-  error: MessageDecryptionError
-): DisplayMessage {
-  return { ...message, content: "", decryptionError: error };
+  keyId: string
+): Promise<DecryptedEntry> {
+  let text: string | null = null;
+  try {
+    text = await decryptMessage(
+      conversationKey,
+      message.content,
+      message.cipherMeta!
+    );
+  } catch {
+    text = null;
+  }
+  return entryFor(message, text, text === null ? "failed" : undefined, keyId);
+}
+
+async function decryptDirectPending(
+  pending: Message[],
+  context: DecryptContext
+): Promise<Record<string, DecryptedEntry>> {
+  const results: Record<string, DecryptedEntry> = {};
+
+  if (!context.peerPublicKey) {
+    // Only report a missing key once the lookup has actually finished.
+    if (context.peerKeyPending) return results;
+    for (const message of pending) {
+      results[message.id] = entryFor(message, null, "keys-unavailable");
+    }
+    return results;
+  }
+
+  const conversationKey = tryDeriveConversationKey({
+    privateKey: context.keys.privateKey,
+    peerPublicKey: context.peerPublicKey,
+    conversationId: context.conversationId,
+  });
+
+  if (!conversationKey) {
+    for (const message of pending) {
+      results[message.id] = entryFor(
+        message,
+        null,
+        "failed",
+        context.peerPublicKey
+      );
+    }
+    return results;
+  }
+
+  for (const message of pending) {
+    results[message.id] = await decryptDirectEntry(
+      conversationKey,
+      message,
+      context.peerPublicKey
+    );
+  }
+  return results;
+}
+
+async function decryptGroupEntry(
+  message: Message,
+  context: GroupDecryptContext
+): Promise<DecryptedEntry | null> {
+  const cipherMeta = message.cipherMeta!;
+
+  const senderPublicKey =
+    message.senderId === context.currentUserId
+      ? context.keys.publicKey
+      : context.groupPublicKeys[message.senderId];
+
+  if (cipherMeta.mode !== "group") {
+    return entryFor(message, null, "failed", senderPublicKey ?? "");
+  }
+
+  // The sender's key is still loading; leave the message pending so this
+  // effect can retry once the key arrives.
+  if (!senderPublicKey) {
+    if (context.groupKeysPending) return null;
+    return entryFor(message, null, "keys-unavailable");
+  }
+
+  let text: string | null = null;
+  try {
+    text = await decryptGroupMessage({
+      privateKey: context.keys.privateKey,
+      conversationId: context.conversationId,
+      senderPublicKey,
+      recipientId: context.currentUserId,
+      cipherMeta,
+    });
+  } catch {
+    text = null;
+  }
+
+  return entryFor(
+    message,
+    text,
+    text === null ? "failed" : undefined,
+    senderPublicKey
+  );
+}
+
+async function decryptGroupPending(
+  pending: Message[],
+  context: GroupDecryptContext
+): Promise<Record<string, DecryptedEntry>> {
+  const results: Record<string, DecryptedEntry> = {};
+  for (const message of pending) {
+    const entry = await decryptGroupEntry(message, context);
+    if (entry) results[message.id] = entry;
+  }
+  return results;
+}
+
+async function decryptPendingMessages(
+  pending: Message[],
+  isGroup: boolean,
+  context: DecryptContext
+): Promise<Record<string, DecryptedEntry> | null> {
+  if (!isGroup) return decryptDirectPending(pending, context);
+
+  const { currentUserId } = context;
+  if (!currentUserId) return null;
+  return decryptGroupPending(pending, { ...context, currentUserId });
 }
 
 export function useDecryptedMessages(
@@ -71,19 +207,16 @@ export function useDecryptedMessages(
   // Fetch every participant key once per participant list change. Messages
   // from members who have since left are included so old messages stay
   // readable while their key is still available.
-  const groupSenderIds = useMemo(() => {
-    if (!isGroup) return EMPTY_IDS;
-
-    const ids = new Set<string>();
-    participantIds.forEach((id) => {
-      if (id) ids.add(id);
-    });
-    messages.forEach((message) => {
-      if (message.cipherMeta?.mode === "group") ids.add(message.senderId);
-    });
-    if (currentUserId) ids.delete(currentUserId);
-    return Array.from(ids).sort();
-  }, [isGroup, participantIds, messages, currentUserId]);
+  const groupSenderIds = useMemo(
+    () =>
+      collectGroupSenderIds(
+        isGroup,
+        participantIds,
+        messages,
+        currentUserId ?? null
+      ),
+    [isGroup, participantIds, messages, currentUserId]
+  );
 
   const { publicKeys: groupPublicKeys, isPending: groupKeysPending } =
     usePeerPublicKeys(groupSenderIds);
@@ -91,124 +224,28 @@ export function useDecryptedMessages(
   useEffect(() => {
     if (!keys || !conversationId) return;
 
-    const pending = messages.filter((message) => {
-      if (!message.cipherMeta) return false;
-      const entry = decrypted[message.id];
-      return !entry || entry.signature !== signatureOf(message);
-    });
-
+    const keyIdFor = (message: Message) => {
+      if (!isGroup) return peerPublicKey ?? "";
+      if (message.senderId === currentUserId) return keys.publicKey;
+      return groupPublicKeys[message.senderId] ?? "";
+    };
+    const pending = pendingMessages(messages, decrypted, keyIdFor);
     if (pending.length === 0) return;
 
     let cancelled = false;
 
-    (async () => {
-      const results: Record<string, DecryptedEntry> = {};
+    void (async () => {
+      const results = await decryptPendingMessages(pending, isGroup, {
+        conversationId,
+        keys,
+        currentUserId: currentUserId ?? null,
+        peerPublicKey,
+        peerKeyPending,
+        groupPublicKeys,
+        groupKeysPending,
+      });
 
-      if (!isGroup) {
-        if (!peerPublicKey) {
-          // Only report a missing key once the lookup has actually finished.
-          if (!peerKeyPending) {
-            for (const message of pending) {
-              results[message.id] = {
-                text: null,
-                error: "keys-unavailable",
-                signature: signatureOf(message),
-              };
-            }
-          }
-        } else {
-          let conversationKey: Uint8Array | null = null;
-          try {
-            conversationKey = deriveConversationKey({
-              privateKey: keys.privateKey,
-              peerPublicKey,
-              conversationId,
-            });
-          } catch {
-            for (const message of pending) {
-              results[message.id] = {
-                text: null,
-                error: "failed",
-                signature: signatureOf(message),
-              };
-            }
-          }
-
-          if (conversationKey) {
-            for (const message of pending) {
-              let text: string | null = null;
-              try {
-                text = await decryptMessage(
-                  conversationKey,
-                  message.content,
-                  message.cipherMeta!
-                );
-              } catch {
-                text = null;
-              }
-              results[message.id] = {
-                text,
-                error: text === null ? "failed" : undefined,
-                signature: signatureOf(message),
-              };
-            }
-          }
-        }
-      } else {
-        if (!currentUserId) return;
-
-        for (const message of pending) {
-          const cipherMeta = message.cipherMeta!;
-
-          if (cipherMeta.mode !== "group") {
-            results[message.id] = {
-              text: null,
-              error: "failed",
-              signature: signatureOf(message),
-            };
-            continue;
-          }
-
-          const senderPublicKey =
-            message.senderId === currentUserId
-              ? keys.publicKey
-              : groupPublicKeys[message.senderId];
-
-          // The sender's key is still loading; leave the message pending so
-          // this effect can retry once the key arrives.
-          if (!senderPublicKey) {
-            if (!groupKeysPending) {
-              results[message.id] = {
-                text: null,
-                error: "keys-unavailable",
-                signature: signatureOf(message),
-              };
-            }
-            continue;
-          }
-
-          let text: string | null = null;
-          try {
-            text = await decryptGroupMessage({
-              privateKey: keys.privateKey,
-              conversationId,
-              senderPublicKey,
-              recipientId: currentUserId,
-              cipherMeta,
-            });
-          } catch {
-            text = null;
-          }
-
-          results[message.id] = {
-            text,
-            error: text === null ? "failed" : undefined,
-            signature: signatureOf(message),
-          };
-        }
-      }
-
-      if (!cancelled && Object.keys(results).length > 0) {
+      if (!cancelled && results && Object.keys(results).length > 0) {
         setDecrypted((prev) => ({ ...prev, ...results }));
       }
     })();
@@ -216,7 +253,6 @@ export function useDecryptedMessages(
     return () => {
       cancelled = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     messages,
     keys,
@@ -230,27 +266,8 @@ export function useDecryptedMessages(
     decrypted,
   ]);
 
-  return useMemo(() => {
-    return messages.flatMap((message): DisplayMessage[] => {
-      if (message.deletedAt) return [message];
-      if (!message.cipherMeta) return [message];
-
-      const entry = decrypted[message.id];
-      if (!entry) {
-        // Identity is known to be unavailable, so don't wait forever.
-        if (!keys) return [errorForMessage(message, "keys-unavailable")];
-        return [];
-      }
-
-      if (entry.error) {
-        return [errorForMessage(message, entry.error)];
-      }
-
-      if (entry.text === null) {
-        return [errorForMessage(message, "failed")];
-      }
-
-      return [{ ...message, content: entry.text }];
-    });
-  }, [messages, decrypted, keys]);
+  return useMemo(
+    () => buildDisplayMessages(messages, decrypted, Boolean(keys)),
+    [messages, decrypted, keys]
+  );
 }

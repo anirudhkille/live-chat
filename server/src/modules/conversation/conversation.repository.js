@@ -23,17 +23,6 @@ const participantsWithUser = {
   },
 };
 
-export const create = (userId1, userId2) => {
-  return prisma.conversation.create({
-    data: {
-      participants: {
-        create: [{ userId: userId1 }, { userId: userId2 }],
-      },
-    },
-    include: { participants: participantsWithUser },
-  });
-};
-
 /**
  * Create or fetch a direct conversation atomically.
  *
@@ -69,26 +58,13 @@ export const getOrCreateDirect = (userId1, userId2) => {
   });
 };
 
-export const get = (userId1, userId2) => {
-  return prisma.conversation.findFirst({
-    where: {
-      isGroup: false,
-      AND: [
-        { participants: { some: { userId: userId1 } } },
-        { participants: { some: { userId: userId2 } } },
-      ],
-    },
-    include: { participants: participantsWithUser },
-  });
-};
-
 const lastMessageByConversation = async (conversationIds) => {
   const rows = await prisma.$queryRaw(
     sql`
       SELECT DISTINCT ON (m."conversationId")
              m."id", m."conversationId", m."content", m."createdAt",
              m."deletedAt", m."cipherMeta",
-             u."id" AS "senderId_", u."name" AS "senderName"
+             u."id" AS "senderId", u."name" AS "senderName"
       FROM "Message" AS m
       LEFT JOIN "User" AS u ON u."id" = m."senderId"
       WHERE m."conversationId" IN (${join(conversationIds)})
@@ -105,8 +81,8 @@ const lastMessageByConversation = async (conversationIds) => {
         createdAt: row.createdAt,
         deletedAt: row.deletedAt ?? null,
         cipherMeta: row.cipherMeta ?? null,
-        sender: row.senderId_
-          ? { id: row.senderId_, name: row.senderName }
+        sender: row.senderId
+          ? { id: row.senderId, name: row.senderName }
           : null,
       },
     ]),
@@ -161,7 +137,7 @@ export const getAll = async (userId) => {
     return {
       ...conversation,
       messages: lastMessage ? [lastMessage] : [],
-      _unreadCount: unreadByConversation.get(conversation.id) ?? 0,
+      unreadCount: unreadByConversation.get(conversation.id) ?? 0,
     };
   });
 };
@@ -304,12 +280,5 @@ export const leaveGroup = async (conversationId, userId) => {
 export const removeParticipant = (conversationId, userId) => {
   return prisma.conversationParticipant.deleteMany({
     where: { conversationId, userId },
-  });
-};
-
-export const updateParticipantRole = (conversationId, userId, role) => {
-  return prisma.conversationParticipant.updateMany({
-    where: { conversationId, userId },
-    data: { role },
   });
 };

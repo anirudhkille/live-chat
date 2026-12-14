@@ -9,6 +9,7 @@ import {
   toggleReaction,
 } from "./message.controller.js";
 import { validate } from "../../middleware/validate.middleware.js";
+import { rateLimit } from "../../middleware/rateLimit.middleware.js";
 import {
   updateMessageSchema,
   sendMessageSchema,
@@ -20,8 +21,17 @@ const router = Router();
 router.use(authenticate);
 
 router.post("/read/:conversationId", markMessagesRead);
-router.post("/:messageId/reactions", validate(toggleReactionSchema), toggleReaction);
-router.post("/:conversationId", validate(sendMessageSchema), sendMessage);
+router.post(
+  "/:messageId/reactions",
+  validate(toggleReactionSchema),
+  toggleReaction,
+);
+router.post(
+  "/:conversationId",
+  rateLimit({ windowMs: 60 * 1000, max: 120, keyPrefix: "message-send" }),
+  validate(sendMessageSchema),
+  sendMessage,
+);
 router.get("/:conversationId", getMessages);
 router.patch("/:messageId", validate(updateMessageSchema), updateMessage);
 router.delete("/:messageId", deleteMessage);

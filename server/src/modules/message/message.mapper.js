@@ -1,9 +1,8 @@
-const isEncrypted = (message) =>
-  message?.cipherMeta != null &&
-  !(
-    typeof message.cipherMeta === "object" &&
-    Object.keys(message.cipherMeta).length === 0
-  );
+const isEncrypted = (message) => {
+  const meta = message?.cipherMeta;
+  if (meta === null || meta === undefined) return false;
+  return !(typeof meta === "object" && Object.keys(meta).length === 0);
+};
 
 const replyPreviewLabel = (replyTo) => {
   if (replyTo.deletedAt) return "Message deleted";
@@ -17,13 +16,36 @@ const replyPreviewLabel = (replyTo) => {
   return "";
 };
 
+const findReadAt = (reads, senderId) =>
+  reads?.find(
+    (read) => read.userId !== senderId && read.user?.readReceipts !== false,
+  )?.readAt ?? null;
+
+const mapReactions = (reactions) =>
+  (reactions ?? []).map((reaction) => ({
+    id: reaction.id,
+    emoji: reaction.emoji,
+    userId: reaction.userId,
+    user: reaction.user,
+  }));
+
+const toReplyPreview = (replyTo) => {
+  if (!replyTo) return null;
+  const encrypted = isEncrypted(replyTo);
+  return {
+    id: replyTo.id,
+    senderId: replyTo.senderId,
+    senderName: replyTo.sender?.name ?? null,
+    content: replyTo.deletedAt || encrypted ? null : replyTo.content,
+    deleted: Boolean(replyTo.deletedAt),
+    encrypted,
+    preview: replyPreviewLabel(replyTo),
+  };
+};
+
 export const toMessageResponse = (message) => {
   const { reads, reactions, replyTo, ...rest } = message;
-  const readAt =
-    reads?.find(
-      (read) =>
-        read.userId !== message.senderId && read.user?.readReceipts !== false,
-    )?.readAt ?? null;
+  const readAt = findReadAt(reads, message.senderId);
   const { content, attachments, ...restWithoutContent } = rest;
   const deleted = Boolean(message.deletedAt);
   return {
@@ -31,24 +53,8 @@ export const toMessageResponse = (message) => {
     content: deleted ? null : content,
     attachments: deleted ? [] : (attachments ?? []),
     readAt,
-    reactions: (reactions ?? []).map((reaction) => ({
-      id: reaction.id,
-      emoji: reaction.emoji,
-      userId: reaction.userId,
-      user: reaction.user,
-    })),
-    replyTo: replyTo
-      ? {
-          id: replyTo.id,
-          senderId: replyTo.senderId,
-          senderName: replyTo.sender?.name ?? null,
-          content:
-            replyTo.deletedAt || isEncrypted(replyTo) ? null : replyTo.content,
-          deleted: Boolean(replyTo.deletedAt),
-          encrypted: isEncrypted(replyTo),
-          preview: replyPreviewLabel(replyTo),
-        }
-      : null,
+    reactions: mapReactions(reactions),
+    replyTo: toReplyPreview(replyTo),
   };
 };
 

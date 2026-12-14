@@ -1,25 +1,28 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { Search as SearchIcon, SearchX } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Search as SearchIcon } from "lucide-react";
 
 import { Input } from "@/components/ui/input";
-import { EmptyState } from "@/components/ui/empty-state";
 import { Screen } from "@/components/ui/screen";
-import { Spinner } from "@/components/ui/spinner";
 import { SubPageHeader } from "@/components/ui/sub-page-header";
-import { UserRow } from "@/components/ui/user-row";
 import { useDebounce } from "@/hooks/use-debounce";
 import { useSearchUsers } from "@/features/users/hooks/useSearch";
 import { useCreateConversation } from "@/features/conversations/hooks/useCreateConversation";
+import { SearchResults } from "./search-results";
 
 export default function SearchPage() {
   const router = useRouter();
   const [query, setQuery] = useState("");
+  const searchInputRef = useRef<HTMLInputElement>(null);
   const debouncedQuery = useDebounce(query, 250);
   const [creatingId, setCreatingId] = useState<string | null>(null);
   const createConversation = useCreateConversation();
+
+  useEffect(() => {
+    searchInputRef.current?.focus();
+  }, []);
 
   const {
     data: users,
@@ -35,7 +38,7 @@ export default function SearchPage() {
     });
   };
 
-  const showResults = debouncedQuery.trim().length >= 2;
+  const showResults = debouncedQuery.trim().length >= 3;
   const isEmpty =
     showResults && !isLoading && !isError && (!users || users.length === 0);
 
@@ -45,7 +48,7 @@ export default function SearchPage() {
         <div className="bg-muted flex flex-1 items-center gap-2 rounded-md px-2">
           <SearchIcon className="text-muted-foreground h-4 w-4 shrink-0" />
           <Input
-            autoFocus
+            ref={searchInputRef}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Search people"
@@ -55,51 +58,17 @@ export default function SearchPage() {
         </div>
       </SubPageHeader>
 
-      <div className="flex-1 overflow-y-auto">
-        {!showResults && (
-          <EmptyState
-            icon={SearchX}
-            title="Type at least 2 characters to search"
-          />
-        )}
-
-        {showResults && isLoading && <Spinner center size="sm" />}
-
-        {showResults && isError && (
-          <div className="text-destructive p-6 text-center text-sm">
-            Couldn&apos;t search. Check the API.
-          </div>
-        )}
-
-        {isEmpty && <EmptyState title={`No results for "${query}"`} />}
-
-        {users && users.length > 0 && (
-          <>
-            <p className="text-muted-foreground mb-1 px-3 pt-3 text-[11px] tracking-wide uppercase">
-              People
-            </p>
-            {users.map((user) => {
-              const pending =
-                creatingId === user.id || createConversation.isPending;
-              return (
-                <UserRow
-                  key={user.id}
-                  name={user.name}
-                  email={user.email}
-                  avatar={user.avatar}
-                  disabled={pending}
-                  onClick={() => handleStartChat(user.id)}
-                  trailing={
-                    pending ? (
-                      <Spinner size="sm" className="shrink-0" />
-                    ) : undefined
-                  }
-                />
-              );
-            })}
-          </>
-        )}
-      </div>
+      <SearchResults
+        query={query}
+        showResults={showResults}
+        isLoading={isLoading}
+        isError={isError}
+        isEmpty={isEmpty}
+        users={users}
+        creatingId={creatingId}
+        createPending={createConversation.isPending}
+        onStartChat={handleStartChat}
+      />
     </Screen>
   );
 }

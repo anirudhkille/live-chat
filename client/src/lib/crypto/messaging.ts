@@ -49,6 +49,59 @@ export async function encryptMessage(
   };
 }
 
+type GroupMessageArgs = {
+  privateKey: string;
+  conversationId: string;
+  currentUserId: string;
+  plaintext: string;
+  recipientPublicKeys: Record<string, string>;
+  requiredRecipientIds?: string[];
+};
+
+function resolveRequiredIds(args: GroupMessageArgs): string[] {
+  if (!args.requiredRecipientIds) return Object.keys(args.recipientPublicKeys);
+  return Array.from(new Set(args.requiredRecipientIds.filter(Boolean)));
+}
+
+/**
+ * Encrypt one recipient's entry. Throws when the recipient's public key cannot
+ * be used, which callers treat as a fatal envelope error.
+ */
+async function encryptRecipientEntry(
+  args: GroupMessageArgs,
+  publicKey: string
+): Promise<GroupCipherEntry | null> {
+  const conversationKey = deriveConversationKey({
+    privateKey: args.privateKey,
+    peerPublicKey: publicKey,
+    conversationId: args.conversationId,
+  });
+  const encrypted = await encryptMessage(conversationKey, args.plaintext ?? "");
+  const iv = encrypted.cipherMeta.iv;
+  if (typeof iv !== "string" || !encrypted.content) return null;
+  return { iv, content: encrypted.content };
+}
+
+async function encryptRecipientEntries(
+  args: GroupMessageArgs
+): Promise<Record<string, GroupCipherEntry> | null> {
+  const entries: Record<string, GroupCipherEntry> = {};
+
+  for (const [userId, publicKey] of Object.entries(args.recipientPublicKeys)) {
+    if (!userId || !publicKey) continue;
+
+    try {
+      const entry = await encryptRecipientEntry(args, publicKey);
+      if (entry) entries[userId] = entry;
+    } catch {
+      // A malformed recipient key must not produce a partial envelope.
+      return null;
+    }
+  }
+
+  return entries;
+}
+
 /**
  * Encrypt the same plaintext independently for every recipient of a group.
  * Each entry uses the pairwise key derived from the sender's private key and
@@ -59,42 +112,17 @@ export async function encryptMessage(
  * keys is missing or cannot be used, this returns null: silently omitting a
  * member would send them a message they can never read.
  */
-export async function encryptGroupMessage(args: {
-  privateKey: string;
-  conversationId: string;
-  currentUserId: string;
-  plaintext: string;
-  recipientPublicKeys: Record<string, string>;
-  requiredRecipientIds?: string[];
-}): Promise<GroupEncryptedMessage | null> {
-  const content = args.plaintext ?? "";
-  const entries: Record<string, GroupCipherEntry> = {};
-  const requiredIds = args.requiredRecipientIds
-    ? Array.from(new Set(args.requiredRecipientIds.filter(Boolean)))
-    : Object.keys(args.recipientPublicKeys);
+export async function encryptGroupMessage(
+  args: GroupMessageArgs
+): Promise<GroupEncryptedMessage | null> {
+  const requiredIds = resolveRequiredIds(args);
 
   for (const requiredId of requiredIds) {
     if (!args.recipientPublicKeys[requiredId]) return null;
   }
 
-  for (const [userId, publicKey] of Object.entries(args.recipientPublicKeys)) {
-    if (!userId || !publicKey) continue;
-
-    try {
-      const conversationKey = deriveConversationKey({
-        privateKey: args.privateKey,
-        peerPublicKey: publicKey,
-        conversationId: args.conversationId,
-      });
-      const encrypted = await encryptMessage(conversationKey, content);
-      const iv = encrypted.cipherMeta.iv;
-      if (typeof iv !== "string" || !encrypted.content) continue;
-      entries[userId] = { iv, content: encrypted.content };
-    } catch {
-      // A malformed recipient key must not produce a partial envelope.
-      return null;
-    }
-  }
+  const entries = await encryptRecipientEntries(args);
+  if (!entries) return null;
 
   if (requiredIds.some((userId) => !entries[userId])) return null;
 

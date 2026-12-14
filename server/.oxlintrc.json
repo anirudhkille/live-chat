@@ -1,9 +1,109 @@
 {
   "$schema": "https://raw.githubusercontent.com/oxc-project/oxc/main/npm/oxlint/configuration_schema.json",
-  "plugins": ["node", "promise"],
-  "rules": {
-    "no-unused-vars": ["warn", { "argsIgnorePattern": "^_" }],
-    "no-console": "off"
+  "plugins": ["typescript", "node", "promise", "import", "oxc"],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "warn"
   },
-  "ignorePatterns": ["src/generated/**"]
+  "env": {
+    "node": true,
+    "es2022": true
+  },
+  "rules": {
+    "no-unused-vars": [
+      "warn",
+      {
+        "argsIgnorePattern": "^_",
+        "varsIgnorePattern": "^_",
+        "caughtErrorsIgnorePattern": "^_",
+        "ignoreRestSiblings": true
+      }
+    ],
+    "no-console": "off",
+
+    "max-lines": [
+      "warn",
+      { "max": 300, "skipBlankLines": true, "skipComments": true }
+    ],
+    "max-lines-per-function": [
+      "warn",
+      { "max": 60, "skipBlankLines": true, "skipComments": true, "IIFEs": true }
+    ],
+    "max-params": ["warn", { "max": 4 }],
+    "max-depth": ["warn", { "max": 4 }],
+    "max-nested-callbacks": ["warn", { "max": 3 }],
+    "max-classes-per-file": ["warn", 1],
+    "complexity": ["warn", { "max": 10 }],
+
+    "no-debugger": "error",
+    "no-var": "error",
+    "prefer-const": "error",
+    "eqeqeq": ["error", "always"],
+    "no-eval": "error",
+    "typescript/return-await": ["warn", "in-try-catch"],
+    "require-await": "warn",
+    "no-throw-literal": "error",
+    "no-param-reassign": "warn",
+
+    "typescript/no-explicit-any": "warn",
+    "typescript/consistent-type-imports": "warn",
+    "typescript/no-non-null-assertion": "warn",
+
+    "no-underscore-dangle": ["warn", { "allow": ["_id"] }],
+
+    "promise/no-return-wrap": "error",
+    "promise/param-names": "error",
+    "promise/no-nesting": "warn",
+    "promise/no-new-statics": "error",
+    "promise/no-promise-in-callback": "warn",
+    "promise/no-callback-in-promise": "warn",
+    "promise/catch-or-return": "off",
+
+    "node/no-exports-assign": "error",
+    "node/no-new-require": "error",
+
+    "import/no-cycle": "error",
+    "import/no-duplicates": "error",
+    "import/first": "error"
+  },
+  "overrides": [
+    {
+      "files": [
+        "**/*.test.js",
+        "**/*.spec.js",
+        "**/*.test.ts",
+        "**/*.spec.ts",
+        "tests/**",
+        "**/__tests__/**"
+      ],
+      "rules": {
+        "max-lines": "off",
+        "max-lines-per-function": "off",
+        "max-nested-callbacks": "off",
+        "typescript/no-explicit-any": "off",
+        "typescript/no-non-null-assertion": "off"
+      }
+    },
+    {
+      "files": ["scripts/**", "**/migrations/**", "**/seed*.ts"],
+      "rules": {
+        "max-lines-per-function": "off"
+      }
+    },
+    {
+      "files": ["src/modules/call/call.socket.js", "src/config/socket.js"],
+      "rules": {
+        "max-lines": "off",
+        "max-lines-per-function": "off",
+        "max-depth": "off",
+        "complexity": "off"
+      }
+    }
+  ],
+  "ignorePatterns": [
+    "src/generated/**",
+    "dist/**",
+    "node_modules/**",
+    "coverage/**"
+  ]
 }

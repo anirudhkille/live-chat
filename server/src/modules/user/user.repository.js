@@ -1,9 +1,5 @@
 import { prisma } from "../../config/prisma.js";
 
-export const create = (email) => {
-  return prisma.user.create({ data: { email } });
-};
-
 export const upsertByEmail = (email) => {
   return prisma.user.upsert({
     where: { email },
@@ -62,7 +58,7 @@ export const searchUser = (search, page, limit, id) => {
     take: limit,
     skip: (page - 1) * limit,
     orderBy: [{ name: "asc" }, { id: "asc" }],
-    select: { id: true, name: true, email: true, avatar: true },
+    select: { id: true, name: true, avatar: true },
   });
 };
 

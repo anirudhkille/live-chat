@@ -18,6 +18,27 @@ import {
   formatRelativeTime as formatLastSeen,
 } from "@/lib/datetime";
 
+const SKELETON_ROW_KEYS = Array.from(
+  { length: 8 },
+  (_, index) => `conversation-skeleton-${index}`
+);
+
+function lastMessagePreview(
+  lastMessage: Conversation["lastMessage"],
+  decryptedPreview: string | null | undefined
+): string | null {
+  if (!lastMessage) return null;
+  if (lastMessage.deletedAt) return "This message was deleted";
+  if (lastMessage.cipherMeta) return decryptedPreview ?? "Encrypted message";
+  if (lastMessage.content?.trim()) return lastMessage.content;
+  const attachments = lastMessage.attachments ?? [];
+  if (attachments.length > 0 && attachments.every((a) => a.type === "AUDIO")) {
+    return "Voice message";
+  }
+  if (attachments.length > 0) return "Photo or file";
+  return null;
+}
+
 function presenceLabel(conversation: Conversation) {
   if (conversation.isGroup) {
     return `${conversation.participants?.length ?? 0} members`;
@@ -27,6 +48,56 @@ function presenceLabel(conversation: Conversation) {
     return `last seen ${formatLastSeen(conversation.lastOnlineAt)}`;
   }
   return null;
+}
+
+function senderLabel(
+  lastMessage: Conversation["lastMessage"],
+  currentUserId: string | undefined
+) {
+  const sender = lastMessage?.sender;
+  return sender?.id === currentUserId ? "You" : sender?.name;
+}
+
+function UnreadBadge({ count }: { count: number }) {
+  if (count <= 0) return null;
+  return (
+    <span className="bg-primary text-primary-foreground flex h-5 min-w-5 shrink-0 items-center justify-center rounded-md px-1 text-[11px] font-medium">
+      {count > 99 ? "99+" : count}
+    </span>
+  );
+}
+
+function ConversationSummary({
+  conversation,
+  senderName,
+  preview,
+}: {
+  conversation: Conversation;
+  senderName: string | null | undefined;
+  preview: string | null;
+}) {
+  const { name, lastMessage } = conversation;
+  return (
+    <div className="min-w-0 flex-1">
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-foreground truncate font-medium">{name}</p>
+        {lastMessage && (
+          <span className="text-muted-foreground shrink-0 text-[11px]">
+            {formatTime(lastMessage.createdAt)}
+          </span>
+        )}
+      </div>
+      {preview ? (
+        <p className="text-muted-foreground truncate text-xs">
+          {senderName}: {preview}
+        </p>
+      ) : (
+        <p className="text-muted-foreground text-xs">
+          {presenceLabel(conversation)}
+        </p>
+      )}
+    </div>
+  );
 }
 
 const ConversationItem = memo(function ConversationItem({
@@ -40,25 +111,10 @@ const ConversationItem = memo(function ConversationItem({
 }) {
   const { name, email, photoUrl, lastMessage, unreadCount, isGroup } =
     conversation;
-  const sender = lastMessage?.sender;
-  const senderName = sender?.id === currentUserId ? "You" : sender?.name;
   const peerId = isGroup ? null : conversation.otherUserId;
   const { data: decryptedPreview } = useDecryptedPreview(lastMessage, peerId);
 
-  const lastMessagePreview = (() => {
-    if (!lastMessage) return null;
-    if (lastMessage.deletedAt) return "This message was deleted";
-    if (lastMessage.cipherMeta) {
-      return decryptedPreview ?? "Encrypted message";
-    }
-    if (lastMessage.content?.trim()) return lastMessage.content;
-    const audioOnly =
-      (lastMessage.attachments?.length ?? 0) > 0 &&
-      (lastMessage.attachments ?? []).every((a) => a.type === "AUDIO");
-    if (audioOnly) return "Voice message";
-    if ((lastMessage.attachments?.length ?? 0) > 0) return "Photo or file";
-    return null;
-  })();
+  const preview = lastMessagePreview(lastMessage, decryptedPreview);
 
   return (
     <Link
@@ -76,31 +132,13 @@ const ConversationItem = memo(function ConversationItem({
         )}
       </div>
 
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center justify-between gap-2">
-          <p className="text-foreground truncate font-medium">{name}</p>
-          {lastMessage && (
-            <span className="text-muted-foreground shrink-0 text-[11px]">
-              {formatTime(lastMessage?.createdAt)}
-            </span>
-          )}
-        </div>
-        {lastMessagePreview ? (
-          <p className="text-muted-foreground truncate text-xs">
-            {senderName}: {lastMessagePreview}
-          </p>
-        ) : (
-          <p className="text-muted-foreground text-xs">
-            {presenceLabel(conversation)}
-          </p>
-        )}
-      </div>
+      <ConversationSummary
+        conversation={conversation}
+        senderName={senderLabel(lastMessage, currentUserId)}
+        preview={preview}
+      />
 
-      {unreadCount > 0 && (
-        <span className="bg-primary text-primary-foreground flex h-5 min-w-5 shrink-0 items-center justify-center rounded-md px-1 text-[11px] font-medium">
-          {unreadCount > 99 ? "99+" : unreadCount}
-        </span>
-      )}
+      <UnreadBadge count={unreadCount} />
     </Link>
   );
 });
@@ -108,8 +146,8 @@ const ConversationItem = memo(function ConversationItem({
 function ConversationListSkeleton() {
   return (
     <div className="flex-1" aria-hidden="true">
-      {Array.from({ length: 8 }).map((_, index) => (
-        <div key={index} className="flex items-center gap-3 px-3 py-2.5">
+      {SKELETON_ROW_KEYS.map((key) => (
+        <div key={key} className="flex items-center gap-3 px-3 py-2.5">
           <Skeleton className="h-9 w-9 shrink-0 rounded-full" />
           <div className="min-w-0 flex-1 space-y-2">
             <div className="flex items-center justify-between gap-2">

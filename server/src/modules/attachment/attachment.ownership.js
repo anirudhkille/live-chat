@@ -54,7 +54,7 @@ export const validateAttachmentClaim = ({
         message: "One or more attachments were not found",
       };
     }
-    if (attachment.messageId != null) {
+    if (attachment.messageId !== null && attachment.messageId !== undefined) {
       return {
         ok: false,
         status: 400,
