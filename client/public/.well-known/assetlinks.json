@@ -1,0 +1,15 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls",
+      "delegate_permission/common.get_login_creds"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.anirudhkille.livechat",
+      "sha256_cert_fingerprints": [
+        "9D:33:C2:26:95:AC:56:BD:D8:DF:32:9B:62:F1:38:46:A0:EB:49:64:3B:DB:D7:48:4E:94:23:0A:CD:AB:C6:33"
+      ]
+    }
+  }
+]

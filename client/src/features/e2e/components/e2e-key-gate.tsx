@@ -6,10 +6,7 @@ import { useUserKey } from "@/features/e2e/hooks/useUserKey";
 import { useE2EIdentity } from "@/features/e2e/hooks/useE2EIdentity";
 import type { UserKeyResponse } from "@/features/e2e/api/user-key-api";
 import type { IdentityKeys } from "@/lib/crypto/identity";
-import {
-  isPasskeyRecoveryBlob,
-  isPassphraseRecoveryBlob,
-} from "@/lib/crypto/recovery";
+import { isPasskeyRecoveryBlob } from "@/lib/crypto/recovery";
 import { useAuthStore } from "@/store/auth-store";
 import { E2ERecoveryBanner } from "./e2e-recovery-banner";
 
@@ -84,38 +81,21 @@ function RecoveryGate({
   identity: IdentityApi;
 }) {
   const passkeyBlob = isPasskeyRecoveryBlob(recoveryBlob) ? recoveryBlob : null;
-  const passphraseBlob = isPassphraseRecoveryBlob(recoveryBlob)
-    ? recoveryBlob
-    : null;
 
   return (
     <E2ERecoveryBanner
-      onRestore={(passphrase) => {
-        if (!passphraseBlob) return;
-        identity
-          .restore({ passphrase, recoveryBlob: passphraseBlob })
-          .catch(() => {});
-      }}
       onRestorePasskey={
         passkeyBlob
           ? () => identity.restoreWithPasskey(passkeyBlob).catch(() => {})
           : undefined
       }
       usePasskey={Boolean(passkeyBlob)}
-      onReset={(passphrase) => {
+      onReset={() => {
         // The banner's two-step confirmation is the explicit rotation signal.
-        identity.setup(passphrase, { confirmRotation: true }).catch(() => {});
+        identity.setup({ confirmRotation: true }).catch(() => {});
       }}
-      isPending={
-        identity.isRestoring ||
-        identity.isSettingUp ||
-        identity.isRestoringWithPasskey
-      }
-      error={
-        identity.passkeyRestoreError ??
-        identity.restoreError ??
-        identity.setupError
-      }
+      isPending={identity.isSettingUp || identity.isRestoringWithPasskey}
+      error={identity.passkeyRestoreError ?? identity.setupError}
     />
   );
 }

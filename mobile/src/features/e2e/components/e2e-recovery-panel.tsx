@@ -1,9 +1,11 @@
-import { Text, TextInput } from "@/components/app-text";
+import { Text } from "@/components/app-text";
 import { useMemo, useState } from "react";
 import { Alert, StyleSheet, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 
 import { useE2EIdentity } from "@/features/e2e/hooks/use-e2e-identity";
+import { isPasskeyRecoverySupported } from "@/lib/crypto/passkey";
+import { isPassphraseRecoveryBlob } from "@/lib/crypto/recovery";
 import { useAppTheme } from "@/theme/use-app-theme";
 
 export function E2ERecoveryPanel() {
@@ -13,60 +15,42 @@ export function E2ERecoveryPanel() {
     status,
     recoveryBlob,
     recoveryAvailable,
-    restoreWithPassphrase,
+    restoreWithPasskey,
     resetIdentity,
-    addRecoveryPassphrase,
+    addRecoveryPasskey,
     isRestoring,
     isResetting,
-    isAddingPassphrase,
+    isAddingPasskey,
     recoveryError,
   } = useE2EIdentity();
-  const [passphrase, setPassphrase] = useState("");
-  const [confirmPassphrase, setConfirmPassphrase] = useState("");
   const [localError, setLocalError] = useState<string | null>(null);
 
   const needsRestore = status === "server-key-missing-local";
-  const needsSetup = status === "ready" && !recoveryBlob;
-  const isEnabled = status === "ready" && Boolean(recoveryBlob);
+  const needsSetup = status === "ready" && !recoveryAvailable;
+  const isEnabled = status === "ready" && recoveryAvailable;
+  const hasLegacyPassphrase = isPassphraseRecoveryBlob(recoveryBlob);
+  const passkeySupported = isPasskeyRecoverySupported();
 
   if (!needsRestore && !needsSetup && !isEnabled) return null;
 
-  const restore = async () => {
-    if (!passphrase.trim() || isRestoring) return;
+  const restore = () => {
+    if (isRestoring) return;
     setLocalError(null);
-    try {
-      await restoreWithPassphrase(passphrase);
-      setPassphrase("");
-    } catch (error) {
+    restoreWithPasskey().catch((error) =>
       setLocalError(
         error instanceof Error ? error.message : "Couldn't restore keys.",
-      );
-    }
+      ),
+    );
   };
 
-  const enableRecovery = async () => {
+  const enableRecovery = () => {
+    if (isAddingPasskey) return;
     setLocalError(null);
-    if (passphrase.length < 8) {
-      setLocalError("Use at least 8 characters.");
-      return;
-    }
-    if (passphrase !== confirmPassphrase) {
-      setLocalError("Passphrases don't match.");
-      return;
-    }
-    try {
-      await addRecoveryPassphrase(passphrase);
-      setPassphrase("");
-      setConfirmPassphrase("");
-      Alert.alert(
-        "Recovery enabled",
-        "You can restore your encryption keys on another device with this passphrase.",
-      );
-    } catch (error) {
+    addRecoveryPasskey().catch((error) =>
       setLocalError(
         error instanceof Error ? error.message : "Couldn't enable recovery.",
-      );
-    }
+      ),
+    );
   };
 
   const reset = () => {
@@ -105,84 +89,48 @@ export function E2ERecoveryPanel() {
       </View>
       <Text style={styles.description}>
         {needsSetup
-          ? "Add a recovery passphrase so you can unlock encrypted messages on a new device."
+          ? hasLegacyPassphrase
+            ? "Passphrase recovery is no longer supported. Enable passkey recovery to replace it."
+            : "Add a passkey so you can unlock encrypted messages on a new device."
           : isEnabled
-            ? "Your encryption keys can be restored on another device with your recovery passphrase."
+            ? "Your encryption keys can be restored on another device with your passkey."
             : recoveryAvailable
-              ? "Enter your recovery passphrase to read encrypted messages on this device."
-              : "This account has no recovery passphrase. Reset to create new keys; old messages will stay but become unreadable."}
+              ? "Use the passkey saved on this device to unlock encrypted messages."
+              : "Passkey recovery is not set up for this account. Reset to create new keys; old messages will stay but become unreadable."}
       </Text>
 
       {needsRestore && recoveryAvailable ? (
-        <>
-          <TextInput
-            value={passphrase}
-            onChangeText={setPassphrase}
-            placeholder="Recovery passphrase"
-            placeholderTextColor={palette.textMuted}
-            secureTextEntry
-            autoCapitalize="none"
-            autoCorrect={false}
-            style={styles.input}
-          />
-          <TouchableOpacity
-            style={[styles.primaryButton, isRestoring && styles.disabled]}
-            onPress={() => void restore()}
-            disabled={isRestoring || !passphrase.trim()}
-            accessibilityRole="button"
-            accessibilityLabel="Restore encryption keys"
-          >
-            <Text style={styles.primaryText}>
-              {isRestoring ? "Restoring…" : "Restore keys"}
-            </Text>
-          </TouchableOpacity>
-        </>
+        <TouchableOpacity
+          style={[styles.primaryButton, isRestoring && styles.disabled]}
+          onPress={restore}
+          disabled={isRestoring}
+          accessibilityRole="button"
+          accessibilityLabel="Restore encryption keys with passkey"
+        >
+          <Text style={styles.primaryText}>
+            {isRestoring ? "Restoring…" : "Restore with passkey"}
+          </Text>
+        </TouchableOpacity>
       ) : null}
 
-      {needsSetup ? (
-        <>
-          <TextInput
-            value={passphrase}
-            onChangeText={setPassphrase}
-            placeholder="Recovery passphrase"
-            placeholderTextColor={palette.textMuted}
-            secureTextEntry
-            autoCapitalize="none"
-            autoCorrect={false}
-            style={styles.input}
-          />
-          <TextInput
-            value={confirmPassphrase}
-            onChangeText={setConfirmPassphrase}
-            placeholder="Confirm passphrase"
-            placeholderTextColor={palette.textMuted}
-            secureTextEntry
-            autoCapitalize="none"
-            autoCorrect={false}
-            style={styles.input}
-          />
-          <TouchableOpacity
-            style={[
-              styles.primaryButton,
-              (isAddingPassphrase ||
-                passphrase.length < 8 ||
-                passphrase !== confirmPassphrase) &&
-                styles.disabled,
-            ]}
-            onPress={() => void enableRecovery()}
-            disabled={
-              isAddingPassphrase ||
-              passphrase.length < 8 ||
-              passphrase !== confirmPassphrase
-            }
-            accessibilityRole="button"
-            accessibilityLabel="Enable key recovery"
-          >
-            <Text style={styles.primaryText}>
-              {isAddingPassphrase ? "Enabling…" : "Enable recovery"}
-            </Text>
-          </TouchableOpacity>
-        </>
+      {needsSetup && passkeySupported ? (
+        <TouchableOpacity
+          style={[styles.primaryButton, isAddingPasskey && styles.disabled]}
+          onPress={enableRecovery}
+          disabled={isAddingPasskey}
+          accessibilityRole="button"
+          accessibilityLabel="Enable passkey recovery"
+        >
+          <Text style={styles.primaryText}>
+            {isAddingPasskey ? "Enabling…" : "Enable passkey recovery"}
+          </Text>
+        </TouchableOpacity>
+      ) : null}
+
+      {needsSetup && !passkeySupported ? (
+        <Text style={styles.description}>
+          Passkeys are not supported on this device.
+        </Text>
       ) : null}
 
       {needsRestore ? (
@@ -225,16 +173,6 @@ const createStyles = (palette: ReturnType<typeof useAppTheme>["palette"]) =>
     headingRow: { flexDirection: "row", alignItems: "center", gap: 8 },
     title: { color: palette.text, fontSize: 15, fontWeight: "600" },
     description: { color: palette.textMuted, fontSize: 13, lineHeight: 18 },
-    input: {
-      borderWidth: 1,
-      borderColor: palette.border,
-      borderRadius: 10,
-      backgroundColor: palette.surfaceMuted,
-      color: palette.text,
-      paddingHorizontal: 12,
-      paddingVertical: 11,
-      fontSize: 14,
-    },
     primaryButton: {
       borderRadius: 10,
       backgroundColor: palette.primary,
@@ -249,5 +187,5 @@ const createStyles = (palette: ReturnType<typeof useAppTheme>["palette"]) =>
     resetButton: { paddingVertical: 8, alignItems: "center" },
     resetText: { color: palette.danger, fontSize: 13, fontWeight: "600" },
     disabled: { opacity: 0.5 },
-    error: { color: palette.danger, fontSize: 12 },
+    error: { color: palette.danger, fontSize: 13, lineHeight: 18 },
   });

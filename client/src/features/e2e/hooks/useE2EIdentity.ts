@@ -9,18 +9,13 @@ import {
 } from "@tanstack/react-query";
 import type { IdentityKeys } from "@/lib/crypto/identity";
 import { restoreFromPasskeyBlob, type PasskeyUser } from "@/lib/crypto/passkey";
-import {
-  restoreFromBlob,
-  type PasskeyRecoveryBlob,
-  type RecoveryBlob,
-} from "@/lib/crypto/recovery";
+import type { PasskeyRecoveryBlob } from "@/lib/crypto/recovery";
 import { useAuthStore } from "@/store/auth-store";
 import { getOwnKey, saveKey } from "../api/user-key-api";
 import {
   loadIdentityKeys,
   saveIdentityKeys,
   createAndUploadIdentity,
-  buildRecoveryBlobForKeys,
   buildPasskeyRecoveryBlobForKeys,
   validateIdentityKeys,
 } from "../lib/keyManager";
@@ -31,7 +26,6 @@ export function identityQueryKey(userId: string | null | undefined) {
 }
 
 type SetupArgs = {
-  passphrase?: string;
   /**
    * Replacing an existing identity destroys the old recovery blob. Only an
    * explicit, user-confirmed reset may do that.
@@ -46,9 +40,8 @@ function requireCurrentUserId(errorMessage: string): string {
 }
 
 async function setupIdentity({
-  passphrase,
-  confirmRotation,
-}: SetupArgs): Promise<IdentityKeys> {
+  confirmRotation = false,
+}: SetupArgs = {}): Promise<IdentityKeys> {
   const currentUserId = requireCurrentUserId(
     "You must be signed in to create encryption keys"
   );
@@ -63,56 +56,9 @@ async function setupIdentity({
     );
   }
 
-  if (
-    serverKey.hasKey &&
-    serverKey.recoveryBlob &&
-    !passphrase &&
-    !confirmRotation
-  ) {
-    throw new Error(
-      "Recovery is enabled for this account. Confirm the key reset to continue."
-    );
-  }
-
-  const { keys: newKeys, recoveryBlob } = await createAndUploadIdentity(
-    currentUserId,
-    passphrase
-  );
-
-  await saveKey({ publicKey: newKeys.publicKey, recoveryBlob });
+  const { keys: newKeys } = await createAndUploadIdentity(currentUserId);
+  await saveKey({ publicKey: newKeys.publicKey, recoveryBlob: null });
   return newKeys;
-}
-
-async function restoreIdentity(args: {
-  passphrase: string;
-  recoveryBlob: RecoveryBlob;
-}): Promise<IdentityKeys> {
-  const currentUserId = requireCurrentUserId(
-    "You must be signed in to restore keys"
-  );
-
-  const result = await restoreFromBlob(args.passphrase, args.recoveryBlob);
-  if (!result.ok) throw new Error(result.error);
-  const restoredKeys: IdentityKeys = {
-    masterSeed: result.keys.masterSeed,
-    privateKey: result.keys.privateKey,
-    publicKey: result.keys.publicKey,
-  };
-
-  // A recovery blob is only useful if it restores the account's current
-  // identity. Refuse a valid-looking bundle from another account/key set.
-  const { data: serverKey } = await getOwnKey();
-  if (
-    !validateIdentityKeys(restoredKeys, serverKey.publicKey ?? null) ||
-    (serverKey.hasKey && serverKey.publicKey !== restoredKeys.publicKey)
-  ) {
-    throw new Error(
-      "Those recovery keys do not match this account. Ask an existing device for the current recovery key."
-    );
-  }
-
-  await saveIdentityKeys(currentUserId, restoredKeys);
-  return restoredKeys;
 }
 
 // If keys were created locally but the upload failed (offline, 5xx), the
@@ -136,17 +82,6 @@ async function publishLocalIdentity(): Promise<IdentityKeys> {
 
   await saveKey({ publicKey: localKeys.publicKey, recoveryBlob: null });
   return localKeys;
-}
-
-async function savePassphraseRecovery(args: {
-  passphrase: string;
-  keys: IdentityKeys;
-}): Promise<void> {
-  const recoveryBlob = await buildRecoveryBlobForKeys(
-    args.passphrase,
-    args.keys
-  );
-  await saveKey({ publicKey: args.keys.publicKey, recoveryBlob });
 }
 
 async function savePasskeyRecovery(args: {
@@ -203,21 +138,9 @@ function useIdentityMutations(queryClient: QueryClient) {
     onSuccess: (newKeys) => cacheIdentity(queryClient, newKeys),
   });
 
-  const restoreMutation = useMutation({
-    mutationFn: restoreIdentity,
-    onSuccess: (restoredKeys) => cacheIdentity(queryClient, restoredKeys),
-  });
-
   const publishMutation = useMutation({
     mutationFn: publishLocalIdentity,
     onSuccess: (publishedKeys) => cacheIdentity(queryClient, publishedKeys),
-  });
-
-  const passphraseMutation = useMutation({
-    mutationFn: savePassphraseRecovery,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["user-key", "me"] });
-    },
   });
 
   const passkeySetupMutation = useMutation({
@@ -234,9 +157,7 @@ function useIdentityMutations(queryClient: QueryClient) {
 
   return {
     setupMutation,
-    restoreMutation,
     publishMutation,
-    passphraseMutation,
     passkeySetupMutation,
     passkeyRestoreMutation,
   };
@@ -280,9 +201,7 @@ export function useE2EIdentity() {
 
   const {
     setupMutation,
-    restoreMutation,
     publishMutation,
-    passphraseMutation,
     passkeySetupMutation,
     passkeyRestoreMutation,
   } = useIdentityMutations(queryClient);
@@ -293,11 +212,10 @@ export function useE2EIdentity() {
    */
   const { mutateAsync: setupMutateAsync } = setupMutation;
   const setup = useCallback(
-    (passphrase?: string, options?: { confirmRotation?: boolean }) => {
+    (options?: { confirmRotation?: boolean }) => {
       if (setupInFlightRef.current) return setupInFlightRef.current;
 
       const promise = setupMutateAsync({
-        passphrase,
         confirmRotation: options?.confirmRotation ?? false,
       }).finally(() => {
         setupInFlightRef.current = null;
@@ -313,20 +231,14 @@ export function useE2EIdentity() {
     loading: userId ? identityQuery.isPending || userKeyLoading : false,
     setup,
     publishLocalKeys: publishMutation.mutateAsync,
-    restore: restoreMutation.mutateAsync,
-    addPassphrase: passphraseMutation.mutateAsync,
     addPasskey: passkeySetupMutation.mutateAsync,
     restoreWithPasskey: passkeyRestoreMutation.mutateAsync,
     isSettingUp: setupMutation.isPending,
     isPublishing: publishMutation.isPending,
-    isRestoring: restoreMutation.isPending,
-    isAddingPassphrase: passphraseMutation.isPending,
     isAddingPasskey: passkeySetupMutation.isPending,
     isRestoringWithPasskey: passkeyRestoreMutation.isPending,
     setupError: setupMutation.error,
     publishError: publishMutation.error,
-    restoreError: restoreMutation.error,
-    addPassphraseError: passphraseMutation.error,
     addPasskeyError: passkeySetupMutation.error,
     passkeyRestoreError: passkeyRestoreMutation.error,
   };

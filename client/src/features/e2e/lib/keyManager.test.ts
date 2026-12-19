@@ -6,7 +6,6 @@ import {
   generateMasterSeed,
   type IdentityKeys,
 } from "@/lib/crypto/identity";
-import { restoreFromBlob } from "@/lib/crypto/recovery";
 import {
   clearIdentityMemory,
   createAndUploadIdentity,
@@ -89,24 +88,5 @@ describe("createAndUploadIdentity", () => {
     expect(keys.privateKey).toBeTruthy();
     expect(keys.publicKey).toBeTruthy();
     expect(dbSetMock).toHaveBeenCalledWith("identity-keys:user-a", keys);
-  });
-
-  it("keeps a restorable blob when a passphrase is given", async () => {
-    const { keys, recoveryBlob } = await createAndUploadIdentity(
-      "user-a",
-      "correct horse battery staple"
-    );
-
-    expect(recoveryBlob).not.toBeNull();
-
-    const restored = await restoreFromBlob(
-      "correct horse battery staple",
-      recoveryBlob!
-    );
-
-    expect(restored.ok).toBe(true);
-    if (restored.ok) {
-      expect(restored.keys.privateKey).toBe(keys.privateKey);
-    }
   });
 });
