@@ -1,7 +1,12 @@
 import { File, UploadType } from "expo-file-system";
 
 import { api } from "@/lib/api";
-import type { ApiResponse, User, UserPreferences, UserSummary } from "@/types/api";
+import type {
+  ApiResponse,
+  User,
+  UserPreferences,
+  UserSummary,
+} from "@/types/api";
 
 export type AvatarUploadInput = {
   uri: string;
@@ -63,10 +68,26 @@ export const userApi = {
     return data.data;
   },
   confirmWallpaper: async (key: string) => {
-    const { data } = await api.post<ApiResponse<UserPreferences>>(
-      `/user/me/wallpaper`,
-      { key },
-    );
+    const { data } = await api.post<ApiResponse<User>>(`/user/me/wallpaper`, {
+      key,
+    });
     return data.data;
+  },
+  uploadWallpaper: async ({ uri, contentType }: AvatarUploadInput) => {
+    const { uploadUrl, key } = await userApi.getWallpaperUploadUrl(contentType);
+
+    const file = new File(uri);
+    const result = await file.upload(uploadUrl, {
+      httpMethod: "PUT",
+      uploadType: UploadType.BINARY_CONTENT,
+      mimeType: contentType,
+      headers: { "Content-Type": contentType },
+    });
+
+    if (result.status < 200 || result.status >= 300) {
+      throw new Error(`Upload failed with status ${result.status}`);
+    }
+
+    return userApi.confirmWallpaper(key);
   },
 };
