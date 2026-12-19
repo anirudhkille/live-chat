@@ -1,8 +1,9 @@
 import * as Notifications from "expo-notifications";
 import * as Device from "expo-device";
 import Constants from "expo-constants";
-import { Platform } from "react-native";
+import { AppState, Platform } from "react-native";
 
+import { useCallStore } from "@/features/calls/call-store";
 import { api } from "@/lib/api";
 
 let registeredPushToken: string | null = null;
@@ -12,13 +13,27 @@ export function getRegisteredPushToken(): string | null {
 }
 
 Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldShowAlert: true,
-    shouldPlaySound: true,
-    shouldSetBadge: true,
-    shouldShowBanner: true,
-    shouldShowList: true,
-  }),
+  handleNotification: async (notification) => {
+    const data = notification.request.content.data as
+      | { callId?: unknown; type?: unknown }
+      | undefined;
+    const callId = typeof data?.callId === "string" ? data.callId : null;
+    const callState = useCallStore.getState();
+    const hasInAppCall =
+      AppState.currentState === "active" &&
+      callId !== null &&
+      callState.callId === callId &&
+      callState.status === "incoming";
+    const shouldShow = !hasInAppCall;
+
+    return {
+      shouldShowAlert: shouldShow,
+      shouldPlaySound: true,
+      shouldSetBadge: shouldShow,
+      shouldShowBanner: shouldShow,
+      shouldShowList: shouldShow,
+    };
+  },
 });
 
 export async function registerNotificationCategories(): Promise<void> {

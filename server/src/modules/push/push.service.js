@@ -255,11 +255,16 @@ export const sendBulkMessageNotifications = async (notifications) => {
   );
 };
 
-export const sendCallNotification = async (call) => {
+export const sendCallNotification = async (
+  call,
+  { includeWebPush = true } = {},
+) => {
   const { userId } = call;
   const payload = buildCallPayload(call);
 
-  await sendToSubscriptions(userId, payload, { TTL: 120, urgency: "high" });
+  if (includeWebPush) {
+    await sendToSubscriptions(userId, payload, { TTL: 120, urgency: "high" });
+  }
 
   try {
     const expoTokens = await pushRepository.getExpoPushTokensByUserId(userId);

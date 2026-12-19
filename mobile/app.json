@@ -18,6 +18,7 @@
     },
     "android": {
       "package": "com.anirudhkille.livechat",
+      "googleServicesFile": "./google-services.json",
       "permissions": [
         "CAMERA",
         "RECORD_AUDIO",

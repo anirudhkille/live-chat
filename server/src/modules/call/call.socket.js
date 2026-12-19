@@ -279,6 +279,9 @@ export const registerCallHandlers = ({ io, socket, getOnline, emitToUser }) => {
       const pushTargets = offlineTargets.filter(
         (participant) => participant.user?.pushNotifications,
       );
+      const onlinePushTargets = onlineTargets.filter(
+        (participant) => participant.user?.pushNotifications,
+      );
       const silentTargets = offlineTargets.filter(
         (participant) => !participant.user?.pushNotifications,
       );
@@ -437,6 +440,21 @@ export const registerCallHandlers = ({ io, socket, getOnline, emitToUser }) => {
       socket.emit("call:initiated", ringPayload);
       for (const participant of onlineTargets) {
         emitToUserRef(participant.userId, "call:ringing", ringPayload);
+      }
+
+      for (const participant of onlinePushTargets) {
+        void pushService.sendCallNotification(
+          {
+            userId: participant.userId,
+            callerName: resolvedCallerName,
+            conversationId,
+            callType: type,
+            callId: call.callId,
+            isGroup: call.isGroup,
+            conversationName: call.conversationName,
+          },
+          { includeWebPush: false },
+        );
       }
 
       for (const participant of pushTargets) {
