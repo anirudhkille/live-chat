@@ -34,7 +34,7 @@ function CallOverlaySurface({
     return (
       <div className="fixed inset-0 z-50 overflow-hidden bg-black">
         {audio}
-        <div className="absolute inset-0">{stage}</div>
+        <div className="absolute inset-0 flex">{stage}</div>
         <div className="pointer-events-none absolute inset-x-0 top-0 z-10 bg-gradient-to-b from-black/50 to-transparent pb-6">
           {header}
         </div>
