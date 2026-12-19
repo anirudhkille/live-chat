@@ -141,12 +141,14 @@ function CallControl({
   color,
   onPress,
   variant = "default",
+  overlay,
 }: {
   icon: keyof typeof Ionicons.glyphMap;
   label: string;
   color?: string;
   onPress: () => void;
   variant?: "default" | "danger" | "accept";
+  overlay?: boolean;
 }) {
   const { palette } = useAppTheme();
   const styles = useMemo(() => createStyles(palette), [palette]);
@@ -174,7 +176,10 @@ function CallControl({
           style={variant === "danger" ? styles.declineIcon : undefined}
         />
       </TouchableOpacity>
-      <Text style={styles.controlLabel} numberOfLines={1}>
+      <Text
+        style={[styles.controlLabel, overlay && styles.controlLabelOverlay]}
+        numberOfLines={1}
+      >
         {label}
       </Text>
     </View>
@@ -232,6 +237,7 @@ export function CallOverlay({
   if (status === "idle") return null;
 
   const isVideo = type === "video";
+  const isActiveVideo = status === "active" && isVideo;
   const remotes = Object.values(remoteParticipants);
   const title = isGroup
     ? (conversationName ?? "Group call")
@@ -267,12 +273,15 @@ export function CallOverlay({
     else onClose();
   };
 
-  const renderActiveBody = () => {
+  const renderActiveBody = (fullBleed = false) => {
     if (isVideo) {
       if (showGrid) {
         return (
           <ScrollView
-            contentContainerStyle={styles.videoGrid}
+            contentContainerStyle={[
+              styles.videoGrid,
+              fullBleed && styles.videoGridFull,
+            ]}
             showsVerticalScrollIndicator={false}
           >
             <VideoTile
@@ -301,7 +310,7 @@ export function CallOverlay({
 
       const remote = remotes[0];
       return (
-        <View style={styles.videoStage}>
+        <View style={[styles.videoStage, fullBleed && styles.videoStageFull]}>
           <VideoTile
             stream={remote?.stream ?? null}
             name={remote?.name ?? title}
@@ -348,6 +357,95 @@ export function CallOverlay({
     );
   };
 
+  const topBar = (
+    <View
+      style={[styles.topBar, isActiveVideo && styles.videoTopBarOverlay]}
+      pointerEvents={isActiveVideo ? "box-none" : undefined}
+    >
+      {isGroup ? (
+        <View style={styles.badge}>
+          <Ionicons name="people" size={14} color={palette.textMuted} />
+          <Text style={styles.badgeText}>
+            {status === "active" ? `${participantCount} in call` : "Group call"}
+          </Text>
+        </View>
+      ) : (
+        <View />
+      )}
+      {status === "active" && !mediaConnecting ? (
+        <View style={styles.badge}>
+          <Text style={styles.badgeText}>{elapsed}</Text>
+        </View>
+      ) : null}
+    </View>
+  );
+
+  const controls = (
+    <View style={[styles.controls, isActiveVideo && styles.videoControls]}>
+      {status === "incoming" ? (
+        <>
+          <CallControl
+            icon="call"
+            label="Decline"
+            variant="danger"
+            onPress={onDecline}
+          />
+          <CallControl
+            icon="call"
+            label="Accept"
+            variant="accept"
+            onPress={onAccept}
+          />
+        </>
+      ) : null}
+
+      {status === "outgoing" ? (
+        <CallControl
+          icon="call"
+          label="Cancel"
+          variant="danger"
+          onPress={onCancel}
+        />
+      ) : null}
+
+      {status === "active" ? (
+        <>
+          <CallControl
+            icon={localMuted ? "mic-off" : "mic"}
+            label={localMuted ? "Unmute" : "Mute"}
+            overlay={isActiveVideo}
+            onPress={onToggleMute}
+          />
+          <CallControl
+            icon={speakerOn ? "volume-high" : "volume-low"}
+            label={speakerOn ? "Speaker" : "Earpiece"}
+            overlay={isActiveVideo}
+            onPress={onToggleSpeaker}
+          />
+          {isVideo ? (
+            <CallControl
+              icon={cameraOff ? "videocam-off" : "videocam"}
+              label={cameraOff ? "Camera on" : "Camera off"}
+              overlay={isActiveVideo}
+              onPress={onToggleCamera}
+            />
+          ) : null}
+          <CallControl
+            icon="call"
+            label="End"
+            variant="danger"
+            overlay={isActiveVideo}
+            onPress={onHangup}
+          />
+        </>
+      ) : null}
+
+      {status === "ended" ? (
+        <CallControl icon="close" label="Close" onPress={onClose} />
+      ) : null}
+    </View>
+  );
+
   return (
     <Modal
       visible
@@ -356,98 +454,33 @@ export function CallOverlay({
       statusBarTranslucent
       onRequestClose={handleRequestClose}
     >
-      <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
-        <View style={styles.topBar}>
-          {isGroup ? (
-            <View style={styles.badge}>
-              <Ionicons name="people" size={14} color={palette.textMuted} />
-              <Text style={styles.badgeText}>
-                {status === "active"
-                  ? `${participantCount} in call`
-                  : "Group call"}
-              </Text>
-            </View>
-          ) : (
-            <View />
-          )}
-          {status === "active" && !mediaConnecting ? (
-            <View style={styles.badge}>
-              <Text style={styles.badgeText}>{elapsed}</Text>
-            </View>
-          ) : null}
-        </View>
-
-        {status === "active" ? (
-          renderActiveBody()
-        ) : (
-          <View style={styles.preStage}>
-            <UserAvatar name={title} size={96} />
-            <Text style={styles.stageTitle} numberOfLines={2}>
-              {title}
-            </Text>
-            <Text style={styles.stageSubtitle}>{statusLine}</Text>
+      <SafeAreaView
+        style={[styles.container, isActiveVideo && styles.videoCallContainer]}
+        edges={["top", "bottom"]}
+      >
+        {isActiveVideo ? (
+          <View style={styles.videoCallRoot}>
+            {renderActiveBody(true)}
+            {topBar}
+            <View style={styles.videoControlsOverlay}>{controls}</View>
           </View>
+        ) : (
+          <>
+            {topBar}
+            {status === "active" ? (
+              renderActiveBody()
+            ) : (
+              <View style={styles.preStage}>
+                <UserAvatar name={title} size={96} />
+                <Text style={styles.stageTitle} numberOfLines={2}>
+                  {title}
+                </Text>
+                <Text style={styles.stageSubtitle}>{statusLine}</Text>
+              </View>
+            )}
+            {controls}
+          </>
         )}
-
-        <View style={styles.controls}>
-          {status === "incoming" ? (
-            <>
-              <CallControl
-                icon="call"
-                label="Decline"
-                variant="danger"
-                onPress={onDecline}
-              />
-              <CallControl
-                icon="call"
-                label="Accept"
-                variant="accept"
-                onPress={onAccept}
-              />
-            </>
-          ) : null}
-
-          {status === "outgoing" ? (
-            <CallControl
-              icon="call"
-              label="Cancel"
-              variant="danger"
-              onPress={onCancel}
-            />
-          ) : null}
-
-          {status === "active" ? (
-            <>
-              <CallControl
-                icon={localMuted ? "mic-off" : "mic"}
-                label={localMuted ? "Unmute" : "Mute"}
-                onPress={onToggleMute}
-              />
-              <CallControl
-                icon={speakerOn ? "volume-high" : "volume-low"}
-                label={speakerOn ? "Speaker" : "Earpiece"}
-                onPress={onToggleSpeaker}
-              />
-              {isVideo ? (
-                <CallControl
-                  icon={cameraOff ? "videocam-off" : "videocam"}
-                  label={cameraOff ? "Camera on" : "Camera off"}
-                  onPress={onToggleCamera}
-                />
-              ) : null}
-              <CallControl
-                icon="call"
-                label="End"
-                variant="danger"
-                onPress={onHangup}
-              />
-            </>
-          ) : null}
-
-          {status === "ended" ? (
-            <CallControl icon="close" label="Close" onPress={onClose} />
-          ) : null}
-        </View>
       </SafeAreaView>
     </Modal>
   );
@@ -462,11 +495,27 @@ const createStyles = (palette: Palette) =>
       backgroundColor: palette.background,
       paddingHorizontal: 16,
     },
+    videoCallContainer: {
+      paddingHorizontal: 0,
+      backgroundColor: "#000",
+    },
+    videoCallRoot: {
+      flex: 1,
+    },
     topBar: {
       minHeight: 44,
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "space-between",
+    },
+    videoTopBarOverlay: {
+      position: "absolute",
+      top: 0,
+      left: 0,
+      right: 0,
+      zIndex: 1,
+      paddingHorizontal: 16,
+      paddingTop: 8,
     },
     badge: {
       flexDirection: "row",
@@ -534,6 +583,7 @@ const createStyles = (palette: Palette) =>
       flexShrink: 1,
     },
     videoStage: { flex: 1, marginVertical: 8 },
+    videoStageFull: { marginVertical: 0 },
     videoGrid: {
       flexGrow: 1,
       flexDirection: "row",
@@ -543,23 +593,28 @@ const createStyles = (palette: Palette) =>
       gap: 8,
       marginVertical: 8,
     },
+    videoGridFull: {
+      marginVertical: 0,
+      paddingHorizontal: 8,
+      paddingVertical: 8,
+    },
     videoTile: {
       borderRadius: 16,
       overflow: "hidden",
       backgroundColor: palette.surface,
       minHeight: 120,
     },
-    videoTileSolo: { flex: 1, borderRadius: 16 },
+    videoTileSolo: { flex: 1, borderRadius: 0 },
     videoTileGroup: {
       width: "48%",
       height: 150,
     },
     videoPip: {
       position: "absolute",
-      right: 4,
-      bottom: 4,
-      width: 104,
-      height: 148,
+      right: 12,
+      bottom: 122,
+      width: 116,
+      height: 168,
       borderWidth: 2,
       borderColor: palette.background,
     },
@@ -605,6 +660,17 @@ const createStyles = (palette: Palette) =>
       paddingVertical: 20,
       paddingHorizontal: 8,
     },
+    videoControls: {
+      paddingVertical: 12,
+    },
+    videoControlsOverlay: {
+      position: "absolute",
+      left: 0,
+      right: 0,
+      bottom: 0,
+      zIndex: 1,
+      backgroundColor: "rgba(0,0,0,0.45)",
+    },
     controlItem: {
       alignItems: "center",
       gap: 7,
@@ -622,6 +688,9 @@ const createStyles = (palette: Palette) =>
       fontSize: 11,
       fontWeight: "600",
       textAlign: "center",
+    },
+    controlLabelOverlay: {
+      color: "#fff",
     },
     declineIcon: { transform: [{ rotate: "135deg" }] },
   });
