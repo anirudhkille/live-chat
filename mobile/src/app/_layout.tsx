@@ -135,7 +135,9 @@ export default function RootLayout() {
 
   useEffect(() => {
     if (token) {
-      registerExpoPushToken().catch(() => {});
+      registerExpoPushToken().catch((error) => {
+        console.warn("Failed to register for push notifications", error);
+      });
     }
   }, [token]);
 
