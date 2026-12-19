@@ -50,6 +50,18 @@ describe("buildContentSecurityPolicy", () => {
     expect(connect).toContain("https://*.r2.dev");
   });
 
+  it("allows websocket connections on the API origin even if the socket URL differs", () => {
+    process.env.NEXT_PUBLIC_API_URL = "https://api.example.com/api";
+    process.env.NEXT_PUBLIC_SOCKET_URL = "https://socket.example.com";
+
+    const connect = directive(
+      buildContentSecurityPolicy("nonce", false),
+      "connect-src"
+    );
+
+    expect(connect).toContain("wss://api.example.com");
+  });
+
   it("allows local HMR only in development", () => {
     const dev = buildContentSecurityPolicy("nonce", true);
     const prod = buildContentSecurityPolicy("nonce", false);

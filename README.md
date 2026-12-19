@@ -114,7 +114,7 @@ npm start                    # Expo dev server (press i / a for a simulator)
 | Variable              | Purpose                                          |
 | ---------------------- | ------------------------------------------------- |
 | `NEXT_PUBLIC_API_URL`    | REST base URL, e.g. `http://localhost:8080/api`     |
-| `NEXT_PUBLIC_SOCKET_URL` | Socket.IO URL, e.g. `http://localhost:8080`       |
+| `NEXT_PUBLIC_SOCKET_URL` | Optional fallback Socket.IO URL; the `NEXT_PUBLIC_API_URL` origin is used when set |
 | `NEXT_PUBLIC_SITE_URL`   | Public site origin used by metadata, sitemap, and robots (default `https://live-chat.anirudhkille.com`) |
 | `NEXT_PUBLIC_TURN_URL`   | Optional TURN relay URL, e.g. `turn:turn.example.com:3478` |
 | `NEXT_PUBLIC_TURN_USERNAME` | Optional TURN username                          |

@@ -25,9 +25,11 @@ export function buildContentSecurityPolicy(
 ): string {
   const connectSources = new Set<string>(["'self'"]);
   const apiOrigin = originFor(process.env.NEXT_PUBLIC_API_URL);
+  const apiSocketOrigin = originFor(process.env.NEXT_PUBLIC_API_URL, true);
   const socketOrigin = originFor(process.env.NEXT_PUBLIC_SOCKET_URL, true);
 
   if (apiOrigin) connectSources.add(apiOrigin);
+  if (apiSocketOrigin) connectSources.add(apiSocketOrigin);
   if (socketOrigin) connectSources.add(socketOrigin);
   for (const source of R2_CONNECT_SOURCES) connectSources.add(source);
 

@@ -87,6 +87,9 @@ export const useAuthStore = create<AuthState>()(
           user: persisted?.user ?? currentState.user,
           // Never restore a bearer token from older persisted payloads.
           token: null,
+          // A persisted user without an in-memory token needs a refresh
+          // before protected routes can decide whether to redirect.
+          isRestoring: Boolean(persisted?.user),
         };
       },
       onRehydrateStorage: () => (state) => {
