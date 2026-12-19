@@ -112,7 +112,7 @@ async function getPasskeyPrfOutput(
 
   if (!prfOutput) {
     throw new Error(
-      "This passkey does not support encryption on this device. Try another browser or use a recovery passphrase."
+      "This passkey does not support encryption on this device. Try another browser or reset your keys."
     );
   }
 

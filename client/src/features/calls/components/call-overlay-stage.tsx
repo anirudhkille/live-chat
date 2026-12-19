@@ -113,7 +113,7 @@ function VideoSpotlight({
           ref={(node) => {
             if (node) node.srcObject = localStream;
           }}
-          className="absolute right-4 bottom-4 h-32 w-24 rounded-lg object-cover shadow-lg"
+          className="absolute right-4 bottom-24 h-40 w-28 rounded-xl object-cover shadow-lg sm:bottom-4 sm:h-48 sm:w-36"
         />
       )}
       {muted && (

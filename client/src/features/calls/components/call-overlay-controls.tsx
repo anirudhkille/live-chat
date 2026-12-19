@@ -123,6 +123,7 @@ export function CallOverlayControls({
   isVideo,
   localMuted,
   cameraOff,
+  overlay = false,
   onAccept,
   onDecline,
   onCancel,
@@ -135,6 +136,7 @@ export function CallOverlayControls({
   isVideo: boolean;
   localMuted: boolean;
   cameraOff: boolean;
+  overlay?: boolean;
   onAccept: () => void;
   onDecline: () => void;
   onCancel: () => void;
@@ -144,7 +146,13 @@ export function CallOverlayControls({
   onClose: () => void;
 }) {
   return (
-    <div className="flex items-center justify-center gap-4 p-8 pb-16">
+    <div
+      className={
+        overlay
+          ? "flex items-center justify-center gap-4 p-4 pb-6"
+          : "flex items-center justify-center gap-4 p-8 pb-16"
+      }
+    >
       {status === "incoming" && (
         <IncomingControls onDecline={onDecline} onAccept={onAccept} />
       )}

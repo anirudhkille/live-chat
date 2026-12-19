@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
 import { ShieldCheck, ShieldAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useUserKey } from "@/features/e2e/hooks/useUserKey";
@@ -12,28 +12,18 @@ import {
   isPasskeyRecoveryBlob,
   isPassphraseRecoveryBlob,
   type PasskeyRecoveryBlob,
-  type PassphraseRecoveryBlob,
 } from "@/lib/crypto/recovery";
 import { useAuthStore } from "@/store/auth-store";
 import type { User } from "@/types/api";
 import { E2ERecoveryBanner } from "./e2e-recovery-banner";
-import { E2ESetupDialog } from "./e2e-setup-dialog";
 
 type IdentityApi = ReturnType<typeof useE2EIdentity>;
 
 const subscribeToNothing = () => () => {};
 const getServerPasskeySupport = () => false;
 
-function resolveRecoveryBlobs(recoveryBlob: unknown): {
-  passkeyBlob: PasskeyRecoveryBlob | null;
-  passphraseBlob: PassphraseRecoveryBlob | null;
-} {
-  return {
-    passkeyBlob: isPasskeyRecoveryBlob(recoveryBlob) ? recoveryBlob : null,
-    passphraseBlob: isPassphraseRecoveryBlob(recoveryBlob)
-      ? recoveryBlob
-      : null,
-  };
+function resolvePasskeyBlob(recoveryBlob: unknown): PasskeyRecoveryBlob | null {
+  return isPasskeyRecoveryBlob(recoveryBlob) ? recoveryBlob : null;
 }
 
 function recoveryDescription(recoveryBlob: unknown): string {
@@ -41,7 +31,7 @@ function recoveryDescription(recoveryBlob: unknown): string {
     return "Passkey recovery is enabled. Use your device biometrics or PIN to restore your keys on another device.";
   }
   if (isPassphraseRecoveryBlob(recoveryBlob)) {
-    return "Recovery passphrase is set. You can also enable passkey recovery for a faster restore.";
+    return "Passphrase recovery is no longer supported. Enable passkey recovery to replace it.";
   }
   return "Not set. Your keys live only in this browser.";
 }
@@ -97,14 +87,12 @@ function KeyRecoveryCard({
   user,
   passkeySupported,
   identity,
-  onAddPassphrase,
 }: {
   recoveryBlob: unknown;
   keys: IdentityKeys;
   user: User | null;
   passkeySupported: boolean;
   identity: IdentityApi;
-  onAddPassphrase: () => void;
 }) {
   const passkeyBlob = isPasskeyRecoveryBlob(recoveryBlob);
   const showPasskeyButton = passkeySupported && !passkeyBlob;
@@ -131,17 +119,6 @@ function KeyRecoveryCard({
             : "Enable passkey recovery"}
         </Button>
       )}
-      {!recoveryBlob && (
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="mt-2 ml-2"
-          onClick={onAddPassphrase}
-        >
-          Add recovery passphrase
-        </Button>
-      )}
       {identity.addPasskeyError && (
         <p className="text-destructive mt-2 text-xs">
           {identity.addPasskeyError.message}
@@ -158,66 +135,19 @@ function RecoverySection({
   recoveryBlob: unknown;
   identity: IdentityApi;
 }) {
-  const { passkeyBlob, passphraseBlob } = resolveRecoveryBlobs(recoveryBlob);
+  const passkeyBlob = resolvePasskeyBlob(recoveryBlob);
 
   return (
     <E2ERecoveryBanner
-      onRestore={(passphrase) => {
-        if (!passphraseBlob) return;
-        identity
-          .restore({ passphrase, recoveryBlob: passphraseBlob })
-          .catch(() => {});
-      }}
       onRestorePasskey={
         passkeyBlob
           ? () => identity.restoreWithPasskey(passkeyBlob).catch(() => {})
           : undefined
       }
       usePasskey={Boolean(passkeyBlob)}
-      onReset={(passphrase) =>
-        identity.setup(passphrase, { confirmRotation: true }).catch(() => {})
-      }
-      isPending={
-        identity.isRestoring ||
-        identity.isSettingUp ||
-        identity.isRestoringWithPasskey
-      }
-      error={
-        identity.passkeyRestoreError ??
-        identity.restoreError ??
-        identity.setupError
-      }
-    />
-  );
-}
-
-function PassphraseSetupDialog({
-  keys,
-  identity,
-  onClose,
-}: {
-  keys: IdentityKeys | null;
-  identity: IdentityApi;
-  onClose: () => void;
-}) {
-  return (
-    <E2ESetupDialog
-      open
-      onClose={onClose}
-      onSetup={(passphrase) => {
-        if (!keys) return;
-        identity
-          .addPassphrase({ passphrase, keys })
-          .then(onClose)
-          .catch(() => {});
-      }}
-      isPending={identity.isAddingPassphrase}
-      error={
-        (identity.addPassphraseError ?? identity.setupError) as Error | null
-      }
-      title="Set up recovery passphrase"
-      description="Optional. Encrypts a copy of your keys so you can restore them on another device. We cannot reset this passphrase for you."
-      submitLabel="Save passphrase"
+      onReset={() => identity.setup({ confirmRotation: true }).catch(() => {})}
+      isPending={identity.isSettingUp || identity.isRestoringWithPasskey}
+      error={identity.passkeyRestoreError ?? identity.setupError}
     />
   );
 }
@@ -226,7 +156,6 @@ export function SecuritySettings() {
   const { data: userKey, isLoading: userKeyLoading } = useUserKey();
   const identity = useE2EIdentity();
   const user = useAuthStore((s) => s.user);
-  const [passphraseOpen, setPassphraseOpen] = useState(false);
   const passkeySupported = useSyncExternalStore(
     subscribeToNothing,
     isPasskeyRecoverySupported,
@@ -254,21 +183,12 @@ export function SecuritySettings() {
             user={user}
             passkeySupported={passkeySupported}
             identity={identity}
-            onAddPassphrase={() => setPassphraseOpen(true)}
           />
         </>
       ) : (
         <RecoverySection
           recoveryBlob={userKey.recoveryBlob}
           identity={identity}
-        />
-      )}
-
-      {passphraseOpen && (
-        <PassphraseSetupDialog
-          keys={identity.keys}
-          identity={identity}
-          onClose={() => setPassphraseOpen(false)}
         />
       )}
     </div>

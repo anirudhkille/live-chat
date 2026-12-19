@@ -4,7 +4,6 @@ import {
   type IdentityKeys,
 } from "@/lib/crypto/identity";
 import { createPasskeyRecovery, type PasskeyUser } from "@/lib/crypto/passkey";
-import { buildRecoveryBlob } from "@/lib/crypto/recovery";
 import { dbDelete, dbGet, dbSet } from "@/lib/crypto/storage";
 
 const IDENTITY_KEY_PREFIX = "identity-keys";
@@ -121,33 +120,12 @@ export async function deleteIdentityKeys(userId: string): Promise<void> {
   }
 }
 
-export async function createAndUploadIdentity(
-  userId: string,
-  passphrase?: string
-) {
+export async function createAndUploadIdentity(userId: string) {
   if (!userId) throw new Error("A user id is required to create keys");
   const masterSeed = generateMasterSeed();
   const keys = deriveIdentityKeys(masterSeed);
-  const recoveryBlob = passphrase
-    ? await buildRecoveryBlob(passphrase, {
-        masterSeed: keys.masterSeed,
-        privateKey: keys.privateKey,
-        publicKey: keys.publicKey,
-      })
-    : null;
   await saveIdentityKeys(userId, keys);
-  return { keys, recoveryBlob };
-}
-
-export async function buildRecoveryBlobForKeys(
-  passphrase: string,
-  keys: IdentityKeys
-) {
-  return buildRecoveryBlob(passphrase, {
-    masterSeed: keys.masterSeed,
-    privateKey: keys.privateKey,
-    publicKey: keys.publicKey,
-  });
+  return { keys, recoveryBlob: null };
 }
 
 export async function buildPasskeyRecoveryBlobForKeys(

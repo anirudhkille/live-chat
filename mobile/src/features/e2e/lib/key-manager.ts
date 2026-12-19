@@ -1,10 +1,11 @@
 import type { IdentityKeys } from "@/lib/crypto/identity";
 import { createIdentityKeys } from "@/lib/crypto/identity";
 import {
-  buildRecoveryBlobForKeys,
-  restoreFromBlob,
-  type RecoveryBlob,
-} from "@/lib/crypto/recovery";
+  createPasskeyRecovery,
+  restoreFromPasskeyBlob,
+  type PasskeyUser,
+} from "@/lib/crypto/passkey";
+import type { PasskeyRecoveryBlob } from "@/lib/crypto/recovery";
 
 import { userKeyApi } from "../api/user-key-api";
 import { loadIdentityKeys, saveIdentityKeys } from "./identity-store";
@@ -58,12 +59,11 @@ export async function initializeE2EIdentity(
   };
 }
 
-export async function restoreE2EIdentity(
-  passphrase: string,
-  recoveryBlob: RecoveryBlob,
+export async function restoreE2EIdentityWithPasskey(
+  recoveryBlob: PasskeyRecoveryBlob,
   userId?: string | null,
 ): Promise<IdentityKeys> {
-  const result = restoreFromBlob(passphrase, recoveryBlob);
+  const result = await restoreFromPasskeyBlob(recoveryBlob);
   if (!result.ok) throw new Error(result.error);
 
   const ownKey = await userKeyApi.getOwnKey();
@@ -87,11 +87,11 @@ export async function resetE2EIdentity(
   return keys;
 }
 
-export async function enableRecoveryPassphrase(
-  passphrase: string,
+export async function enablePasskeyRecovery(
+  user: PasskeyUser,
   keys: IdentityKeys,
 ): Promise<void> {
-  const recoveryBlob = buildRecoveryBlobForKeys(passphrase, keys);
+  const recoveryBlob = await createPasskeyRecovery(user, keys);
   await userKeyApi.saveKey({
     publicKey: keys.publicKey,
     recoveryBlob,

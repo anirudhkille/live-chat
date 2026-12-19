@@ -130,6 +130,7 @@ npm start                    # Expo dev server (press i / a for a simulator)
 | `EXPO_PUBLIC_TURN_USERNAME`    | Optional TURN username                                      |
 | `EXPO_PUBLIC_TURN_CREDENTIAL`  | Optional TURN credential                                    |
 | `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` | Google OAuth web client ID used by Google Sign-In       |
+| `EXPO_PUBLIC_PASSKEY_RP_ID`    | WebAuthn relying-party domain for passkey key recovery; defaults to `live-chat.anirudhkille.com` |
 
 ## API Overview
 
