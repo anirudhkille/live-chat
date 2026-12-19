@@ -49,7 +49,7 @@ import {
   messageApi,
 } from "@/features/conversations/api/conversation-api";
 import { UserAvatar } from "@/features/groups/components/user-avatar";
-import { userApi } from "@/features/users/api/user-api";
+import { useUserPreferences } from "@/features/users/hooks/use-user-preferences";
 import {
   DECRYPTION_PENDING_TEXT,
   useDecryptedMessages,
@@ -404,12 +404,12 @@ export default function ChatScreen() {
     enabled: !!id,
   });
 
-  const { data: preferences } = useQuery({
-    queryKey: ["user-preferences"],
-    queryFn: userApi.getPreferences,
-    staleTime: 5 * 60 * 1000,
-  });
+  const { data: preferences } = useUserPreferences();
   const typingIndicatorsEnabled = preferences?.typingIndicators !== false;
+  const wallpaperColor = preferences?.chatWallpaperColor ?? null;
+  const wallpaperUrl = /^https?:\/\//i.test(preferences?.chatWallpaperUrl ?? "")
+    ? preferences?.chatWallpaperUrl
+    : null;
 
   const { keys: identityKeys, status: e2eStatus } = useE2EIdentity();
   const isGroup = Boolean(conversation?.isGroup);
@@ -1561,7 +1561,11 @@ export default function ChatScreen() {
 
   return (
     <KeyboardAvoidingView
-      style={[styles.container, { paddingBottom: insets.bottom }]}
+      style={[
+        styles.container,
+        wallpaperColor ? { backgroundColor: wallpaperColor } : null,
+        { paddingBottom: insets.bottom },
+      ]}
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
       <Stack.Screen
@@ -1571,6 +1575,15 @@ export default function ChatScreen() {
           headerRight: () => <ChatHeaderActions />,
         }}
       />
+
+      {wallpaperUrl ? (
+        <Image
+          source={{ uri: wallpaperUrl }}
+          style={StyleSheet.absoluteFill}
+          resizeMode="cover"
+          pointerEvents="none"
+        />
+      ) : null}
 
       {e2eNotice ? (
         <View style={styles.e2eNotice}>
