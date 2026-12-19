@@ -16,9 +16,12 @@ const args = [
   message,
 ];
 
+const quoteForShell = (value) =>
+  /[\s"]/u.test(value) ? `"${value.replaceAll('"', '\\"')}"` : value;
+
 const result = spawnSync(
   process.platform === "win32" ? "npx.cmd" : "npx",
-  args,
+  process.platform === "win32" ? args.map(quoteForShell) : args,
   {
     stdio: "inherit",
     shell: process.platform === "win32",
