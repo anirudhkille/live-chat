@@ -140,4 +140,7 @@ jobs:
             docker logout ghcr.io
             docker image prune -af --filter "until=24h"
             sleep 5
-            curl --fail --retry 6 --retry-delay 5 http://127.0.0.1:8080/api/health
+            if ! curl --fail --silent --show-error --retry 6 --retry-delay 5 --retry-connrefused http://127.0.0.1:8080/api/health; then
+              docker logs --tail 100 chat-api
+              exit 1
+            fi
