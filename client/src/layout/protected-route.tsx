@@ -22,6 +22,7 @@ export function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const queryClient = useQueryClient();
   const { token, user, hasHydrated, isRestoring } = useAuth();
   const userId = user?.id ?? null;
+  const hasToken = Boolean(token);
   const hasConnectedRef = useRef(false);
 
   useEffect(() => {
@@ -36,9 +37,10 @@ export function ProtectedRoute({ children }: { children: React.ReactNode }) {
   }, [router, token, user, hasHydrated, isRestoring]);
 
   // Connect for the lifetime of the signed-in user only. A token refresh
-  // changes `token` but not `userId`, and must not tear down live rooms.
+  // changes `token` but not `userId` or `hasToken`, so it must not tear down
+  // live rooms. Restoring a token after reload flips `hasToken` and connects.
   useEffect(() => {
-    if (!hasHydrated || !userId) return;
+    if (!hasHydrated || !userId || !hasToken) return;
 
     const currentToken = useAuthStore.getState().token;
     if (!currentToken) return;
@@ -49,7 +51,7 @@ export function ProtectedRoute({ children }: { children: React.ReactNode }) {
     return () => {
       socket.disconnect();
     };
-  }, [hasHydrated, userId]);
+  }, [hasHydrated, userId, hasToken]);
 
   // Keep the handshake credentials fresh without reconnecting.
   useEffect(() => {

@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import type { AxiosError } from "axios";
 
-import { api } from "@/lib/api";
+import { refreshAccessToken } from "@/lib/api";
 import { useAuthStore } from "@/store/auth-store";
 
 /**
@@ -15,11 +15,8 @@ export function SessionBootstrap() {
   const hasHydrated = useAuthStore((s) => s.hasHydrated);
   const token = useAuthStore((s) => s.token);
   const userId = useAuthStore((s) => s.user?.id ?? null);
-  const setToken = useAuthStore((s) => s.setToken);
   const clearSession = useAuthStore((s) => s.clearSession);
   const setIsRestoring = useAuthStore((s) => s.setIsRestoring);
-
-  const startedForUserRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (!hasHydrated) return;
@@ -34,17 +31,12 @@ export function SessionBootstrap() {
       return;
     }
 
-    if (startedForUserRef.current === userId) return;
-    startedForUserRef.current = userId;
-
     let cancelled = false;
     setIsRestoring(true);
 
-    api
-      .get<{ data: { accessToken: string } }>("/auth/refresh")
-      .then((response) => {
-        if (cancelled) return;
-        setToken(response.data.data.accessToken);
+    refreshAccessToken()
+      .then(() => {
+        if (!cancelled) setIsRestoring(false);
       })
       .catch((error: AxiosError) => {
         if (cancelled) return;
@@ -54,15 +46,12 @@ export function SessionBootstrap() {
           return;
         }
         setIsRestoring(false);
-      })
-      .finally(() => {
-        if (!cancelled) setIsRestoring(false);
       });
 
     return () => {
       cancelled = true;
     };
-  }, [hasHydrated, token, userId, setToken, clearSession, setIsRestoring]);
+  }, [hasHydrated, token, userId, clearSession, setIsRestoring]);
 
   return null;
 }
