@@ -80,7 +80,7 @@ describe("hasReacted", () => {
 
 describe("isEditedMessage", () => {
   it("ignores small timestamp differences and missing updated times", () => {
-    expect(isEditedMessage(message({ updatedAt: null }))).toBe(false);
+    expect(isEditedMessage(message({ updatedAt: undefined }))).toBe(false);
     expect(
       isEditedMessage(message({ updatedAt: "2026-01-01T00:00:01.000Z" }))
     ).toBe(false);
