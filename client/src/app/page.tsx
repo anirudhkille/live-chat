@@ -165,7 +165,10 @@ function StatementsSection() {
 function SiteFooter() {
   return (
     <footer className="border-border mx-auto flex w-full max-w-6xl items-center justify-between gap-4 border-t px-6 py-8">
-      <p className="text-foreground text-sm font-medium">Live Chat</p>
+      <div className="flex flex-col gap-1">
+        <p className="text-foreground text-sm font-medium">Live Chat</p>
+        <p className="text-muted-foreground text-sm">Built by Anirudh Kille</p>
+      </div>
       <Link
         href="/login"
         className="text-muted-foreground hover:text-foreground focus-visible:ring-ring rounded text-sm font-medium transition-colors duration-150 focus-visible:ring-2 focus-visible:outline-none"
