@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { ShieldCheck } from "lucide-react";
 
 import { BrandLogo } from "@/components/brand-logo";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -77,10 +76,6 @@ export function SiteFooter() {
               Private conversations, without the noise. Direct messages, group
               chats and calls in one place.
             </p>
-            <span className="bg-success/15 text-success inline-flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium">
-              <ShieldCheck className="h-4 w-4" />
-              Direct messages encrypted on your device
-            </span>
           </div>
           {FOOTER_SECTIONS.map((section) => (
             <div key={section.title} className="flex flex-col gap-3">
@@ -104,7 +99,17 @@ export function SiteFooter() {
         </div>
         <div className="text-muted-foreground border-border/20 mt-12 flex flex-col gap-2 border-t pt-6 text-xs sm:flex-row sm:items-center sm:justify-between">
           <p>© 2026 Live Chat. All rights reserved.</p>
-          <p>Built by Anirudh Kille</p>
+          <p>
+            Built by{" "}
+            <a
+              href="https://anirudhkille.com/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-foreground focus-visible:ring-ring rounded font-medium underline-offset-4 transition-colors hover:underline focus-visible:ring-2 focus-visible:outline-none"
+            >
+              Anirudh Kille
+            </a>
+          </p>
         </div>
       </div>
     </footer>

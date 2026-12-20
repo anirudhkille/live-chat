@@ -25,7 +25,7 @@ export const metadata: Metadata = {
     "video calls",
     "end-to-end encryption",
   ],
-  authors: [{ name: "Anirudh Kille", url: "https://github.com/anirudhkille" }],
+  authors: [{ name: "Anirudh Kille", url: "https://anirudhkille.com/" }],
   creator: "Anirudh Kille",
   publisher: SITE_NAME,
   category: "social",
