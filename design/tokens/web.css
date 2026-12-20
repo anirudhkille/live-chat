@@ -1,23 +1,23 @@
 :root {
   color-scheme: light;
-  --background: #ffffff;
-  --foreground: #1f2328;
+  --background: #fafaf7;
+  --foreground: #1c2420;
   --card: #ffffff;
-  --card-foreground: #1f2328;
+  --card-foreground: #1c2420;
   --popover: #ffffff;
-  --popover-foreground: #1f2328;
+  --popover-foreground: #1c2420;
   --primary: #0077b3;
   --primary-foreground: #ffffff;
   --primary-hover: #006696;
   --primary-active: #005a85;
-  --secondary: #f2f5f7;
-  --secondary-foreground: #1f2328;
-  --muted: #f4f6f8;
-  --muted-foreground: #666666;
-  --accent: #e6f4fa;
+  --secondary: #eef1ec;
+  --secondary-foreground: #1c2420;
+  --muted: #f1f3ee;
+  --muted-foreground: #5b6660;
+  --accent: #e4eef5;
   --accent-foreground: #0b4f6c;
-  --border: #8a929c;
-  --input: #8a929c;
+  --border: #7f8a83;
+  --input: #7f8a83;
   --ring: #0077b3;
   --link: #0077b3;
   --destructive: #b42318;
@@ -43,10 +43,10 @@
   --card-foreground: #f2f5f7;
   --popover: #111821;
   --popover-foreground: #f2f5f7;
-  --primary: #5cc8f5;
+  --primary: #3d9bd6;
   --primary-foreground: #06131c;
-  --primary-hover: #7ad5f8;
-  --primary-active: #45b5e2;
+  --primary-hover: #5cafe3;
+  --primary-active: #2f8bc4;
   --secondary: #17212b;
   --secondary-foreground: #e6edf2;
   --muted: #131c25;
@@ -55,8 +55,8 @@
   --accent-foreground: #d5f1fc;
   --border: #5b6775;
   --input: #6b7785;
-  --ring: #5cc8f5;
-  --link: #5cc8f5;
+  --ring: #3d9bd6;
+  --link: #3d9bd6;
   --destructive: #ff8a80;
   --destructive-foreground: #2b0a08;
   --success: #4ade80;
@@ -105,7 +105,9 @@
   --shadow-sm: var(--elevation-sm);
   --shadow-md: var(--elevation-md);
 
-  --font-sans: "Geist Variable", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-sans:
+    "Geist Variable", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+    sans-serif;
 
   --animate-caret-blink: caret-blink 1.25s ease-out infinite;
   --animate-fade-in-up: fade-in-up var(--motion-base) var(--motion-ease);

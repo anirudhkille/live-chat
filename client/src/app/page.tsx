@@ -1,12 +1,4 @@
 import Link from "next/link";
-import {
-  Bell,
-  CheckCheck,
-  Lock,
-  MessageCircle,
-  Phone,
-  Users,
-} from "lucide-react";
 
 import { buttonVariants } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -14,48 +6,27 @@ import { AuthRedirect } from "@/components/auth-redirect";
 import { BrandLogo } from "@/components/brand-logo";
 import { cn } from "@/lib/utils";
 
-const FEATURES = [
+const STATEMENTS = [
   {
-    icon: MessageCircle,
-    title: "Direct & group chats",
+    title: "Encrypted on your device",
     description:
-      "Message one person or bring everyone together in clear, focused conversations.",
+      "Direct messages are encrypted before they leave your phone or browser.",
   },
   {
-    icon: CheckCheck,
-    title: "Real-time delivery",
+    title: "Calls from any conversation",
     description:
-      "Messages arrive instantly, with typing indicators and read receipts that keep you in sync.",
+      "Start a voice or video call without leaving the chat you are in.",
   },
   {
-    icon: Phone,
-    title: "Voice & video calls",
+    title: "Sign in with a code",
     description:
-      "Start a private one-to-one call without leaving the conversation.",
-  },
-  {
-    icon: Lock,
-    title: "End-to-end encryption",
-    description:
-      "Direct messages are encrypted on your device, with passkey-based key recovery.",
-  },
-  {
-    icon: Users,
-    title: "Thoughtful controls",
-    description:
-      "Wallpapers, appearance, notifications, and privacy settings that stay out of the way.",
-  },
-  {
-    icon: Bell,
-    title: "Stay in the loop",
-    description:
-      "Get notified about new messages and incoming calls when you are away.",
+      "We email you a six-digit code. There is no password to remember.",
   },
 ] as const;
 
 function SiteHeader() {
   return (
-    <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-6 py-5">
+    <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-6 py-6">
       <Link
         href="/"
         aria-label="Live Chat home"
@@ -76,100 +47,128 @@ function SiteHeader() {
   );
 }
 
-function HeroSection() {
-  return (
-    <section className="mx-auto flex max-w-3xl flex-col items-center gap-6 px-6 pt-16 pb-20 text-center sm:pt-24">
-      <p className="text-primary text-sm font-semibold tracking-wide">
-        Private, real-time messaging
-      </p>
-      <h1 className="text-foreground text-4xl font-semibold tracking-tight text-balance sm:text-6xl">
-        Conversations that feel effortless.
-      </h1>
-      <p className="text-muted-foreground max-w-xl text-base leading-7 text-pretty sm:text-lg">
-        A calm place for direct messages, group chats, and calls. Fast, private,
-        and easy to get back to.
-      </p>
-      <div className="mt-2 flex flex-wrap items-center justify-center gap-3">
-        <Link href="/login" className={cn(buttonVariants({ size: "lg" }))}>
-          Start chatting
-        </Link>
-        <Link
-          href="#features"
-          className={cn(buttonVariants({ variant: "outline", size: "lg" }))}
-        >
-          See what is inside
-        </Link>
-      </div>
-    </section>
-  );
-}
+const PREVIEW_CHATS = [
+  {
+    name: "Weekend trip",
+    preview: "Yes. I will book the cabin tonight.",
+    time: "9:41",
+    unread: 0,
+  },
+  {
+    name: "Ada Lovelace",
+    preview: "Sent you the files",
+    time: "9:12",
+    unread: 2,
+  },
+  {
+    name: "Design team",
+    preview: "Friday review moved to 3pm",
+    time: "Mon",
+    unread: 0,
+  },
+] as const;
 
-function FeaturesSection() {
+function ConversationPreview() {
   return (
-    <section id="features" className="mx-auto max-w-6xl px-6 py-20 sm:py-24">
-      <div className="mx-auto mb-12 max-w-2xl text-center">
-        <h2 className="text-foreground text-2xl font-semibold tracking-tight text-balance sm:text-3xl">
-          Everything you need to stay close
-        </h2>
-        <p className="text-muted-foreground mt-3 text-base leading-7 text-pretty">
-          Simple tools for everyday conversations, built to stay quiet until you
-          need them.
-        </p>
-      </div>
-
-      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {FEATURES.map((feature) => (
+    <div
+      aria-hidden="true"
+      className="border-border bg-card grid overflow-hidden rounded-xl border text-sm sm:grid-cols-[minmax(0,_0.9fr)_minmax(0,_1.1fr)]"
+    >
+      <ul className="border-border hidden flex-col sm:flex sm:border-r">
+        {PREVIEW_CHATS.map((chat, index) => (
           <li
-            key={feature.title}
-            className="border-border bg-card text-card-foreground rounded-xl border p-6"
+            key={chat.name}
+            className={cn(
+              "flex items-center gap-3 px-4 py-3.5",
+              index === 0 && "bg-accent"
+            )}
           >
-            <span className="bg-accent text-accent-foreground mb-4 flex h-10 w-10 items-center justify-center rounded-lg">
-              <feature.icon className="h-5 w-5" aria-hidden="true" />
+            <span className="bg-muted text-muted-foreground flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-semibold">
+              {chat.name.slice(0, 1)}
             </span>
-            <h3 className="text-foreground text-base font-semibold">
-              {feature.title}
-            </h3>
-            <p className="text-muted-foreground mt-2 text-sm leading-6">
-              {feature.description}
-            </p>
+            <span className="min-w-0 flex-1">
+              <span className="text-foreground block truncate font-medium">
+                {chat.name}
+              </span>
+              <span className="text-muted-foreground block truncate text-xs">
+                {chat.preview}
+              </span>
+            </span>
+            {chat.unread > 0 && (
+              <span className="bg-primary text-primary-foreground rounded-full px-1.5 text-xs font-semibold">
+                {chat.unread}
+              </span>
+            )}
           </li>
         ))}
       </ul>
+      <div className="flex flex-col gap-3 p-5">
+        <p className="text-foreground border-border border-b pb-3 font-medium">
+          Weekend trip
+        </p>
+        <p className="bg-muted text-foreground max-w-[80%] self-start rounded-2xl rounded-bl-sm px-3.5 py-2 leading-6">
+          Are we still on for Saturday?
+        </p>
+        <p className="bg-primary text-primary-foreground max-w-[80%] self-end rounded-2xl rounded-br-sm px-3.5 py-2 leading-6">
+          Yes. I will book the cabin tonight.
+        </p>
+        <p className="text-muted-foreground pt-1 text-xs">
+          Encrypted on this device
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function HeroSection() {
+  return (
+    <section className="mx-auto grid max-w-6xl items-center gap-12 px-6 pt-12 pb-20 lg:grid-cols-2 lg:pt-20">
+      <div className="flex flex-col gap-6">
+        <h1 className="text-foreground text-4xl leading-[1.1] font-semibold tracking-tight text-balance sm:text-5xl">
+          Private conversations, without the noise.
+        </h1>
+        <p className="text-muted-foreground max-w-md text-base leading-7 text-pretty sm:text-lg">
+          Direct messages, group chats, and calls in one place, with direct
+          messages encrypted on your device.
+        </p>
+        <div className="flex flex-col items-start gap-3">
+          <Link href="/login" className={cn(buttonVariants({ size: "lg" }))}>
+            Start a conversation
+          </Link>
+          <p className="text-muted-foreground text-sm">
+            No password. We email you a six-digit code.
+          </p>
+        </div>
+      </div>
+      <ConversationPreview />
     </section>
   );
 }
 
-function SignInSection() {
+function StatementsSection() {
   return (
-    <section className="border-border border-y">
-      <div className="mx-auto flex max-w-3xl flex-col items-center gap-4 px-6 py-20 text-center sm:py-24">
-        <h2 className="text-foreground text-2xl font-semibold tracking-tight text-balance sm:text-3xl">
-          A simpler way to sign in
-        </h2>
-        <p className="text-muted-foreground max-w-xl text-base leading-7 text-pretty">
-          No passwords to remember. Verify your email with a one-time code and
-          start chatting in seconds.
-        </p>
-        <Link
-          href="/login"
-          className={cn(buttonVariants({ size: "lg" }), "mt-2")}
-        >
-          Continue to Live Chat
-        </Link>
-      </div>
+    <section className="border-border mx-auto grid max-w-6xl gap-10 border-t px-6 py-16 sm:grid-cols-3">
+      {STATEMENTS.map((statement) => (
+        <div key={statement.title} className="flex flex-col gap-2">
+          <h2 className="text-foreground text-base font-semibold">
+            {statement.title}
+          </h2>
+          <p className="text-muted-foreground text-sm leading-6">
+            {statement.description}
+          </p>
+        </div>
+      ))}
     </section>
   );
 }
 
 function SiteFooter() {
   return (
-    <footer className="mx-auto flex w-full max-w-6xl flex-col items-center justify-between gap-4 px-6 py-10 text-center sm:flex-row sm:text-left">
-      <p className="text-muted-foreground text-sm">
-        Live Chat. Quietly connected.
-      </p>
+    <footer className="border-border mx-auto flex w-full max-w-6xl items-center justify-between gap-4 border-t px-6 py-8">
+      <p className="text-foreground text-sm font-medium">Live Chat</p>
       <Link
         href="/login"
-        className="text-muted-foreground hover:text-foreground text-sm font-medium transition-colors duration-150"
+        className="text-muted-foreground hover:text-foreground focus-visible:ring-ring rounded text-sm font-medium transition-colors duration-150 focus-visible:ring-2 focus-visible:outline-none"
       >
         Log in
       </Link>
@@ -184,8 +183,7 @@ export default function HomePage() {
       <SiteHeader />
       <main>
         <HeroSection />
-        <FeaturesSection />
-        <SignInSection />
+        <StatementsSection />
       </main>
       <SiteFooter />
     </div>
