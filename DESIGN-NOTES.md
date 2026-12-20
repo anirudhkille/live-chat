@@ -46,10 +46,10 @@ Canonical source: `design/tokens/tokens.ts`
 | `background`        | `#0B1016` | Page and canvas             |
 | `foreground`        | `#F2F5F7` | Primary ink                 |
 | `card`              | `#111821` | Surfaces                    |
-| `primary`           | `#5CC8F5` | Primary action and focus    |
+| `primary`           | `#3D9BD6` | Primary action and focus    |
 | `primaryForeground` | `#06131C` | Text on primary             |
-| `primaryHover`      | `#7AD5F8` | Hover state                 |
-| `primaryActive`     | `#45B5E2` | Pressed state               |
+| `primaryHover`      | `#5CAFE3` | Hover state                 |
+| `primaryActive`     | `#2F8BC4` | Pressed state               |
 | `secondary`         | `#17212B` | Secondary surfaces          |
 | `muted`             | `#131C25` | Quiet fills                 |
 | `mutedForeground`   | `#A7B0BA` | Supporting text             |
@@ -57,7 +57,7 @@ Canonical source: `design/tokens/tokens.ts`
 | `accentForeground`  | `#D5F1FC` | Text on accent              |
 | `border`            | `#5B6775` | Boundaries                  |
 | `input`             | `#6B7785` | Control borders             |
-| `ring`              | `#5CC8F5` | Keyboard focus              |
+| `ring`              | `#3D9BD6` | Keyboard focus              |
 | `destructive`       | `#FF8A80` | Destructive action          |
 | `success`           | `#4ADE80` | Online and success          |
 | `warning`           | `#FBBF24` | Caution                     |
@@ -111,11 +111,11 @@ All pairs below meet WCAG 2.2 AA for their intended role: 4.5:1 for text and 3:1
 | border / background                 | 3.31  |
 | border / card                       | 3.10  |
 | input / background                  | 4.18  |
-| primary / background                | 10.03 |
-| primary / card                      | 9.38  |
-| primaryForeground / primary         | 9.87  |
-| primaryForeground / primaryHover    | 11.36 |
-| primaryForeground / primaryActive   | 8.02  |
+| primary / background                | 6.23  |
+| primary / card                      | 5.83  |
+| primaryForeground / primary         | 6.14  |
+| primaryForeground / primaryHover    | 7.78  |
+| primaryForeground / primaryActive   | 5.02  |
 | secondaryForeground / secondary     | 13.78 |
 | accentForeground / accent           | 11.72 |
 | destructive / background            | 8.36  |

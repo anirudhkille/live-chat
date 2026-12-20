@@ -47,24 +47,75 @@ function SiteHeader() {
   );
 }
 
+const PREVIEW_CHATS = [
+  {
+    name: "Weekend trip",
+    preview: "Yes. I will book the cabin tonight.",
+    time: "9:41",
+    unread: 0,
+  },
+  {
+    name: "Ada Lovelace",
+    preview: "Sent you the files",
+    time: "9:12",
+    unread: 2,
+  },
+  {
+    name: "Design team",
+    preview: "Friday review moved to 3pm",
+    time: "Mon",
+    unread: 0,
+  },
+] as const;
+
 function ConversationPreview() {
   return (
     <div
       aria-hidden="true"
-      className="border-border bg-card flex flex-col gap-3 rounded-xl border p-5 text-sm"
+      className="border-border bg-card grid overflow-hidden rounded-xl border text-sm sm:grid-cols-[minmax(0,_0.9fr)_minmax(0,_1.1fr)]"
     >
-      <p className="text-muted-foreground border-border border-b pb-3 font-medium">
-        Weekend trip
-      </p>
-      <p className="bg-muted text-foreground max-w-[75%] self-start rounded-2xl rounded-bl-sm px-3.5 py-2 leading-6">
-        Are we still on for Saturday?
-      </p>
-      <p className="bg-primary text-primary-foreground max-w-[75%] self-end rounded-2xl rounded-br-sm px-3.5 py-2 leading-6">
-        Yes. I will book the cabin tonight.
-      </p>
-      <p className="text-muted-foreground pt-1 text-center text-xs">
-        Encrypted on this device
-      </p>
+      <ul className="border-border hidden flex-col sm:flex sm:border-r">
+        {PREVIEW_CHATS.map((chat, index) => (
+          <li
+            key={chat.name}
+            className={cn(
+              "flex items-center gap-3 px-4 py-3.5",
+              index === 0 && "bg-accent"
+            )}
+          >
+            <span className="bg-muted text-muted-foreground flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-semibold">
+              {chat.name.slice(0, 1)}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="text-foreground block truncate font-medium">
+                {chat.name}
+              </span>
+              <span className="text-muted-foreground block truncate text-xs">
+                {chat.preview}
+              </span>
+            </span>
+            {chat.unread > 0 && (
+              <span className="bg-primary text-primary-foreground rounded-full px-1.5 text-xs font-semibold">
+                {chat.unread}
+              </span>
+            )}
+          </li>
+        ))}
+      </ul>
+      <div className="flex flex-col gap-3 p-5">
+        <p className="text-foreground border-border border-b pb-3 font-medium">
+          Weekend trip
+        </p>
+        <p className="bg-muted text-foreground max-w-[80%] self-start rounded-2xl rounded-bl-sm px-3.5 py-2 leading-6">
+          Are we still on for Saturday?
+        </p>
+        <p className="bg-primary text-primary-foreground max-w-[80%] self-end rounded-2xl rounded-br-sm px-3.5 py-2 leading-6">
+          Yes. I will book the cabin tonight.
+        </p>
+        <p className="text-muted-foreground pt-1 text-xs">
+          Encrypted on this device
+        </p>
+      </div>
     </div>
   );
 }
@@ -77,13 +128,16 @@ function HeroSection() {
           Private conversations, without the noise.
         </h1>
         <p className="text-muted-foreground max-w-md text-base leading-7 text-pretty sm:text-lg">
-          Direct messages, group chats, and calls in one place. Direct messages
-          are encrypted on your device.
+          Direct messages, group chats, and calls in one place, with direct
+          messages encrypted on your device.
         </p>
-        <div>
+        <div className="flex flex-col items-start gap-3">
           <Link href="/login" className={cn(buttonVariants({ size: "lg" }))}>
             Start a conversation
           </Link>
+          <p className="text-muted-foreground text-sm">
+            No password. We email you a six-digit code.
+          </p>
         </div>
       </div>
       <ConversationPreview />
