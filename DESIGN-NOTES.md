@@ -4,6 +4,8 @@
 
 The attached `DESIGN.md` was not present in the repository. I used the visual direction from the brief — one calm cyan accent, graphite ink, a white canvas, quiet geometry, generous white space — and adapted it into a product-ready system for chat, auth, settings, calls, and mobile.
 
+Revision: the first pass read as a generic SaaS template (white canvas, zinc-grey neutrals, shadowed card grid, icon chips, eyebrow labels). The light canvas is now a faint warm paper tone with green-black ink, cards are flat with hairline borders, and the landing page is a headline with one real conversation preview followed by three plain statements. The brand blue stays reserved for actions and focus.
+
 The result keeps the existing architecture: desktop sidebar on wide screens, bottom tabs on mobile, and the existing component structure. Styling is driven by shared tokens rather than screen-specific overrides.
 
 ## Design tokens
@@ -18,19 +20,19 @@ Canonical source: `design/tokens/tokens.ts`
 
 | Token               | Value     | Use                         |
 | ------------------- | --------- | --------------------------- |
-| `background`        | `#FFFFFF` | Page and canvas             |
-| `foreground`        | `#1F2328` | Primary ink                 |
+| `background`        | `#FAFAF7` | Page canvas (warm paper)    |
+| `foreground`        | `#1C2420` | Primary ink (green-black)   |
 | `card`              | `#FFFFFF` | Surfaces                    |
 | `primary`           | `#0077B3` | Primary action and focus    |
 | `primaryForeground` | `#FFFFFF` | Text on primary             |
 | `primaryHover`      | `#006696` | Hover state                 |
 | `primaryActive`     | `#005A85` | Pressed state               |
-| `secondary`         | `#F2F5F7` | Secondary surfaces          |
-| `muted`             | `#F4F6F8` | Quiet fills                 |
-| `mutedForeground`   | `#666666` | Supporting text             |
-| `accent`            | `#E6F4FA` | Selected and hover surfaces |
+| `secondary`         | `#EEF1EC` | Secondary surfaces          |
+| `muted`             | `#F1F3EE` | Quiet fills                 |
+| `mutedForeground`   | `#5B6660` | Supporting text             |
+| `accent`            | `#E4EEF5` | Selected and hover surfaces |
 | `accentForeground`  | `#0B4F6C` | Text on accent              |
-| `border` / `input`  | `#8A929C` | Boundaries and controls     |
+| `border` / `input`  | `#7F8A83` | Boundaries and controls     |
 | `ring`              | `#0077B3` | Keyboard focus              |
 | `link`              | `#0077B3` | Links                       |
 | `destructive`       | `#B42318` | Destructive action          |
@@ -77,25 +79,25 @@ All pairs below meet WCAG 2.2 AA for their intended role: 4.5:1 for text and 3:1
 
 | Pair                                | Ratio |
 | ----------------------------------- | ----- |
-| foreground / background             | 15.80 |
-| foreground / card                   | 15.80 |
-| mutedForeground / background        | 5.74  |
-| mutedForeground / card              | 5.74  |
-| mutedForeground / muted             | 5.30  |
-| border / background                 | 3.15  |
-| border / card                       | 3.15  |
-| input / background                  | 3.15  |
-| primary / background                | 4.90  |
+| foreground / background             | 15.18 |
+| foreground / card                   | 15.88 |
+| mutedForeground / background        | 5.71  |
+| mutedForeground / card              | 5.98  |
+| mutedForeground / muted             | 5.35  |
+| border / background                 | 3.42  |
+| border / card                       | 3.58  |
+| input / background                  | 3.42  |
+| primary / background                | 4.68  |
 | primary / card                      | 4.90  |
 | primaryForeground / primary         | 4.90  |
 | primaryForeground / primaryHover    | 6.29  |
 | primaryForeground / primaryActive   | 7.50  |
-| secondaryForeground / secondary     | 14.43 |
-| accentForeground / accent           | 7.95  |
-| destructive / background            | 6.57  |
+| secondaryForeground / secondary     | 13.93 |
+| accentForeground / accent           | 7.60  |
+| destructive / background            | 6.29  |
 | destructiveForeground / destructive | 6.57  |
-| success / background                | 5.69  |
-| warning / background                | 5.43  |
+| success / background                | 5.44  |
+| warning / background                | 5.19  |
 
 ### Dark
 
