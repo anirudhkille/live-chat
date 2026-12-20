@@ -15,23 +15,23 @@ export function SelectedParticipants({
   onToggle,
 }: SelectedParticipantsProps) {
   return (
-    <div className="flex max-h-28 flex-wrap gap-1.5 overflow-y-auto p-3 pb-0">
+    <div className="flex max-h-32 flex-wrap gap-2 overflow-y-auto p-4 pb-0">
       {users.map((user) => (
         <button
           key={user.id}
           type="button"
           onClick={() => onToggle(user)}
-          className="hover:bg-accent bg-muted flex items-center gap-1.5 rounded-full py-1 pr-2 pl-1 text-xs transition-colors"
+          className="hover:bg-accent bg-muted focus-visible:ring-ring focus-visible:ring-offset-background inline-flex min-h-9 items-center gap-2 rounded-full py-1 pr-3 pl-1 text-sm transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
           aria-label={`Remove ${user.name ?? "Unnamed"}`}
         >
           <Avatar
             name={user.name}
             src={user.avatar}
             size="xs"
-            className="h-5 w-5 text-[9px]"
+            className="h-6 w-6 text-[10px]"
           />
           <span className="max-w-28 truncate">{user.name ?? "Unnamed"}</span>
-          <X className="h-3 w-3" />
+          <X className="h-3.5 w-3.5" />
         </button>
       ))}
     </div>

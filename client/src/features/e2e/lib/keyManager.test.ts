@@ -17,7 +17,6 @@ import {
 vi.mock("@/lib/crypto/storage", () => ({
   dbGet: vi.fn(async () => null),
   dbSet: vi.fn(async () => {}),
-  dbDelete: vi.fn(async () => {}),
 }));
 
 const dbGetMock = vi.mocked(dbGet);

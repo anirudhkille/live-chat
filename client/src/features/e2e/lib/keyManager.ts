@@ -4,7 +4,7 @@ import {
   type IdentityKeys,
 } from "@/lib/crypto/identity";
 import { createPasskeyRecovery, type PasskeyUser } from "@/lib/crypto/passkey";
-import { dbDelete, dbGet, dbSet } from "@/lib/crypto/storage";
+import { dbGet, dbSet } from "@/lib/crypto/storage";
 
 const IDENTITY_KEY_PREFIX = "identity-keys";
 const IDENTITY_MARKER_PREFIX = "live-chat.keys-initialized";
@@ -31,20 +31,7 @@ function markIdentityInitialized(userId: string) {
   if (typeof window === "undefined") return;
   try {
     window.localStorage.setItem(identityMarkerKey(userId), "1");
-  } catch {
-    // Best effort only.
-  }
-}
-
-export function hasLocalIdentityMarker(
-  userId: string | null | undefined
-): boolean {
-  if (!userId || typeof window === "undefined") return false;
-  try {
-    return window.localStorage.getItem(identityMarkerKey(userId)) === "1";
-  } catch {
-    return false;
-  }
+  } catch {}
 }
 
 /**
@@ -106,18 +93,6 @@ export async function saveIdentityKeys(
   await dbSet(identityStorageKey(userId), validated);
   identityCache.set(userId, validated);
   markIdentityInitialized(userId);
-}
-
-export async function deleteIdentityKeys(userId: string): Promise<void> {
-  identityCache.delete(userId);
-  await dbDelete(identityStorageKey(userId));
-  if (typeof window !== "undefined") {
-    try {
-      window.localStorage.removeItem(identityMarkerKey(userId));
-    } catch {
-      // Best effort only.
-    }
-  }
 }
 
 export async function createAndUploadIdentity(userId: string) {

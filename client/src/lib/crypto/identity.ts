@@ -40,17 +40,3 @@ export function makeConversationKeys(): ConversationKeys {
     publicKey: keys.publicKey,
   };
 }
-
-export type KeyBundle = {
-  masterSeed: string;
-  privateKey: string;
-  publicKey: string;
-};
-
-export function toKeyBundle(keys: ConversationKeys): KeyBundle {
-  return {
-    masterSeed: keys.masterSeed,
-    privateKey: keys.privateKey,
-    publicKey: keys.publicKey,
-  };
-}

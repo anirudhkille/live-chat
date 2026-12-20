@@ -48,11 +48,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
   },
   button: {
-    width: 34,
-    height: 34,
+    width: 44,
+    height: 44,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 17,
+    borderRadius: 22,
   },
   disabled: { opacity: 0.45 },
 });

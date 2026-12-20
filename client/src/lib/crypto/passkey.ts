@@ -11,7 +11,6 @@ import type {
   RecoveryPayload,
   RecoveryResult,
 } from "./recovery";
-import { isPasskeyRecoveryBlob } from "./recovery";
 
 const PRF_SALT_BYTES = 32;
 const WRAPPING_KEY_INFO = "live-chat:e2e:passkey-recovery:v1";
@@ -246,8 +245,4 @@ export async function restoreFromPasskeyBlob(
       error: error instanceof Error ? error.message : "Could not restore keys.",
     };
   }
-}
-
-export function isPasskeyBlob(value: unknown): value is PasskeyRecoveryBlob {
-  return isPasskeyRecoveryBlob(value);
 }

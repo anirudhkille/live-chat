@@ -70,28 +70,3 @@ export async function aesDecrypt(
   );
   return decoder.decode(plain);
 }
-
-export async function pbkdf2(
-  password: string,
-  salt: Uint8Array,
-  iterations: number
-): Promise<Uint8Array> {
-  const material = await crypto.subtle.importKey(
-    "raw",
-    encoder.encode(password) as BufferSource,
-    "PBKDF2",
-    false,
-    ["deriveBits"]
-  );
-  const bits = await crypto.subtle.deriveBits(
-    {
-      name: "PBKDF2",
-      salt: salt as BufferSource,
-      iterations,
-      hash: "SHA-256",
-    },
-    material,
-    256
-  );
-  return new Uint8Array(bits);
-}

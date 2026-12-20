@@ -55,8 +55,10 @@ function SearchStatus({
 }: SearchStatusProps) {
   if (!hasQuery(debouncedQuery)) {
     return (
-      <div className="text-muted-foreground flex flex-col items-center justify-center gap-2 p-6 text-center">
-        <MessageSquarePlus className="h-8 w-8" />
+      <div className="text-muted-foreground flex flex-col items-center justify-center gap-3 px-6 py-12 text-center">
+        <span className="bg-accent text-accent-foreground flex h-12 w-12 items-center justify-center rounded-full">
+          <MessageSquarePlus className="h-6 w-6" />
+        </span>
         <p className="text-sm">
           {mode === "group"
             ? "Search for people to add to the group"
@@ -68,7 +70,7 @@ function SearchStatus({
 
   if (isLoading) {
     return (
-      <div className="flex justify-center p-6">
+      <div className="flex justify-center p-12">
         <Spinner size="sm" className="text-muted-foreground h-5 w-5" />
       </div>
     );
@@ -76,7 +78,10 @@ function SearchStatus({
 
   if (isError) {
     return (
-      <div className="text-destructive px-3 text-center text-sm">
+      <div
+        role="alert"
+        className="text-destructive px-6 py-12 text-center text-sm leading-6"
+      >
         {getApiErrorMessage(error)}
       </div>
     );
@@ -84,7 +89,7 @@ function SearchStatus({
 
   if (users?.length === 0) {
     return (
-      <div className="text-muted-foreground p-6 text-center text-sm">
+      <div className="text-muted-foreground px-6 py-12 text-center text-sm leading-6">
         No users found for &ldquo;{query}&rdquo;
       </div>
     );
@@ -127,7 +132,7 @@ export function NewChatResults({
       />
 
       {showAllSelected && (
-        <div className="text-muted-foreground p-6 text-center text-sm">
+        <div className="text-muted-foreground px-6 py-8 text-center text-sm leading-6">
           Everyone matching is already selected.
         </div>
       )}
@@ -142,7 +147,7 @@ export function NewChatResults({
             aria-pressed={mode === "group" ? selectedUser : undefined}
             onClick={() => onClickUser(user)}
             className={cn(
-              "hover:bg-accent text-foreground flex w-full items-center gap-3 px-3 py-2.5 text-left text-sm transition-colors disabled:opacity-50",
+              "hover:bg-accent text-foreground focus-visible:ring-ring focus-visible:ring-offset-background inline-flex min-h-14 w-full items-center gap-3 rounded-lg px-4 py-3 text-left text-base transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none disabled:opacity-50",
               selectedUser && "bg-accent"
             )}
           >
@@ -153,7 +158,7 @@ export function NewChatResults({
               </p>
             </div>
             {selectedUser && (
-              <span className="bg-primary text-primary-foreground flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[10px]">
+              <span className="bg-primary text-primary-foreground flex h-6 w-6 shrink-0 items-center justify-center rounded-full">
                 ✓
               </span>
             )}

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useMutation } from "@tanstack/react-query";
 
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
@@ -10,7 +11,7 @@ import {
   useUpdateUserPreferences,
   useUserPreferences,
 } from "@/features/users/hooks/useUserPreferences";
-import { useWallpaperUpload } from "@/features/users/hooks/useWallpaperUpload";
+import { uploadWallpaper } from "@/features/users/api/user-api";
 import { getApiErrorMessage, type UserPreferences } from "@/types/api";
 import { validateImageFile } from "@/lib/images";
 import type { ThemePreference } from "@/lib/theme";
@@ -39,7 +40,13 @@ type PendingImageSetter = (
 
 type WallpaperMutations = {
   prefsMutation: ReturnType<typeof useUpdateUserPreferences>;
-  wallpaperMutation: ReturnType<typeof useWallpaperUpload>;
+  wallpaperMutation: {
+    isPending: boolean;
+    mutateAsync: (variables: {
+      blob: Blob;
+      contentType: string;
+    }) => Promise<unknown>;
+  };
 };
 
 type SaveAppearanceInput = {
@@ -147,7 +154,10 @@ export function AppearanceForm() {
   const { theme: savedTheme, setTheme: applyTheme } = useTheme();
   const { data: preferences } = useUserPreferences();
   const prefsMutation = useUpdateUserPreferences();
-  const wallpaperMutation = useWallpaperUpload();
+  const wallpaperMutation = useMutation({
+    mutationFn: ({ blob, contentType }: { blob: Blob; contentType: string }) =>
+      uploadWallpaper(blob, contentType),
+  });
   const pendingPreviewRef = useRef<string | null>(null);
 
   const [theme, setThemeDraft] = useState<ThemePreference>(savedTheme);

@@ -1,5 +1,5 @@
 import { x25519 } from "@noble/curves/ed25519.js";
-import { hkdf, bytesToBase64, base64ToBytes } from "./crypto";
+import { hkdf, base64ToBytes } from "./crypto";
 
 /**
  * Compute the per-conversation symmetric key by performing an X25519 key
@@ -18,16 +18,4 @@ export function deriveConversationKey(args: {
     base64ToBytes(args.peerPublicKey)
   );
   return hkdf(shared, `chat:v1:conversation:${args.conversationId}`);
-}
-
-export type ConversationKeyBundle = {
-  conversationKey: string;
-  peerPublicKey: string;
-};
-
-export function bundleConversationKey(
-  conversationKey: Uint8Array,
-  peerPublicKey: string
-): ConversationKeyBundle {
-  return { conversationKey: bytesToBase64(conversationKey), peerPublicKey };
 }

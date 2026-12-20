@@ -106,18 +106,20 @@ export function MessageInput({
   const canSend = draft.trim().length > 0 || readyAttachmentIds.length > 0;
 
   return (
-    <div className="border-t">
+    <div className="border-border border-t">
       <PendingAttachments pending={pending} onRemove={removePending} />
       {pickerError && (
-        <p className="text-destructive px-3 pt-2 text-[11px]">{pickerError}</p>
+        <p role="alert" className="text-destructive px-4 pt-2 text-sm">
+          {pickerError}
+        </p>
       )}
       {pending.length > 0 && (
-        <p className="text-muted-foreground px-3 pt-2 text-[11px]">
+        <p className="text-muted-foreground px-4 pt-2 text-sm">
           Photos and files are not end-to-end encrypted.
         </p>
       )}
       {sendError && (
-        <p role="alert" className="text-destructive px-3 pt-2 text-[11px]">
+        <p role="alert" className="text-destructive px-4 pt-2 text-sm">
           {sendError}
         </p>
       )}

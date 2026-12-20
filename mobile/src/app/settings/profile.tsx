@@ -12,7 +12,6 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
-import { File } from "expo-file-system";
 import { Stack, useRouter } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -20,39 +19,20 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { authApi } from "@/features/auth/api/auth-api";
 import { userApi } from "@/features/users/api/user-api";
 import { UserAvatar } from "@/features/groups/components/user-avatar";
+import {
+  getAssetFileSize,
+  getImageContentType,
+  IMAGE_TYPES,
+  MAX_FILE_SIZE,
+} from "@/lib/images";
 import { useAuthStore } from "@/store/auth-store";
 import { useAppTheme } from "@/theme/use-app-theme";
 import { getApiErrorMessage } from "@/types/api";
-
-const MAX_AVATAR_SIZE = 5 * 1024 * 1024;
-const ALLOWED_AVATAR_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
 type PendingAvatar = {
   uri: string;
   contentType: string;
 };
-
-function getImageContentType(asset: ImagePicker.ImagePickerAsset) {
-  const mimeType = asset.mimeType?.toLowerCase();
-  if (mimeType === "image/jpg") return "image/jpeg";
-  if (mimeType && ALLOWED_AVATAR_TYPES.includes(mimeType)) return mimeType;
-
-  const name = (asset.fileName ?? asset.uri).toLowerCase();
-  if (name.endsWith(".png")) return "image/png";
-  if (name.endsWith(".webp")) return "image/webp";
-  if (name.endsWith(".heic") || name.endsWith(".heif")) return "image/heic";
-  return "image/jpeg";
-}
-
-function getAssetFileSize(asset: ImagePicker.ImagePickerAsset) {
-  if (asset.fileSize && asset.fileSize > 0) return asset.fileSize;
-
-  try {
-    return new File(asset.uri).size;
-  } catch {
-    return 0;
-  }
-}
 
 export default function EditProfileScreen() {
   const router = useRouter();
@@ -108,7 +88,7 @@ export default function EditProfileScreen() {
       const asset = result.assets[0];
       if (!asset) return;
 
-      if (asset.fileSize && asset.fileSize > MAX_AVATAR_SIZE) {
+      if (asset.fileSize && asset.fileSize > MAX_FILE_SIZE) {
         setFormError("Choose an image that is 5MB or smaller.");
         return;
       }
@@ -116,13 +96,13 @@ export default function EditProfileScreen() {
       // `fileSize` is not populated on every platform, so verify the real
       // file size before handing the URI to the uploader.
       const fileSize = getAssetFileSize(asset);
-      if (!fileSize || fileSize > MAX_AVATAR_SIZE) {
+      if (!fileSize || fileSize > MAX_FILE_SIZE) {
         setFormError("Choose an image that is 5MB or smaller.");
         return;
       }
 
       const contentType = getImageContentType(asset);
-      if (!ALLOWED_AVATAR_TYPES.includes(contentType)) {
+      if (!IMAGE_TYPES.includes(contentType)) {
         setFormError("Choose a JPEG, PNG, or WebP image.");
         return;
       }
@@ -286,35 +266,36 @@ const createStyles = (palette: ReturnType<typeof useAppTheme>["palette"]) =>
       position: "absolute",
       right: 0,
       bottom: 0,
-      width: 30,
-      height: 30,
-      borderRadius: 15,
+      width: 44,
+      height: 44,
+      borderRadius: 22,
       alignItems: "center",
       justifyContent: "center",
       borderWidth: 2,
       borderColor: palette.background,
       backgroundColor: palette.primary,
     },
-    changePhoto: { color: palette.primary, fontSize: 13, fontWeight: "600" },
+    changePhoto: { color: palette.primary, fontSize: 16, fontWeight: "600" },
     field: { gap: 8 },
     label: {
       color: palette.textMuted,
-      fontSize: 12,
+      fontSize: 13,
       fontWeight: "700",
       letterSpacing: 0.5,
       textTransform: "uppercase",
     },
     input: {
       borderWidth: 1,
-      borderColor: palette.border,
+      minHeight: 48,
+      borderColor: palette.input,
       borderRadius: 10,
-      paddingHorizontal: 12,
+      paddingHorizontal: 14,
       paddingVertical: 12,
       color: palette.text,
       backgroundColor: palette.surfaceMuted,
-      fontSize: 15,
+      fontSize: 16,
     },
-    counter: { color: palette.textMuted, fontSize: 11, textAlign: "right" },
+    counter: { color: palette.textMuted, fontSize: 12, textAlign: "right" },
     readOnlyField: {
       flexDirection: "row",
       alignItems: "center",
@@ -326,9 +307,9 @@ const createStyles = (palette: ReturnType<typeof useAppTheme>["palette"]) =>
       paddingVertical: 12,
       backgroundColor: palette.surface,
     },
-    readOnlyText: { flex: 1, color: palette.textMuted, fontSize: 15 },
-    hint: { color: palette.textMuted, fontSize: 12 },
-    error: { color: palette.danger, fontSize: 13 },
+    readOnlyText: { flex: 1, color: palette.textMuted, fontSize: 16 },
+    hint: { color: palette.textMuted, fontSize: 14 },
+    error: { color: palette.danger, fontSize: 14 },
     footer: {
       paddingHorizontal: 16,
       paddingTop: 12,
@@ -343,6 +324,6 @@ const createStyles = (palette: ReturnType<typeof useAppTheme>["palette"]) =>
       justifyContent: "center",
       backgroundColor: palette.primary,
     },
-    saveText: { color: palette.primaryText, fontSize: 15, fontWeight: "700" },
+    saveText: { color: palette.primaryText, fontSize: 16, fontWeight: "700" },
     disabled: { opacity: 0.5 },
   });

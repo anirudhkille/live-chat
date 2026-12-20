@@ -15,7 +15,7 @@ export function CreateGroupFooter({
   onCreate,
 }: CreateGroupFooterProps) {
   return (
-    <div className="border-t p-3">
+    <div className="border-border bg-card/50 border-t p-4">
       <Button
         className="w-full"
         disabled={!canCreate || isPending}
@@ -24,7 +24,7 @@ export function CreateGroupFooter({
         {isPending ? <Spinner size="sm" /> : "Create group"}
       </Button>
       {!canCreate && (
-        <p className="text-muted-foreground mt-1.5 text-center text-xs">
+        <p className="text-muted-foreground mt-2 text-center text-sm">
           Pick at least 2 people and a group name
         </p>
       )}

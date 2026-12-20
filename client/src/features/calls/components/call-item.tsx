@@ -42,12 +42,12 @@ export function CallItem({
   const tone = callTone(log);
   const statusLabel = callStatusLabel(log);
   const peer = log.callerId === currentUserId ? log.callee : log.caller;
-  const iconClass = tone === "danger" ? "text-red-500" : "text-green-500";
+  const iconClass = tone === "danger" ? "text-destructive" : "text-success";
 
   return (
     <Link
       href={`/chats/${log.conversationId}`}
-      className="hover:bg-accent flex items-center gap-3 px-3 py-2.5 text-sm transition-colors duration-150 ease-out"
+      className="hover:bg-accent focus-visible:ring-ring focus-visible:ring-offset-background inline-flex min-h-16 items-center gap-3 px-4 py-3 text-sm transition-colors duration-150 ease-out focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
     >
       <div className="relative shrink-0">
         <Avatar name={peer?.name} src={peer?.avatar} size="sm" />
@@ -67,17 +67,17 @@ export function CallItem({
 
       <div className="min-w-0 flex-1">
         <div className="flex items-center justify-between gap-2">
-          <p className="text-foreground truncate font-medium">
+          <p className="text-foreground truncate text-base font-medium">
             {peer?.name ?? "Unknown"}
           </p>
-          <span className="text-muted-foreground shrink-0 text-[11px]">
+          <span className="text-muted-foreground shrink-0 text-xs">
             {formatListTime(log.startedAt)}
           </span>
         </div>
         {statusLabel ? (
-          <p className="truncate text-xs text-red-500">{statusLabel}</p>
+          <p className="text-destructive truncate text-sm">{statusLabel}</p>
         ) : (
-          <p className="text-muted-foreground text-xs">
+          <p className="text-muted-foreground text-sm">
             {formatCallDuration(log.durationSeconds)}
           </p>
         )}

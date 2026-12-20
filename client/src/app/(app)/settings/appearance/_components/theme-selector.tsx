@@ -43,7 +43,7 @@ export function ThemeSelector({ value, onChange }: ThemeSelectorProps) {
 
   return (
     <section>
-      <p className="text-muted-foreground mb-2 text-[11px] tracking-wide uppercase">
+      <p className="text-muted-foreground mb-2 text-xs font-semibold tracking-wide uppercase">
         Theme
       </p>
       <div
@@ -51,7 +51,7 @@ export function ThemeSelector({ value, onChange }: ThemeSelectorProps) {
         aria-label="Theme"
         tabIndex={-1}
         onKeyDown={handleKeyDown}
-        className="grid grid-cols-3 gap-1"
+        className="grid grid-cols-3 gap-2"
       >
         {THEME_OPTIONS.map(
           ({ value: optionValue, label, icon: Icon }, index) => {
@@ -68,9 +68,9 @@ export function ThemeSelector({ value, onChange }: ThemeSelectorProps) {
                 }}
                 onClick={() => onChange(optionValue)}
                 className={cn(
-                  "flex items-center justify-center gap-2 rounded-md px-3 py-2 text-sm transition-colors",
+                  "focus-visible:ring-ring focus-visible:ring-offset-background inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none",
                   active
-                    ? "bg-primary text-primary-foreground"
+                    ? "bg-primary text-primary-foreground hover:bg-primary-hover"
                     : "text-muted-foreground hover:bg-accent"
                 )}
               >

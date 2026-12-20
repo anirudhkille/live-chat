@@ -9,7 +9,6 @@ import { useE2EIdentity } from "./use-e2e-identity";
 import { usePeerPublicKey, usePeerPublicKeys } from "./use-peer-public-key";
 
 export const DECRYPTION_PENDING_TEXT = "Decrypting…";
-export const DECRYPTION_FAILED_TEXT = "Unable to decrypt message";
 
 export type MessageDecryptionState = "pending" | "failed";
 

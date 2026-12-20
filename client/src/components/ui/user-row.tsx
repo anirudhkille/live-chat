@@ -28,7 +28,7 @@ export function UserRow({
       disabled={disabled}
       onClick={onClick}
       className={cn(
-        "hover:bg-accent text-foreground flex w-full items-center gap-3 px-3 py-2.5 text-left text-sm transition-colors disabled:opacity-50",
+        "hover:bg-accent focus-visible:ring-ring text-foreground flex min-h-12 w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-base transition-colors duration-150 focus-visible:ring-2 focus-visible:outline-none disabled:opacity-50",
         className
       )}
     >
@@ -37,7 +37,7 @@ export function UserRow({
         <p className="text-foreground truncate font-medium">
           {name ?? "Unnamed"}
         </p>
-        <p className="text-muted-foreground truncate text-xs">
+        <p className="text-muted-foreground truncate text-sm">
           {subtitle ?? email}
         </p>
       </div>

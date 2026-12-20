@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { authenticate } from "../../middleware/auth.middleware.js";
-import { getOwnKey, saveKey, getPeerPublicKey } from "./userKey.controller.js";
+import { getOwnKey, saveKey, getPeerPublicKey } from "./user-key.controller.js";
 
 const router = Router();
 

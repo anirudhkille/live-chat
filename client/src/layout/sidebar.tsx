@@ -9,6 +9,9 @@ import { Avatar } from "@/components/ui/avatar";
 import { useAuth } from "@/hooks/use-auth";
 import { cn } from "@/lib/utils";
 
+const ICON_LINK_CLASS =
+  "text-muted-foreground hover:bg-accent hover:text-foreground inline-flex h-11 w-11 items-center justify-center rounded-lg transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card";
+
 export function Sidebar({
   className,
   children,
@@ -23,7 +26,7 @@ export function Sidebar({
     <aside
       className={cn("bg-card flex h-full w-full flex-col border-r", className)}
     >
-      <div className="flex items-center gap-2 border-b p-3">
+      <div className="border-border flex items-center gap-2 border-b p-4">
         <Avatar
           name={user?.name}
           email={user?.email}
@@ -31,37 +34,33 @@ export function Sidebar({
           size="xs"
           variant="primary"
         />
-        <span className="text-card-foreground truncate text-sm font-medium">
+        <span className="text-card-foreground min-w-0 flex-1 truncate text-sm font-medium">
           {user?.name ?? "Account"}
         </span>
-        <Link
-          href="/search"
-          aria-label="Search"
-          className="text-muted-foreground hover:bg-accent ml-auto rounded-md p-1.5 transition-colors"
-        >
-          <Search className="h-4 w-4" />
+        <Link href="/search" aria-label="Search" className={ICON_LINK_CLASS}>
+          <Search className="h-5 w-5" aria-hidden="true" />
         </Link>
         <Link
           href="/chats/new"
           aria-label="New chat"
-          className="text-muted-foreground hover:bg-accent rounded-md p-1.5 transition-colors"
+          className={ICON_LINK_CLASS}
         >
-          <SquarePen className="h-4 w-4" />
+          <SquarePen className="h-5 w-5" aria-hidden="true" />
         </Link>
       </div>
 
       {children ?? <ConversationList />}
 
-      <div className="hidden items-center gap-1 border-t p-2 md:flex">
+      <div className="border-border hidden items-center gap-1 border-t p-3 md:flex">
         <Link
           href="/settings"
           aria-current={pathname.startsWith("/settings") ? "page" : undefined}
           className={cn(
-            "text-muted-foreground hover:bg-accent flex flex-1 items-center gap-2 rounded-md px-2 py-2 text-sm transition-colors",
+            "text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring flex min-h-11 flex-1 items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors duration-150 focus-visible:ring-2 focus-visible:outline-none",
             pathname.startsWith("/settings") && "bg-accent text-foreground"
           )}
         >
-          <Settings className="h-4 w-4" />
+          <Settings className="h-4 w-4" aria-hidden="true" />
           Settings
         </Link>
       </div>

@@ -6,10 +6,10 @@ export default function NotificationsPage() {
   return (
     <Screen>
       <SubPageHeader href="/settings" title="Notifications" />
-      <div className="flex-1 overflow-y-auto px-4">
+      <div className="flex-1 overflow-y-auto p-4">
         <NotificationPreferences />
 
-        <p className="text-muted-foreground px-0 pt-4 pb-6 text-center text-xs">
+        <p className="text-muted-foreground mx-auto max-w-md pt-4 pb-6 text-center text-sm leading-6">
           Online status and read receipts are visible to people you chat with.
         </p>
       </div>

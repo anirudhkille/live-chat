@@ -36,6 +36,8 @@ const reportServerError = (err, req) => {
   });
 };
 
+const getErrorMessage = (err) => err?.message || "Bad Request";
+
 export const errorHandler = (err, req, res, next) => {
   if (res.headersSent) {
     return next(err);
@@ -48,7 +50,5 @@ export const errorHandler = (err, req, res, next) => {
     return sendResponse(res, 500, "Internal Server Error");
   }
 
-  sendResponse(res, statusCode, prismaError?.message ?? message(err));
+  sendResponse(res, statusCode, prismaError?.message ?? getErrorMessage(err));
 };
-
-const message = (err) => err?.message || "Bad Request";

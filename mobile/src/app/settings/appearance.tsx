@@ -12,7 +12,6 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
-import { File } from "expo-file-system";
 import { Stack, useRouter } from "expo-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
@@ -25,6 +24,12 @@ import {
   USER_PREFERENCES_KEY,
   useUserPreferences,
 } from "@/features/users/hooks/use-user-preferences";
+import {
+  getAssetFileSize,
+  getImageContentType,
+  IMAGE_TYPES,
+  MAX_FILE_SIZE,
+} from "@/lib/images";
 import { useAppTheme, type ThemePreference } from "@/theme/use-app-theme";
 import { getApiErrorMessage } from "@/types/api";
 
@@ -56,9 +61,6 @@ const WALLPAPER_COLORS = [
   "#F5E0C3",
 ];
 
-const WALLPAPER_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
-const MAX_WALLPAPER_SIZE = 5 * 1024 * 1024;
-
 const THEME_OPTIONS: ThemeOption[] = [
   {
     value: "system",
@@ -79,28 +81,6 @@ const THEME_OPTIONS: ThemeOption[] = [
     icon: "moon-outline",
   },
 ];
-
-function getImageContentType(asset: ImagePicker.ImagePickerAsset) {
-  const mimeType = asset.mimeType?.toLowerCase();
-  if (mimeType === "image/jpg") return "image/jpeg";
-  if (mimeType && WALLPAPER_IMAGE_TYPES.includes(mimeType)) return mimeType;
-
-  const name = (asset.fileName ?? asset.uri).toLowerCase();
-  if (name.endsWith(".png")) return "image/png";
-  if (name.endsWith(".webp")) return "image/webp";
-  if (name.endsWith(".heic") || name.endsWith(".heif")) return "image/heic";
-  return "image/jpeg";
-}
-
-function getAssetFileSize(asset: ImagePicker.ImagePickerAsset) {
-  if (asset.fileSize && asset.fileSize > 0) return asset.fileSize;
-
-  try {
-    return new File(asset.uri).size;
-  } catch {
-    return 0;
-  }
-}
 
 export default function AppearanceScreen() {
   const router = useRouter();
@@ -180,19 +160,19 @@ export default function AppearanceScreen() {
       const asset = result.assets[0];
       if (!asset) return;
 
-      if (asset.fileSize && asset.fileSize > MAX_WALLPAPER_SIZE) {
+      if (asset.fileSize && asset.fileSize > MAX_FILE_SIZE) {
         setWallpaperError("Choose an image that is 5MB or smaller.");
         return;
       }
 
       const fileSize = getAssetFileSize(asset);
-      if (!fileSize || fileSize > MAX_WALLPAPER_SIZE) {
+      if (!fileSize || fileSize > MAX_FILE_SIZE) {
         setWallpaperError("Choose an image that is 5MB or smaller.");
         return;
       }
 
       const contentType = getImageContentType(asset);
-      if (!WALLPAPER_IMAGE_TYPES.includes(contentType)) {
+      if (!IMAGE_TYPES.includes(contentType)) {
         setWallpaperError("Choose a JPEG, PNG, or WebP image.");
         return;
       }
@@ -380,7 +360,7 @@ const createStyles = (palette: ReturnType<typeof useAppTheme>["palette"]) =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: palette.background },
     content: { padding: 16, paddingBottom: 32, gap: 16 },
-    note: { color: palette.textMuted, fontSize: 12, lineHeight: 17 },
+    note: { color: palette.textMuted, fontSize: 14, lineHeight: 20 },
     loadingRow: { alignItems: "center", gap: 10, padding: 20 },
     wallpaperBody: { padding: 14, gap: 12 },
     preview: {
@@ -393,25 +373,25 @@ const createStyles = (palette: ReturnType<typeof useAppTheme>["palette"]) =>
       overflow: "hidden",
     },
     previewImage: { width: "100%", height: "100%" },
-    previewPlaceholder: { color: palette.textMuted, fontSize: 12 },
+    previewPlaceholder: { color: palette.textMuted, fontSize: 14 },
     removeButton: {
       position: "absolute",
       top: 10,
       right: 10,
-      width: 30,
-      height: 30,
-      borderRadius: 15,
+      width: 44,
+      height: 44,
+      borderRadius: 22,
       alignItems: "center",
       justifyContent: "center",
       borderWidth: 1,
       borderColor: palette.divider,
       backgroundColor: palette.card,
     },
-    swatches: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
+    swatches: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
     swatch: {
-      width: 32,
-      height: 32,
-      borderRadius: 8,
+      width: 44,
+      height: 44,
+      borderRadius: 10,
       borderWidth: 1,
       borderColor: palette.border,
       alignItems: "center",
@@ -423,21 +403,23 @@ const createStyles = (palette: ReturnType<typeof useAppTheme>["palette"]) =>
       alignItems: "center",
       justifyContent: "center",
       gap: 8,
-      minHeight: 44,
+      minHeight: 48,
       borderRadius: 10,
       borderWidth: 1,
       borderColor: palette.border,
       backgroundColor: palette.surfaceMuted,
     },
-    uploadText: { color: palette.text, fontSize: 14, fontWeight: "600" },
-    error: { color: palette.danger, fontSize: 13 },
+    uploadText: { color: palette.text, fontSize: 16, fontWeight: "600" },
+    error: { color: palette.danger, fontSize: 14 },
     retryButton: {
-      paddingHorizontal: 16,
+      minHeight: 44,
+      justifyContent: "center",
+      paddingHorizontal: 20,
       paddingVertical: 10,
       borderRadius: 10,
       backgroundColor: palette.primary,
     },
-    retryText: { color: palette.primaryText, fontSize: 13, fontWeight: "600" },
+    retryText: { color: palette.primaryText, fontSize: 16, fontWeight: "600" },
     saveButton: {
       minHeight: 48,
       borderRadius: 10,
@@ -446,5 +428,5 @@ const createStyles = (palette: ReturnType<typeof useAppTheme>["palette"]) =>
       backgroundColor: palette.primary,
     },
     saveButtonDisabled: { opacity: 0.5 },
-    saveText: { color: palette.primaryText, fontSize: 15, fontWeight: "700" },
+    saveText: { color: palette.primaryText, fontSize: 16, fontWeight: "700" },
   });

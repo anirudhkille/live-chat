@@ -11,76 +11,55 @@ export async function searchUser(
   page: number = 1,
   limit: number = 10
 ): Promise<ApiResponse<UserSummary[]>> {
-  const response = await api.get<ApiResponse<UserSummary[]>>(
-    `/user/search?search=${search}&page=${page}&limit=${limit}`
-  );
+  const response = await api.get<ApiResponse<UserSummary[]>>("/user/search", {
+    params: { search, page, limit },
+  });
   return response.data;
 }
 
-export type AvatarUploadUrl = {
+type ImageUploadUrl = {
   uploadUrl: string;
   key: string;
 };
 
-export async function getAvatarUploadUrl(
+async function uploadUserImage(
+  urlEndpoint: string,
+  confirmEndpoint: string,
+  blob: Blob,
   contentType: string
-): Promise<ApiResponse<AvatarUploadUrl>> {
-  const response = await api.post<ApiResponse<AvatarUploadUrl>>(
+): Promise<ApiResponse<User>> {
+  const { data: urlResponse } = await api.post<ApiResponse<ImageUploadUrl>>(
+    urlEndpoint,
+    { contentType }
+  );
+  const { uploadUrl, key } = urlResponse.data;
+  await putPresignedObject(uploadUrl, blob, contentType);
+  const response = await api.post<ApiResponse<User>>(confirmEndpoint, { key });
+  return response.data;
+}
+
+export function uploadAvatar(
+  blob: Blob,
+  contentType: string
+): Promise<ApiResponse<User>> {
+  return uploadUserImage(
     "/user/me/avatar-url",
-    { contentType }
+    "/user/me/avatar",
+    blob,
+    contentType
   );
-  return response.data;
 }
 
-export async function confirmAvatarUpload(
-  key: string
-): Promise<ApiResponse<User>> {
-  const response = await api.post<ApiResponse<User>>("/user/me/avatar", {
-    key,
-  });
-  return response.data;
-}
-
-export async function uploadAvatar(
+export function uploadWallpaper(
   blob: Blob,
   contentType: string
 ): Promise<ApiResponse<User>> {
-  const { data: urlData } = await getAvatarUploadUrl(contentType);
-  await putPresignedObject(urlData.uploadUrl, blob, contentType);
-  return confirmAvatarUpload(urlData.key);
-}
-
-export type WallpaperUploadUrl = {
-  uploadUrl: string;
-  key: string;
-};
-
-export async function getWallpaperUploadUrl(
-  contentType: string
-): Promise<ApiResponse<WallpaperUploadUrl>> {
-  const response = await api.post<ApiResponse<WallpaperUploadUrl>>(
+  return uploadUserImage(
     "/user/me/wallpaper-url",
-    { contentType }
+    "/user/me/wallpaper",
+    blob,
+    contentType
   );
-  return response.data;
-}
-
-export async function confirmWallpaperUpload(
-  key: string
-): Promise<ApiResponse<User>> {
-  const response = await api.post<ApiResponse<User>>("/user/me/wallpaper", {
-    key,
-  });
-  return response.data;
-}
-
-export async function uploadWallpaper(
-  blob: Blob,
-  contentType: string
-): Promise<ApiResponse<User>> {
-  const { data: urlData } = await getWallpaperUploadUrl(contentType);
-  await putPresignedObject(urlData.uploadUrl, blob, contentType);
-  return confirmWallpaperUpload(urlData.key);
 }
 
 export async function getUserPreferences(): Promise<

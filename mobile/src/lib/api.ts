@@ -20,6 +20,7 @@ let refreshPromise: Promise<string> | null = null;
 
 export const api = axios.create({
   baseURL: API_BASE_URL || undefined,
+  timeout: 20_000,
   headers: {
     "Content-Type": "application/json",
   },

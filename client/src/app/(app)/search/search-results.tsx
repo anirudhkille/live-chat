@@ -42,8 +42,11 @@ export function SearchResults({
       {showResults && isLoading && <Spinner center size="sm" />}
 
       {showResults && isError && (
-        <div className="text-destructive p-6 text-center text-sm">
-          Couldn&apos;t search. Check the API.
+        <div
+          role="alert"
+          className="text-destructive px-6 py-12 text-center text-sm leading-6"
+        >
+          Couldn&apos;t search. Check your connection and try again.
         </div>
       )}
 
@@ -51,7 +54,7 @@ export function SearchResults({
 
       {users && users.length > 0 && (
         <>
-          <p className="text-muted-foreground mb-1 px-3 pt-3 text-[11px] tracking-wide uppercase">
+          <p className="text-muted-foreground px-4 pt-4 pb-1 text-xs font-semibold tracking-wide uppercase">
             People
           </p>
           {users.map((user) => {

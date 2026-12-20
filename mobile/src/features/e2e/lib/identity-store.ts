@@ -56,7 +56,3 @@ export async function saveIdentityKeys(
     JSON.stringify(keys),
   );
 }
-
-export async function clearIdentityKeys(userId?: string | null): Promise<void> {
-  await SecureStore.deleteItemAsync(getIdentityStorageKey(userId));
-}

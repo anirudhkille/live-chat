@@ -116,7 +116,7 @@ function ConversationRow({
           uri={peerAvatar}
           name={conversation.name}
           email={conversation.email}
-          size={44}
+          size={48}
         />
         {!conversation.isGroup && conversation.isOnline ? (
           <View style={styles.onlineDot} />
@@ -195,16 +195,24 @@ export default function ConversationsScreen() {
   if (isLoading) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator color={palette.text} />
+        <ActivityIndicator color={palette.primary} />
       </View>
     );
   }
 
   if (error) {
     return (
-      <View style={styles.center}>
+      <View style={styles.center} accessibilityRole="alert">
         <Text style={styles.emptyTitle}>Failed to load conversations</Text>
-        <TouchableOpacity style={styles.retryButton} onPress={() => refetch()}>
+        <Text style={styles.emptyText}>
+          Check your connection and try again.
+        </Text>
+        <TouchableOpacity
+          style={styles.retryButton}
+          onPress={() => void refetch()}
+          accessibilityRole="button"
+          accessibilityLabel="Try again"
+        >
           <Text style={styles.retryText}>Try again</Text>
         </TouchableOpacity>
       </View>
@@ -235,6 +243,8 @@ export default function ConversationsScreen() {
           <TouchableOpacity
             style={styles.retryButton}
             onPress={() => router.push("/search")}
+            accessibilityRole="button"
+            accessibilityLabel="New chat"
           >
             <Text style={styles.retryText}>New chat</Text>
           </TouchableOpacity>
@@ -256,23 +266,24 @@ const createStyles = (palette: ReturnType<typeof useAppTheme>["palette"]) =>
       backgroundColor: palette.background,
       padding: 24,
     },
-    list: { paddingVertical: 4 },
+    list: { paddingVertical: 8 },
     row: {
       flexDirection: "row",
       alignItems: "center",
-      paddingHorizontal: 12,
-      paddingVertical: 10,
-      gap: 10,
+      minHeight: 76,
+      paddingHorizontal: 16,
+      paddingVertical: 14,
+      gap: 12,
     },
     avatarWrap: { position: "relative" },
     onlineDot: {
       position: "absolute",
       right: 0,
       bottom: 0,
-      width: 11,
-      height: 11,
+      width: 12,
+      height: 12,
       borderRadius: 6,
-      backgroundColor: "#22c55e",
+      backgroundColor: palette.success,
       borderWidth: 2,
       borderColor: palette.background,
     },
@@ -288,25 +299,25 @@ const createStyles = (palette: ReturnType<typeof useAppTheme>["palette"]) =>
       alignItems: "center",
       justifyContent: "space-between",
       gap: 8,
-      marginTop: 2,
+      marginTop: 4,
     },
     name: {
       flex: 1,
       color: palette.text,
-      fontSize: 14,
+      fontSize: 16,
       fontWeight: "600",
     },
-    time: { color: palette.textMuted, fontSize: 11 },
+    time: { color: palette.textMuted, fontSize: 12 },
     preview: {
       flex: 1,
       color: palette.textMuted,
-      fontSize: 12,
+      fontSize: 15,
     },
-    previewUnread: { color: palette.text, fontWeight: "500" },
+    previewUnread: { color: palette.text, fontWeight: "600" },
     badge: {
-      minWidth: 20,
-      height: 20,
-      borderRadius: 10,
+      minWidth: 22,
+      height: 22,
+      borderRadius: 11,
       paddingHorizontal: 6,
       alignItems: "center",
       justifyContent: "center",
@@ -314,38 +325,41 @@ const createStyles = (palette: ReturnType<typeof useAppTheme>["palette"]) =>
     },
     badgeText: {
       color: palette.primaryText,
-      fontSize: 11,
+      fontSize: 12,
       fontWeight: "600",
     },
     separator: {
       height: StyleSheet.hairlineWidth,
       backgroundColor: palette.divider,
-      marginLeft: 66,
+      marginLeft: 76,
     },
     empty: {
       alignItems: "center",
       paddingTop: 72,
       paddingHorizontal: 32,
-      gap: 6,
+      gap: 8,
     },
     emptyTitle: {
       color: palette.text,
-      fontSize: 16,
+      fontSize: 18,
       fontWeight: "600",
       textAlign: "center",
     },
     emptyText: {
       color: palette.textMuted,
-      fontSize: 13,
+      fontSize: 16,
+      lineHeight: 24,
       textAlign: "center",
       marginBottom: 8,
     },
     retryButton: {
       marginTop: 8,
+      minHeight: 44,
+      justifyContent: "center",
       backgroundColor: palette.primary,
-      borderRadius: 8,
-      paddingHorizontal: 16,
-      paddingVertical: 9,
+      borderRadius: 10,
+      paddingHorizontal: 20,
+      paddingVertical: 10,
     },
-    retryText: { color: palette.primaryText, fontWeight: "600" },
+    retryText: { color: palette.primaryText, fontSize: 16, fontWeight: "600" },
   });

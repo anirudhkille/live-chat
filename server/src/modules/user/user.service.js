@@ -6,14 +6,6 @@ import {
 } from "../storage/storage.service.js";
 import { env } from "../../config/env.config.js";
 
-export const findUserByEmailOrThrow = async (email) => {
-  const user = await userRepository.findEmail(email);
-  if (!user) {
-    throw new AppError(404, "User not found");
-  }
-  return user;
-};
-
 export const findUserByIdOrThrow = async (id) => {
   const user = await userRepository.findById(id);
   if (!user) {

@@ -115,7 +115,10 @@ export default function LoginScreen() {
   const busy = loading || googleLoading;
 
   return (
-    <AuthCard title="Welcome" description="Enter your email to continue">
+    <AuthCard
+      title="Welcome back"
+      description="Enter your email and we'll send you a one-time code."
+    >
       <View style={styles.field}>
         <Text style={styles.label}>Email</Text>
         <TextInput
@@ -124,10 +127,15 @@ export default function LoginScreen() {
           placeholderTextColor={palette.textMuted}
           autoCapitalize="none"
           autoComplete="email"
+          autoCorrect={false}
           keyboardType="email-address"
           textContentType="emailAddress"
+          accessibilityLabel="Email"
           value={email}
           onChangeText={setEmail}
+          onSubmitEditing={() => void onSend()}
+          returnKeyType="send"
+          editable={!busy}
         />
       </View>
 
@@ -136,6 +144,9 @@ export default function LoginScreen() {
         onPress={onSend}
         disabled={busy || !email.trim()}
         activeOpacity={0.8}
+        accessibilityRole="button"
+        accessibilityLabel="Continue"
+        accessibilityState={{ disabled: busy || !email.trim() }}
       >
         {loading ? (
           <ActivityIndicator color={palette.primaryText} />
@@ -155,6 +166,8 @@ export default function LoginScreen() {
         onPress={onGoogle}
         disabled={busy}
         activeOpacity={0.8}
+        accessibilityRole="button"
+        accessibilityLabel="Continue with Google"
       >
         {googleLoading ? (
           <ActivityIndicator color={palette.text} />
@@ -176,29 +189,29 @@ const createStyles = (palette: ReturnType<typeof useAppTheme>["palette"]) =>
     },
     label: {
       color: palette.text,
-      fontSize: 13,
+      fontSize: 14,
       fontWeight: "600",
     },
     input: {
-      height: 44,
+      minHeight: 48,
       borderWidth: 1,
-      borderColor: palette.border,
-      borderRadius: 8,
-      paddingHorizontal: 12,
+      borderColor: palette.input,
+      borderRadius: 10,
+      paddingHorizontal: 14,
       color: palette.text,
-      backgroundColor: palette.surfaceMuted,
-      fontSize: 15,
+      backgroundColor: palette.background,
+      fontSize: 16,
     },
     primaryButton: {
-      height: 44,
-      borderRadius: 8,
+      minHeight: 48,
+      borderRadius: 10,
       alignItems: "center",
       justifyContent: "center",
       backgroundColor: palette.primary,
     },
     primaryButtonText: {
       color: palette.primaryText,
-      fontSize: 14,
+      fontSize: 16,
       fontWeight: "600",
     },
     disabled: {
@@ -207,7 +220,7 @@ const createStyles = (palette: ReturnType<typeof useAppTheme>["palette"]) =>
     dividerRow: {
       flexDirection: "row",
       alignItems: "center",
-      gap: 10,
+      gap: 12,
     },
     dividerLine: {
       flex: 1,
@@ -216,24 +229,24 @@ const createStyles = (palette: ReturnType<typeof useAppTheme>["palette"]) =>
     },
     dividerText: {
       color: palette.textMuted,
-      fontSize: 11,
+      fontSize: 12,
       fontWeight: "600",
       letterSpacing: 0.8,
     },
     googleButton: {
-      height: 44,
+      minHeight: 48,
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "center",
       gap: 10,
       borderWidth: 1,
-      borderColor: palette.border,
-      borderRadius: 8,
+      borderColor: palette.input,
+      borderRadius: 10,
       backgroundColor: palette.background,
     },
     googleButtonText: {
       color: palette.text,
-      fontSize: 14,
+      fontSize: 16,
       fontWeight: "600",
     },
   });

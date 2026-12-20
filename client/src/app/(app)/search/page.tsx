@@ -45,15 +45,15 @@ export default function SearchPage() {
   return (
     <Screen>
       <SubPageHeader onBack={() => router.push("/chats")}>
-        <div className="bg-muted flex flex-1 items-center gap-2 rounded-md px-2">
-          <SearchIcon className="text-muted-foreground h-4 w-4 shrink-0" />
+        <div className="bg-muted focus-within:ring-ring focus-within:ring-offset-background flex min-h-11 flex-1 items-center gap-2 rounded-lg px-3 focus-within:ring-2 focus-within:ring-offset-2">
+          <SearchIcon className="text-muted-foreground h-5 w-5 shrink-0" />
           <Input
             ref={searchInputRef}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Search people"
             aria-label="Search people"
-            className="border-none bg-transparent shadow-none"
+            className="border-none bg-transparent px-0 shadow-none focus-visible:ring-0 focus-visible:ring-offset-0"
           />
         </div>
       </SubPageHeader>

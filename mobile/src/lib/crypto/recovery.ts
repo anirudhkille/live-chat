@@ -13,8 +13,6 @@ export type PassphraseRecoveryBlob = {
   publicKey: string;
 };
 
-export type RecoveryBlob = PassphraseRecoveryBlob | PasskeyRecoveryBlob;
-
 export type PasskeyRecoveryBlob = {
   version: number;
   method: "passkey-prf";

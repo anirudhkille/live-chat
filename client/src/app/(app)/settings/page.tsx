@@ -51,7 +51,7 @@ export default function SettingsPage() {
     <Screen>
       <SubPageHeader href="/chats" title="Settings" />
 
-      <div className="flex flex-col items-center border-b p-6">
+      <div className="border-border flex flex-col items-center border-b px-6 py-8">
         <Avatar
           name={user?.name}
           email={user?.email}
@@ -59,41 +59,51 @@ export default function SettingsPage() {
           size="md"
           variant="primary"
         />
-        <p className="text-foreground mt-2 text-sm font-medium">{user?.name}</p>
-        <p className="text-muted-foreground text-xs">{user?.email}</p>
+        <p className="text-foreground mt-3 text-base font-semibold">
+          {user?.name}
+        </p>
+        <p className="text-muted-foreground mt-1 text-sm">{user?.email}</p>
       </div>
 
-      <div className="flex-1 p-2">
-        {ITEMS.map(({ icon: Icon, label, to, enabled }) => (
-          <Link
-            key={label}
-            href={enabled ? to : "#"}
-            aria-disabled={!enabled}
-            className={`flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-left text-sm transition-colors ${
-              enabled ? "hover:bg-accent" : "cursor-not-allowed opacity-50"
-            }`}
-          >
-            <Icon className="text-muted-foreground h-4 w-4" />
-            <span className="text-foreground flex-1">{label}</span>
-            {enabled && (
-              <ChevronRight className="text-muted-foreground h-4 w-4" />
-            )}
-          </Link>
-        ))}
+      <div className="flex-1 p-4">
+        <div className="flex flex-col gap-1">
+          {ITEMS.map(({ icon: Icon, label, to, enabled }) => (
+            <Link
+              key={label}
+              href={enabled ? to : "#"}
+              aria-disabled={!enabled}
+              className={`focus-visible:ring-ring flex min-h-12 w-full items-center gap-3 rounded-lg px-4 py-3 text-left text-base transition-colors duration-150 focus-visible:ring-2 focus-visible:outline-none ${
+                enabled ? "hover:bg-accent" : "cursor-not-allowed opacity-50"
+              }`}
+            >
+              <Icon
+                className="text-muted-foreground h-5 w-5"
+                aria-hidden="true"
+              />
+              <span className="text-foreground flex-1">{label}</span>
+              {enabled && (
+                <ChevronRight
+                  className="text-muted-foreground h-5 w-5"
+                  aria-hidden="true"
+                />
+              )}
+            </Link>
+          ))}
 
-        <button
-          type="button"
-          onClick={() => setConfirmOpen(true)}
-          disabled={logout.isPending}
-          className="text-destructive hover:bg-destructive/10 flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-left text-sm transition-colors disabled:opacity-60"
-        >
-          {logout.isPending ? (
-            <Spinner size="sm" />
-          ) : (
-            <LogOut className="h-4 w-4" />
-          )}
-          Log out
-        </button>
+          <button
+            type="button"
+            onClick={() => setConfirmOpen(true)}
+            disabled={logout.isPending}
+            className="text-destructive hover:bg-destructive/10 focus-visible:ring-ring flex min-h-12 w-full items-center gap-3 rounded-lg px-4 py-3 text-left text-base transition-colors duration-150 focus-visible:ring-2 focus-visible:outline-none disabled:opacity-60"
+          >
+            {logout.isPending ? (
+              <Spinner size="sm" />
+            ) : (
+              <LogOut className="h-5 w-5" aria-hidden="true" />
+            )}
+            Log out
+          </button>
+        </div>
       </div>
 
       <Dialog

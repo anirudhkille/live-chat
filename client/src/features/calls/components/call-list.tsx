@@ -39,10 +39,13 @@ function groupCalls(calls: CallLog[]): CallGroup[] {
 function CallListSkeleton() {
   return (
     <div aria-hidden="true">
-      <Skeleton className="mx-3 mt-3 mb-1.5 h-2.5 w-12" />
+      <Skeleton className="mx-4 mt-4 mb-2 h-3 w-16" />
       {SKELETON_ROWS.map((rowKey) => (
-        <div key={rowKey} className="flex items-center gap-3 px-3 py-2.5">
-          <Skeleton className="h-9 w-9 shrink-0 rounded-full" />
+        <div
+          key={rowKey}
+          className="flex min-h-16 items-center gap-3 px-4 py-3"
+        >
+          <Skeleton className="h-10 w-10 shrink-0 rounded-full" />
           <div className="min-w-0 flex-1 space-y-2">
             <div className="flex items-center justify-between gap-2">
               <Skeleton className="h-3.5 w-2/5" />
@@ -87,14 +90,14 @@ export function CallList({
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="flex items-center gap-1 border-b p-2">
+      <div className="border-border flex items-center gap-2 border-b p-3">
         {FILTERS.map((option) => (
           <button
             key={option}
             type="button"
             onClick={() => setFilter(option)}
             className={cn(
-              "text-muted-foreground hover:bg-accent/60 rounded-md px-3 py-1 text-xs font-medium capitalize transition-colors",
+              "text-muted-foreground hover:bg-accent focus-visible:ring-ring focus-visible:ring-offset-background inline-flex min-h-11 items-center justify-center rounded-lg px-4 py-2 text-sm font-medium capitalize transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none",
               filter === option && "bg-accent text-foreground"
             )}
           >
@@ -107,9 +110,16 @@ export function CallList({
         {isLoading && <CallListSkeleton />}
 
         {isError && (
-          <div className="text-muted-foreground flex flex-col items-center justify-center gap-1 p-6 text-center">
-            <p className="text-xs">Couldn&apos;t load calls.</p>
-            <p className="text-[11px]">Check that the API is running.</p>
+          <div
+            role="alert"
+            className="text-muted-foreground flex flex-col items-center justify-center gap-2 p-12 text-center"
+          >
+            <p className="text-foreground text-base font-medium">
+              Couldn&apos;t load calls.
+            </p>
+            <p className="text-sm leading-6">
+              Check your connection and try again.
+            </p>
           </div>
         )}
 
@@ -129,7 +139,7 @@ export function CallList({
 
         {groups.map((group) => (
           <div key={group.key}>
-            <p className="text-muted-foreground px-3 pt-3 pb-1 text-xs font-medium">
+            <p className="text-muted-foreground px-4 pt-4 pb-2 text-xs font-semibold tracking-wide uppercase">
               {group.label}
             </p>
             {group.items.map((log) => (

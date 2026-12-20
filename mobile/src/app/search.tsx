@@ -1,5 +1,5 @@
 import { Text, TextInput } from "@/components/app-text";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -9,11 +9,11 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Stack, useRouter } from "expo-router";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { conversationApi } from "@/features/conversations/api/conversation-api";
-import { userApi } from "@/features/users/api/user-api";
 import { UserSearchRow } from "@/features/users/components/user-search-row";
+import { useUserSearch } from "@/features/users/hooks/use-user-search";
 import { useAuthStore } from "@/store/auth-store";
 import { useAppTheme } from "@/theme/use-app-theme";
 import { getApiErrorMessage, type UserSummary } from "@/types/api";
@@ -25,22 +25,17 @@ export default function NewChatScreen() {
   const styles = useMemo(() => createStyles(palette), [palette]);
   const currentUserId = useAuthStore((state) => state.user?.id);
 
-  const [query, setQuery] = useState("");
-  const [debouncedQuery, setDebouncedQuery] = useState("");
+  const {
+    query,
+    setQuery,
+    debouncedQuery,
+    data,
+    isFetching,
+    isError,
+    refetch,
+  } = useUserSearch();
   const [error, setError] = useState<string | null>(null);
   const [selectingId, setSelectingId] = useState<string | null>(null);
-
-  useEffect(() => {
-    const timer = setTimeout(() => setDebouncedQuery(query.trim()), 350);
-    return () => clearTimeout(timer);
-  }, [query]);
-
-  const { data, isFetching, isError, refetch } = useQuery({
-    queryKey: ["users", "search", debouncedQuery],
-    queryFn: () => userApi.search(debouncedQuery),
-    enabled: debouncedQuery.length >= 3,
-    staleTime: 30_000,
-  });
 
   const createConversation = useMutation({
     mutationFn: (userId: string) => conversationApi.create(userId),
@@ -109,9 +104,7 @@ export default function NewChatScreen() {
           Search for someone to start a direct conversation.
         </Text>
       ) : debouncedQuery.length < 3 ? (
-        <Text style={styles.hint}>
-          Type at least 3 characters to search.
-        </Text>
+        <Text style={styles.hint}>Type at least 3 characters to search.</Text>
       ) : isFetching ? (
         <View style={styles.statusRow}>
           <ActivityIndicator color={palette.textMuted} size="small" />
@@ -163,10 +156,11 @@ const createStyles = (palette: ReturnType<typeof useAppTheme>["palette"]) =>
       flexDirection: "row",
       alignItems: "center",
       gap: 8,
+      minHeight: 48,
       paddingHorizontal: 12,
-      paddingVertical: 4,
+      paddingVertical: 8,
       borderWidth: 1,
-      borderColor: palette.border,
+      borderColor: palette.input,
       borderRadius: 10,
       backgroundColor: palette.surfaceMuted,
     },
@@ -174,10 +168,15 @@ const createStyles = (palette: ReturnType<typeof useAppTheme>["palette"]) =>
       flex: 1,
       paddingVertical: 10,
       color: palette.text,
-      fontSize: 15,
+      fontSize: 16,
     },
-    hint: { color: palette.textMuted, fontSize: 13, paddingHorizontal: 16 },
-    statusText: { color: palette.textMuted, fontSize: 13 },
+    hint: {
+      color: palette.textMuted,
+      fontSize: 16,
+      lineHeight: 24,
+      paddingHorizontal: 16,
+    },
+    statusText: { color: palette.textMuted, fontSize: 16 },
     statusRow: {
       flexDirection: "row",
       alignItems: "center",
@@ -185,8 +184,8 @@ const createStyles = (palette: ReturnType<typeof useAppTheme>["palette"]) =>
       paddingHorizontal: 16,
       paddingVertical: 8,
     },
-    error: { color: palette.danger, fontSize: 13 },
-    retryText: { color: palette.primary, fontSize: 13, fontWeight: "600" },
+    error: { color: palette.danger, fontSize: 14 },
+    retryText: { color: palette.primary, fontSize: 16, fontWeight: "600" },
     list: {
       marginHorizontal: 16,
       borderWidth: 1,

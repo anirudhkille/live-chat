@@ -130,7 +130,7 @@ export function ComposerForm({
         e.preventDefault();
         onSend();
       }}
-      className="flex items-end gap-2 p-3"
+      className="flex items-end gap-2 p-4"
     >
       <input
         ref={fileInputRef}
@@ -157,11 +157,11 @@ export function ComposerForm({
             aria-label="Add image"
             onClick={() => fileInputRef.current?.click()}
             disabled={isUploading}
-            className="text-muted-foreground h-10 w-10 shrink-0 rounded-md transition-transform duration-150 ease-out active:scale-[0.98]"
+            className="text-muted-foreground shrink-0"
           >
-            <Paperclip className="h-5 w-5" />
+            <Paperclip className="h-5 w-5" aria-hidden="true" />
           </Button>
-          <div className="bg-muted focus-within:ring-primary/20 flex flex-1 items-end gap-1 rounded-lg p-1.5 transition-shadow focus-within:ring-2">
+          <div className="bg-muted focus-within:ring-ring flex flex-1 items-end gap-1 rounded-xl p-1.5 transition-shadow focus-within:ring-2">
             <textarea
               ref={textareaRef}
               value={draft}
@@ -171,7 +171,7 @@ export function ComposerForm({
               rows={1}
               disabled={sendPending}
               aria-label="Message"
-              className="placeholder:text-muted-foreground text-foreground min-w-0 flex-1 resize-none bg-transparent px-3 py-1 text-sm outline-none disabled:cursor-not-allowed disabled:opacity-50"
+              className="placeholder:text-muted-foreground text-foreground min-w-0 flex-1 resize-none bg-transparent px-3 py-2 text-base outline-none disabled:cursor-not-allowed disabled:opacity-50"
             />
           </div>
           {canSend ? (
@@ -180,7 +180,7 @@ export function ComposerForm({
               size="icon"
               aria-label="Send message"
               disabled={sendPending || isUploading}
-              className="bg-primary text-primary-foreground hover:bg-primary/90 h-10 w-10 shrink-0 rounded-md transition-transform duration-150 ease-out active:scale-[0.98] disabled:opacity-50"
+              className="shrink-0"
             >
               {sendPending ? (
                 <Spinner size="sm" />
@@ -196,9 +196,9 @@ export function ComposerForm({
               aria-label="Record voice message"
               onClick={onVoiceOpen}
               disabled={isUploading || sendPending}
-              className="text-primary-foreground hover:bg-primary/90 bg-primary h-10 w-10 shrink-0 rounded-md border-none transition-transform duration-150 ease-out active:scale-[0.98]"
+              className="shrink-0"
             >
-              <Mic className="h-5 w-5" />
+              <Mic className="h-5 w-5" aria-hidden="true" />
             </Button>
           )}
         </>

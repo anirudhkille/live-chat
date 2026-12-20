@@ -1,6 +1,5 @@
-import { File, UploadType } from "expo-file-system";
-
 import { api } from "@/lib/api";
+import { uploadFileToPresignedUrl } from "@/lib/upload";
 import type {
   ApiResponse,
   User,
@@ -12,6 +11,22 @@ export type AvatarUploadInput = {
   uri: string;
   contentType: string;
 };
+
+async function uploadUserImage(
+  urlEndpoint: string,
+  confirmEndpoint: string,
+  { uri, contentType }: AvatarUploadInput,
+): Promise<User> {
+  const { data: urlResponse } = await api.post<
+    ApiResponse<{ uploadUrl: string; key: string }>
+  >(urlEndpoint, { contentType });
+  const { uploadUrl, key } = urlResponse.data;
+
+  await uploadFileToPresignedUrl(uri, uploadUrl, contentType);
+
+  const { data } = await api.post<ApiResponse<User>>(confirmEndpoint, { key });
+  return data.data;
+}
 
 export const userApi = {
   search: async (query: string) => {
@@ -32,62 +47,8 @@ export const userApi = {
     );
     return data.data;
   },
-  getAvatarUploadUrl: async (contentType: string) => {
-    const { data } = await api.post<
-      ApiResponse<{ uploadUrl: string; key: string }>
-    >(`/user/me/avatar-url`, { contentType });
-    return data.data;
-  },
-  confirmAvatar: async (key: string) => {
-    const { data } = await api.post<ApiResponse<User>>(`/user/me/avatar`, {
-      key,
-    });
-    return data.data;
-  },
-  uploadAvatar: async ({ uri, contentType }: AvatarUploadInput) => {
-    const { uploadUrl, key } = await userApi.getAvatarUploadUrl(contentType);
-
-    const file = new File(uri);
-    const result = await file.upload(uploadUrl, {
-      httpMethod: "PUT",
-      uploadType: UploadType.BINARY_CONTENT,
-      mimeType: contentType,
-      headers: { "Content-Type": contentType },
-    });
-
-    if (result.status < 200 || result.status >= 300) {
-      throw new Error(`Upload failed with status ${result.status}`);
-    }
-
-    return userApi.confirmAvatar(key);
-  },
-  getWallpaperUploadUrl: async (contentType: string) => {
-    const { data } = await api.post<
-      ApiResponse<{ uploadUrl: string; key: string }>
-    >(`/user/me/wallpaper-url`, { contentType });
-    return data.data;
-  },
-  confirmWallpaper: async (key: string) => {
-    const { data } = await api.post<ApiResponse<User>>(`/user/me/wallpaper`, {
-      key,
-    });
-    return data.data;
-  },
-  uploadWallpaper: async ({ uri, contentType }: AvatarUploadInput) => {
-    const { uploadUrl, key } = await userApi.getWallpaperUploadUrl(contentType);
-
-    const file = new File(uri);
-    const result = await file.upload(uploadUrl, {
-      httpMethod: "PUT",
-      uploadType: UploadType.BINARY_CONTENT,
-      mimeType: contentType,
-      headers: { "Content-Type": contentType },
-    });
-
-    if (result.status < 200 || result.status >= 300) {
-      throw new Error(`Upload failed with status ${result.status}`);
-    }
-
-    return userApi.confirmWallpaper(key);
-  },
+  uploadAvatar: (input: AvatarUploadInput) =>
+    uploadUserImage("/user/me/avatar-url", "/user/me/avatar", input),
+  uploadWallpaper: (input: AvatarUploadInput) =>
+    uploadUserImage("/user/me/wallpaper-url", "/user/me/wallpaper", input),
 };

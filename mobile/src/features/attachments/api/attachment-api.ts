@@ -1,6 +1,5 @@
-import { File, UploadType } from "expo-file-system";
-
 import { api } from "@/lib/api";
+import { uploadFileToPresignedUrl } from "@/lib/upload";
 import type { ApiResponse, Attachment } from "@/types/api";
 
 export type AttachmentUploadUrlInput = {
@@ -47,17 +46,7 @@ export const attachmentApi = {
       fileSize,
     });
 
-    const file = new File(uri);
-    const result = await file.upload(uploadUrl, {
-      httpMethod: "PUT",
-      uploadType: UploadType.BINARY_CONTENT,
-      mimeType: contentType,
-      headers: { "Content-Type": contentType },
-    });
-
-    if (result.status < 200 || result.status >= 300) {
-      throw new Error(`Upload failed with status ${result.status}`);
-    }
+    await uploadFileToPresignedUrl(uri, uploadUrl, contentType);
 
     return attachmentApi.confirm({
       key,
