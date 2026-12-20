@@ -58,7 +58,7 @@ function getPresence(conversation: Conversation) {
   }
   if (conversation.isOnline) return "online";
   if (conversation.lastOnlineAt) {
-    return `last seen ${formatRelativeTime(conversation.lastOnlineAt)}`;
+    return formatRelativeTime(conversation.lastOnlineAt);
   }
   return conversation.email ?? "";
 }
@@ -129,7 +129,7 @@ function ConversationRow({
             {conversation.name ?? conversation.email ?? "Chat"}
           </Text>
           {lastMessage ? (
-            <Text style={styles.time}>
+            <Text style={[styles.time, unread > 0 && styles.timeUnread]}>
               {formatListTime(lastMessage.createdAt)}
             </Text>
           ) : null}
@@ -266,13 +266,13 @@ const createStyles = (palette: ReturnType<typeof useAppTheme>["palette"]) =>
       backgroundColor: palette.background,
       padding: 24,
     },
-    list: { paddingVertical: 8 },
+    list: { paddingVertical: 4 },
     row: {
       flexDirection: "row",
       alignItems: "center",
-      minHeight: 76,
+      minHeight: 72,
       paddingHorizontal: 16,
-      paddingVertical: 14,
+      paddingVertical: 12,
       gap: 12,
     },
     avatarWrap: { position: "relative" },
@@ -308,16 +308,18 @@ const createStyles = (palette: ReturnType<typeof useAppTheme>["palette"]) =>
       fontWeight: "600",
     },
     time: { color: palette.textMuted, fontSize: 12 },
+    timeUnread: { color: palette.primary, fontWeight: "600" },
     preview: {
       flex: 1,
       color: palette.textMuted,
-      fontSize: 15,
+      fontSize: 14,
+      lineHeight: 20,
     },
     previewUnread: { color: palette.text, fontWeight: "600" },
     badge: {
       minWidth: 22,
       height: 22,
-      borderRadius: 11,
+      borderRadius: 999,
       paddingHorizontal: 6,
       alignItems: "center",
       justifyContent: "center",
@@ -357,7 +359,7 @@ const createStyles = (palette: ReturnType<typeof useAppTheme>["palette"]) =>
       minHeight: 44,
       justifyContent: "center",
       backgroundColor: palette.primary,
-      borderRadius: 10,
+      borderRadius: 12,
       paddingHorizontal: 20,
       paddingVertical: 10,
     },

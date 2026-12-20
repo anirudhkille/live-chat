@@ -547,7 +547,7 @@ export default function GroupDetailsScreen() {
         </View>
 
         {isAdmin ? (
-          <View style={[styles.card, styles.dangerCard]}>
+          <View style={styles.card}>
             <Text style={styles.sectionTitle}>Danger zone</Text>
             <Text style={styles.dangerHint}>
               Deleting the group permanently removes it for everyone.
@@ -561,7 +561,7 @@ export default function GroupDetailsScreen() {
               disabled={deleteGroup.isPending}
             >
               {deleteGroup.isPending ? (
-                <ActivityIndicator color={palette.primaryText} size="small" />
+                <ActivityIndicator color={palette.danger} size="small" />
               ) : (
                 <Text style={styles.deleteText}>Delete group</Text>
               )}
@@ -618,7 +618,7 @@ const createStyles = (palette: ReturnType<typeof useAppTheme>["palette"]) =>
       justifyContent: "center",
       paddingHorizontal: 20,
       paddingVertical: 10,
-      borderRadius: 10,
+      borderRadius: 12,
       backgroundColor: palette.primary,
     },
     retryText: { color: palette.primaryText, fontSize: 16, fontWeight: "600" },
@@ -634,14 +634,12 @@ const createStyles = (palette: ReturnType<typeof useAppTheme>["palette"]) =>
       position: "absolute",
       right: 0,
       bottom: 0,
-      width: 28,
-      height: 28,
-      borderRadius: 14,
+      width: 32,
+      height: 32,
+      borderRadius: 16,
       alignItems: "center",
       justifyContent: "center",
       backgroundColor: palette.primary,
-      borderWidth: 2,
-      borderColor: palette.background,
     },
     photoOverlay: {
       position: "absolute",
@@ -663,19 +661,15 @@ const createStyles = (palette: ReturnType<typeof useAppTheme>["palette"]) =>
     groupMeta: { color: palette.textMuted, fontSize: 14 },
     errorBanner: {
       padding: 12,
-      borderRadius: 10,
-      borderWidth: 1,
-      borderColor: palette.danger,
-      backgroundColor: palette.surfaceMuted,
+      borderRadius: 12,
+      backgroundColor: palette.dangerSurface,
     },
-    errorText: { color: palette.danger, fontSize: 13 },
+    errorText: { color: palette.danger, fontSize: 14 },
     card: {
       gap: 12,
-      padding: 14,
+      padding: 16,
       borderRadius: 12,
-      borderWidth: 1,
-      borderColor: palette.divider,
-      backgroundColor: palette.surfaceMuted,
+      backgroundColor: palette.surface,
     },
     sectionHeader: {
       flexDirection: "row",
@@ -683,13 +677,11 @@ const createStyles = (palette: ReturnType<typeof useAppTheme>["palette"]) =>
       justifyContent: "space-between",
     },
     sectionTitle: {
-      color: palette.text,
-      fontSize: 16,
-      fontWeight: "700",
-      textTransform: "uppercase",
-      letterSpacing: 0.5,
+      color: palette.textMuted,
+      fontSize: 13,
+      fontWeight: "500",
     },
-    link: { color: palette.text, fontSize: 16, fontWeight: "600" },
+    link: { color: palette.primary, fontSize: 14, fontWeight: "600" },
     sectionLoader: { paddingVertical: 12 },
     renameRow: { flexDirection: "row", alignItems: "center", gap: 12 },
     renameInput: {
@@ -697,23 +689,23 @@ const createStyles = (palette: ReturnType<typeof useAppTheme>["palette"]) =>
       borderWidth: 1,
       minHeight: 48,
       borderColor: palette.input,
-      borderRadius: 10,
+      borderRadius: 12,
       paddingHorizontal: 14,
       paddingVertical: 12,
       color: palette.text,
-      backgroundColor: palette.background,
+      backgroundColor: palette.surfaceRaised,
       fontSize: 16,
     },
     saveButton: {
       minWidth: 72,
       minHeight: 48,
       paddingHorizontal: 16,
-      borderRadius: 10,
+      borderRadius: 12,
       alignItems: "center",
       justifyContent: "center",
       backgroundColor: palette.primary,
     },
-    saveText: { color: palette.primaryText, fontSize: 16, fontWeight: "700" },
+    saveText: { color: palette.primaryText, fontSize: 16, fontWeight: "600" },
     disabled: { opacity: 0.45 },
     memberList: { gap: 4 },
     memberRow: {
@@ -727,67 +719,59 @@ const createStyles = (palette: ReturnType<typeof useAppTheme>["palette"]) =>
     },
     memberBody: { flex: 1, gap: 2 },
     memberName: { color: palette.text, fontSize: 16, fontWeight: "600" },
-    memberEmail: { color: palette.textMuted, fontSize: 12 },
+    memberEmail: { color: palette.textMuted, fontSize: 14 },
     memberBadges: { flexDirection: "row", alignItems: "center", gap: 6 },
     adminBadge: {
-      color: palette.text,
-      fontSize: 11,
-      fontWeight: "700",
-      textTransform: "uppercase",
+      color: palette.accentText,
+      fontSize: 12,
+      fontWeight: "600",
       paddingHorizontal: 8,
-      paddingVertical: 2,
+      paddingVertical: 3,
       borderRadius: 999,
-      borderWidth: 1,
-      borderColor: palette.border,
+      backgroundColor: palette.accent,
     },
     selfBadge: {
       color: palette.textMuted,
-      fontSize: 11,
+      fontSize: 12,
       fontWeight: "600",
       paddingHorizontal: 8,
-      paddingVertical: 2,
+      paddingVertical: 3,
       borderRadius: 999,
-      backgroundColor: palette.surface,
+      backgroundColor: palette.surfaceMuted,
     },
     addPanel: {
       gap: 12,
       paddingTop: 12,
-      borderTopWidth: 1,
+      borderTopWidth: StyleSheet.hairlineWidth,
       borderTopColor: palette.divider,
     },
-    selectedText: { color: palette.textMuted, fontSize: 12 },
+    selectedText: { color: palette.textMuted, fontSize: 14 },
     addButton: {
       minHeight: 48,
-      borderRadius: 8,
+      borderRadius: 12,
       alignItems: "center",
       justifyContent: "center",
       backgroundColor: palette.primary,
     },
     addButtonText: {
       color: palette.primaryText,
-      fontSize: 14,
-      fontWeight: "700",
+      fontSize: 16,
+      fontWeight: "600",
     },
-    dangerCard: { borderColor: palette.danger },
-    dangerHint: { color: palette.textMuted, fontSize: 12 },
+
+    dangerHint: { color: palette.textMuted, fontSize: 14, lineHeight: 20 },
     deleteButton: {
-      minHeight: 48,
-      borderRadius: 8,
+      minHeight: 44,
       alignItems: "center",
       justifyContent: "center",
-      backgroundColor: palette.danger,
     },
-    deleteText: { color: palette.dangerText, fontSize: 16, fontWeight: "700" },
+    deleteText: { color: palette.danger, fontSize: 16, fontWeight: "600" },
     leaveButton: {
-      minHeight: 48,
-      borderRadius: 8,
+      minHeight: 44,
       alignItems: "center",
       justifyContent: "center",
-      borderWidth: 1,
-      borderColor: palette.danger,
-      backgroundColor: palette.background,
     },
-    leaveText: { color: palette.danger, fontSize: 14, fontWeight: "700" },
+    leaveText: { color: palette.danger, fontSize: 16, fontWeight: "600" },
     adminNote: {
       color: palette.textMuted,
       fontSize: 14,

@@ -117,13 +117,13 @@ export default function LoginScreen() {
   return (
     <AuthCard
       title="Welcome back"
-      description="Enter your email and we'll send you a one-time code."
+      description="Enter your email and we will send you a one-time code."
     >
       <View style={styles.field}>
         <Text style={styles.label}>Email</Text>
         <TextInput
           style={styles.input}
-          placeholder="m@example.com"
+          placeholder="name@example.com"
           placeholderTextColor={palette.textMuted}
           autoCapitalize="none"
           autoComplete="email"
@@ -157,7 +157,7 @@ export default function LoginScreen() {
 
       <View style={styles.dividerRow}>
         <View style={styles.dividerLine} />
-        <Text style={styles.dividerText}>OR</Text>
+        <Text style={styles.dividerText}>or</Text>
         <View style={styles.dividerLine} />
       </View>
 
@@ -193,18 +193,18 @@ const createStyles = (palette: ReturnType<typeof useAppTheme>["palette"]) =>
       fontWeight: "600",
     },
     input: {
-      minHeight: 48,
+      minHeight: 52,
       borderWidth: 1,
       borderColor: palette.input,
-      borderRadius: 10,
-      paddingHorizontal: 14,
+      borderRadius: 12,
+      paddingHorizontal: 16,
       color: palette.text,
-      backgroundColor: palette.background,
+      backgroundColor: palette.surfaceRaised,
       fontSize: 16,
     },
     primaryButton: {
       minHeight: 48,
-      borderRadius: 10,
+      borderRadius: 12,
       alignItems: "center",
       justifyContent: "center",
       backgroundColor: palette.primary,
@@ -221,17 +221,17 @@ const createStyles = (palette: ReturnType<typeof useAppTheme>["palette"]) =>
       flexDirection: "row",
       alignItems: "center",
       gap: 12,
+      paddingVertical: 2,
     },
     dividerLine: {
       flex: 1,
-      height: 1,
+      height: StyleSheet.hairlineWidth,
       backgroundColor: palette.divider,
     },
     dividerText: {
       color: palette.textMuted,
       fontSize: 12,
-      fontWeight: "600",
-      letterSpacing: 0.8,
+      fontWeight: "500",
     },
     googleButton: {
       minHeight: 48,
@@ -239,10 +239,8 @@ const createStyles = (palette: ReturnType<typeof useAppTheme>["palette"]) =>
       alignItems: "center",
       justifyContent: "center",
       gap: 10,
-      borderWidth: 1,
-      borderColor: palette.input,
-      borderRadius: 10,
-      backgroundColor: palette.background,
+      borderRadius: 12,
+      backgroundColor: palette.surface,
     },
     googleButtonText: {
       color: palette.text,

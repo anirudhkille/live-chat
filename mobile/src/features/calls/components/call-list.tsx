@@ -22,24 +22,43 @@ import { CallItem } from "./call-item";
 
 const FILTERS: CallLogFilter[] = ["all", "missed"];
 
+type CallGroupItem = {
+  log: CallLog;
+  count: number;
+};
+
 type CallGroup = {
   key: string;
   label: string;
-  data: CallLog[];
+  data: CallGroupItem[];
 };
 
-function groupCalls(calls: CallLog[]): CallGroup[] {
+function peerIdFor(log: CallLog, currentUserId?: string) {
+  return log.callerId === currentUserId ? log.calleeId : log.callerId;
+}
+
+function canMerge(previous: CallLog, next: CallLog, currentUserId?: string) {
+  return (
+    peerIdFor(previous, currentUserId) === peerIdFor(next, currentUserId) &&
+    previous.status === next.status
+  );
+}
+
+function groupCalls(calls: CallLog[], currentUserId?: string): CallGroup[] {
   const groups: CallGroup[] = [];
   for (const call of calls) {
     const key = dayKey(call.startedAt);
-    const existing = groups.find((group) => group.key === key);
-    if (existing) existing.data.push(call);
-    else {
-      groups.push({
-        key,
-        label: dayLabel(call.startedAt),
-        data: [call],
-      });
+    let group = groups.find((item) => item.key === key);
+    if (!group) {
+      group = { key, label: dayLabel(call.startedAt), data: [] };
+      groups.push(group);
+    }
+
+    const last = group.data[group.data.length - 1];
+    if (last && canMerge(last.log, call, currentUserId)) {
+      last.count += 1;
+    } else {
+      group.data.push({ log: call, count: 1 });
     }
   }
   return groups;
@@ -91,7 +110,10 @@ export function CallList({
     };
   }, [queryClient]);
 
-  const groups = useMemo(() => groupCalls(data ?? []), [data]);
+  const groups = useMemo(
+    () => groupCalls(data ?? [], currentUserId),
+    [currentUserId, data],
+  );
 
   return (
     <View style={styles.container}>
@@ -130,6 +152,7 @@ export function CallList({
           <TouchableOpacity
             style={styles.retryButton}
             onPress={() => void refetch()}
+            accessibilityRole="button"
           >
             <Text style={styles.retryText}>Try again</Text>
           </TouchableOpacity>
@@ -137,10 +160,11 @@ export function CallList({
       ) : (
         <SectionList
           sections={groups}
-          keyExtractor={(item) => item.id}
+          keyExtractor={(item) => item.log.id}
           renderItem={({ item }) => (
             <CallItem
-              log={item}
+              log={item.log}
+              count={item.count}
               currentUserId={currentUserId}
               onCall={onCall}
             />
@@ -185,39 +209,35 @@ const createStyles = (palette: ReturnType<typeof useAppTheme>["palette"]) =>
       flexDirection: "row",
       gap: 8,
       paddingHorizontal: 16,
-      paddingVertical: 12,
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: palette.divider,
+      paddingTop: 4,
+      paddingBottom: 8,
     },
     filterButton: {
       minHeight: 44,
       justifyContent: "center",
       paddingHorizontal: 16,
-      paddingVertical: 8,
       borderRadius: 999,
     },
     filterButtonActive: { backgroundColor: palette.surface },
     filterText: {
       color: palette.textMuted,
       fontSize: 15,
-      fontWeight: "600",
+      fontWeight: "500",
     },
-    filterTextActive: { color: palette.text },
+    filterTextActive: { color: palette.text, fontWeight: "600" },
     content: { paddingBottom: 24 },
     emptyContent: { flexGrow: 1 },
     sectionHeader: {
       color: palette.textMuted,
-      fontSize: 12,
-      fontWeight: "700",
+      fontSize: 13,
+      fontWeight: "500",
       paddingHorizontal: 16,
       paddingTop: 16,
-      paddingBottom: 6,
-      textTransform: "uppercase",
-      letterSpacing: 0.4,
+      paddingBottom: 4,
     },
     separator: {
       height: StyleSheet.hairlineWidth,
-      marginLeft: 70,
+      marginLeft: 76,
       backgroundColor: palette.divider,
     },
     center: {
@@ -230,12 +250,12 @@ const createStyles = (palette: ReturnType<typeof useAppTheme>["palette"]) =>
     emptyTitle: {
       color: palette.text,
       fontSize: 18,
-      fontWeight: "700",
+      fontWeight: "600",
     },
     mutedText: {
       color: palette.textMuted,
-      fontSize: 16,
-      lineHeight: 24,
+      fontSize: 14,
+      lineHeight: 20,
       textAlign: "center",
     },
     retryButton: {
@@ -244,7 +264,7 @@ const createStyles = (palette: ReturnType<typeof useAppTheme>["palette"]) =>
       justifyContent: "center",
       paddingHorizontal: 20,
       paddingVertical: 10,
-      borderRadius: 10,
+      borderRadius: 12,
       backgroundColor: palette.primary,
     },
     retryText: { color: palette.primaryText, fontSize: 16, fontWeight: "600" },

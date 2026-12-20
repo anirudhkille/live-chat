@@ -78,7 +78,7 @@ export function E2ERecoveryPanel() {
   return (
     <View style={styles.card}>
       <View style={styles.headingRow}>
-        <Ionicons name="key-outline" size={18} color={palette.text} />
+        <Ionicons name="key-outline" size={18} color={palette.primary} />
         <Text style={styles.title}>
           {needsSetup
             ? "Set up key recovery"
@@ -162,12 +162,9 @@ export function E2ERecoveryPanel() {
 const createStyles = (palette: ReturnType<typeof useAppTheme>["palette"]) =>
   StyleSheet.create({
     card: {
-      marginTop: 12,
       padding: 16,
       borderRadius: 12,
-      borderWidth: 1,
-      borderColor: palette.divider,
-      backgroundColor: palette.card,
+      backgroundColor: palette.surface,
       gap: 10,
     },
     headingRow: { flexDirection: "row", alignItems: "center", gap: 8 },
@@ -176,7 +173,7 @@ const createStyles = (palette: ReturnType<typeof useAppTheme>["palette"]) =>
     primaryButton: {
       minHeight: 48,
       justifyContent: "center",
-      borderRadius: 10,
+      borderRadius: 12,
       backgroundColor: palette.primary,
       paddingVertical: 12,
       alignItems: "center",

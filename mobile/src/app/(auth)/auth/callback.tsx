@@ -97,9 +97,9 @@ const createStyles = (palette: ReturnType<typeof useAppTheme>["palette"]) =>
     },
     title: {
       color: palette.text,
-      fontSize: 24,
+      fontSize: 28,
       fontWeight: "700",
-      letterSpacing: -0.3,
+      letterSpacing: -0.4,
     },
     message: {
       color: palette.textMuted,
@@ -114,7 +114,7 @@ const createStyles = (palette: ReturnType<typeof useAppTheme>["palette"]) =>
       justifyContent: "center",
       paddingHorizontal: 20,
       paddingVertical: 12,
-      borderRadius: 10,
+      borderRadius: 12,
       backgroundColor: palette.primary,
     },
     buttonText: {

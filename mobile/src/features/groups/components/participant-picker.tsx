@@ -104,8 +104,8 @@ const createStyles = (palette: ReturnType<typeof useAppTheme>["palette"]) =>
       paddingVertical: 8,
       borderWidth: 1,
       borderColor: palette.input,
-      borderRadius: 10,
-      backgroundColor: palette.surfaceMuted,
+      borderRadius: 12,
+      backgroundColor: palette.surfaceRaised,
     },
     searchInput: {
       flex: 1,
@@ -115,8 +115,8 @@ const createStyles = (palette: ReturnType<typeof useAppTheme>["palette"]) =>
     },
     hint: {
       color: palette.textMuted,
-      fontSize: 16,
-      lineHeight: 24,
+      fontSize: 14,
+      lineHeight: 20,
       paddingVertical: 8,
     },
     statusRow: {
@@ -127,9 +127,8 @@ const createStyles = (palette: ReturnType<typeof useAppTheme>["palette"]) =>
     },
     error: { color: palette.danger, fontSize: 14, paddingVertical: 8 },
     results: {
-      borderWidth: 1,
-      borderColor: palette.divider,
-      borderRadius: 10,
+      borderRadius: 12,
       overflow: "hidden",
+      backgroundColor: palette.surface,
     },
   });

@@ -32,8 +32,6 @@ const ENDED_LABELS: Record<string, string> = {
   error: "Call failed",
 };
 
-const ACCEPT_GREEN = "#16a34a";
-
 function useElapsed(startedAt: number | null): string {
   const [now, setNow] = useState(() => Date.now());
 
@@ -156,9 +154,15 @@ function CallControl({
     variant === "danger"
       ? palette.danger
       : variant === "accept"
-        ? ACCEPT_GREEN
+        ? palette.success
         : palette.surface;
-  const tint = color ?? (variant === "default" ? palette.text : "#fff");
+  const tint =
+    color ??
+    (variant === "danger"
+      ? palette.dangerText
+      : variant === "accept"
+        ? palette.successText
+        : palette.text);
 
   return (
     <View style={styles.controlItem}>

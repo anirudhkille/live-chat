@@ -10,13 +10,16 @@ export function callDirection(
   return log.callerId === currentUserId ? "outgoing" : "incoming";
 }
 
-export function callStatusLabel(log: Pick<CallLog, "status">): string | null {
+export function callStatusLabel(
+  log: Pick<CallLog, "status" | "type">,
+): string | null {
   if (log.status === "completed") return null;
-  return log.status === "declined" ? "Declined" : "Missed";
+  const kind = log.type === "video" ? "video call" : "call";
+  return log.status === "missed" ? `Missed ${kind}` : `Declined ${kind}`;
 }
 
 export function callTone(log: Pick<CallLog, "status">): CallTone {
-  return log.status === "completed" ? "success" : "danger";
+  return log.status === "missed" ? "danger" : "success";
 }
 
 export function formatCallDuration(seconds: number): string {

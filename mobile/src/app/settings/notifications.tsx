@@ -201,7 +201,7 @@ const createStyles = (palette: ReturnType<typeof useAppTheme>["palette"]) =>
       justifyContent: "center",
       paddingHorizontal: 20,
       paddingVertical: 10,
-      borderRadius: 10,
+      borderRadius: 12,
       backgroundColor: palette.primary,
     },
     retryText: { color: palette.primaryText, fontSize: 16, fontWeight: "600" },

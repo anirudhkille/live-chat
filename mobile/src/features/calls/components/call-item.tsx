@@ -19,10 +19,12 @@ import type { CallType } from "../types";
 
 export function CallItem({
   log,
+  count = 1,
   currentUserId,
   onCall,
 }: {
   log: CallLog;
+  count?: number;
   currentUserId?: string;
   onCall: (log: CallLog, type: CallType) => void;
 }) {
@@ -34,13 +36,19 @@ export function CallItem({
   const tone = callTone(log);
   const statusLabel = callStatusLabel(log);
   const peer = log.callerId === currentUserId ? log.callee : log.caller;
-  const toneColor = tone === "danger" ? palette.danger : palette.success;
-  const icon =
-    log.type === "video"
-      ? "videocam"
-      : direction === "outgoing"
-        ? "arrow-up"
-        : "arrow-down";
+  const isVideo = log.type === "video";
+  const isMissed = tone === "danger";
+  const accentColor = isMissed ? palette.danger : palette.textMuted;
+  const statusColor = isMissed ? palette.danger : palette.textMuted;
+
+  const completedLabel = isVideo
+    ? "Video"
+    : direction === "outgoing"
+      ? "Outgoing"
+      : "Incoming";
+  const detailLabel =
+    statusLabel ??
+    `${completedLabel} · ${formatCallDuration(log.durationSeconds)}`;
 
   return (
     <View style={styles.row}>
@@ -51,32 +59,36 @@ export function CallItem({
         accessibilityRole="button"
         accessibilityLabel={`Open conversation with ${peer?.name ?? "unknown"}`}
       >
-        <View style={styles.avatarWrap}>
-          <UserAvatar uri={peer?.avatar} name={peer?.name} size={48} />
-          <View
-            style={[styles.directionBadge, { borderColor: palette.background }]}
-          >
-            <Ionicons name={icon} size={12} color={toneColor} />
-          </View>
-        </View>
+        <UserAvatar uri={peer?.avatar} name={peer?.name} size={48} />
 
         <View style={styles.body}>
           <View style={styles.titleRow}>
-            <Text style={styles.name} numberOfLines={1}>
+            <Text
+              style={[styles.name, isMissed && { color: palette.danger }]}
+              numberOfLines={1}
+            >
               {peer?.name ?? "Unknown"}
+              {count > 1 ? ` (${count})` : ""}
             </Text>
             <Text style={styles.time}>{formatCallTime(log.startedAt)}</Text>
           </View>
-          {statusLabel ? (
-            <Text style={styles.dangerText} numberOfLines={1}>
-              {statusLabel}
+          <View style={styles.metaRow}>
+            <Ionicons
+              name={
+                direction === "outgoing"
+                  ? "arrow-up-outline"
+                  : "arrow-down-outline"
+              }
+              size={14}
+              color={accentColor}
+            />
+            <Text
+              style={[styles.meta, { color: statusColor }]}
+              numberOfLines={1}
+            >
+              {detailLabel}
             </Text>
-          ) : (
-            <Text style={styles.meta} numberOfLines={1}>
-              {log.type === "video" ? "Video" : "Voice"} ·{" "}
-              {formatCallDuration(log.durationSeconds)}
-            </Text>
-          )}
+          </View>
         </View>
       </TouchableOpacity>
 
@@ -88,9 +100,9 @@ export function CallItem({
         accessibilityLabel={`Call ${peer?.name ?? "back"}`}
       >
         <Ionicons
-          name={log.type === "video" ? "videocam" : "call"}
-          size={20}
-          color={toneColor}
+          name={isVideo ? "videocam-outline" : "call-outline"}
+          size={24}
+          color={palette.primary}
         />
       </TouchableOpacity>
     </View>
@@ -102,7 +114,7 @@ const createStyles = (palette: ReturnType<typeof useAppTheme>["palette"]) =>
     row: {
       flexDirection: "row",
       alignItems: "center",
-      paddingRight: 16,
+      paddingRight: 12,
     },
     main: {
       flex: 1,
@@ -113,20 +125,7 @@ const createStyles = (palette: ReturnType<typeof useAppTheme>["palette"]) =>
       paddingLeft: 16,
       paddingVertical: 12,
     },
-    avatarWrap: { position: "relative" },
-    directionBadge: {
-      position: "absolute",
-      right: -2,
-      bottom: -2,
-      width: 22,
-      height: 22,
-      borderRadius: 11,
-      borderWidth: 2,
-      alignItems: "center",
-      justifyContent: "center",
-      backgroundColor: palette.background,
-    },
-    body: { flex: 1, gap: 3 },
+    body: { flex: 1, gap: 4 },
     titleRow: {
       flexDirection: "row",
       alignItems: "center",
@@ -140,18 +139,12 @@ const createStyles = (palette: ReturnType<typeof useAppTheme>["palette"]) =>
       fontWeight: "600",
     },
     time: { color: palette.textMuted, fontSize: 12 },
-    meta: { color: palette.textMuted, fontSize: 14 },
-    dangerText: {
-      color: palette.danger,
-      fontSize: 14,
-      fontWeight: "600",
-    },
+    metaRow: { flexDirection: "row", alignItems: "center", gap: 4 },
+    meta: { fontSize: 14, flexShrink: 1 },
     callButton: {
       width: 44,
       height: 44,
       alignItems: "center",
       justifyContent: "center",
-      borderRadius: 22,
-      backgroundColor: palette.surfaceMuted,
     },
   });

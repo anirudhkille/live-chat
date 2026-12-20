@@ -31,18 +31,14 @@ export function AuthCard({ title, description, children }: AuthCardProps) {
         keyboardShouldPersistTaps="handled"
       >
         <View style={styles.wrap}>
-          <View style={styles.brand}>
-            <BrandLogo />
+          <BrandLogo size={56} />
+          <View style={styles.header}>
+            <Text style={styles.title}>{title}</Text>
+            {description ? (
+              <Text style={styles.description}>{description}</Text>
+            ) : null}
           </View>
-          <View style={styles.card}>
-            <View style={styles.header}>
-              <Text style={styles.title}>{title}</Text>
-              {description ? (
-                <Text style={styles.description}>{description}</Text>
-              ) : null}
-            </View>
-            <View style={styles.content}>{children}</View>
-          </View>
+          <View style={styles.content}>{children}</View>
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -62,30 +58,19 @@ const createStyles = (palette: ReturnType<typeof useAppTheme>["palette"]) =>
     },
     wrap: {
       width: "100%",
-      maxWidth: 384,
+      maxWidth: 400,
       alignSelf: "center",
-      gap: 20,
-    },
-    brand: {
-      alignItems: "center",
-    },
-    card: {
-      width: "100%",
-      gap: 24,
-      padding: 24,
-      borderRadius: 12,
-      borderWidth: 1,
-      borderColor: palette.divider,
-      backgroundColor: palette.card,
+      gap: 32,
     },
     header: {
       gap: 8,
     },
     title: {
       color: palette.text,
-      fontSize: 24,
-      fontWeight: "600",
-      letterSpacing: -0.3,
+      fontSize: 28,
+      lineHeight: 36,
+      fontWeight: "700",
+      letterSpacing: -0.5,
     },
     description: {
       color: palette.textMuted,
@@ -93,6 +78,6 @@ const createStyles = (palette: ReturnType<typeof useAppTheme>["palette"]) =>
       lineHeight: 24,
     },
     content: {
-      gap: 14,
+      gap: 18,
     },
   });

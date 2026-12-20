@@ -11,6 +11,27 @@ type UserAvatarProps = {
   size?: number;
 };
 
+const TONES = {
+  light: [
+    { background: "#DCEBF4", foreground: "#0B4F6C" },
+    { background: "#F2E5D3", foreground: "#7A4A1D" },
+    { background: "#DDF0E4", foreground: "#1D5A3A" },
+    { background: "#E9E1F5", foreground: "#4B2E83" },
+    { background: "#F8DFEB", foreground: "#7A2352" },
+    { background: "#F7DDD6", foreground: "#7C2D22" },
+    { background: "#F5E8C8", foreground: "#6B5316" },
+  ],
+  dark: [
+    { background: "#1E3846", foreground: "#9BD4F0" },
+    { background: "#4B3727", foreground: "#E7C8AC" },
+    { background: "#1F3D2E", foreground: "#9ADBB5" },
+    { background: "#372A4F", foreground: "#CDB7F0" },
+    { background: "#4A2438", foreground: "#F0B5D0" },
+    { background: "#4B2D2A", foreground: "#F0B9B1" },
+    { background: "#473A1C", foreground: "#E9D28F" },
+  ],
+} as const;
+
 function getInitials(name?: string | null, email?: string | null) {
   const trimmed = name?.trim();
   if (trimmed) {
@@ -25,11 +46,21 @@ function getInitials(name?: string | null, email?: string | null) {
   return local ? local.slice(0, 2).toUpperCase() : "?";
 }
 
+function toneIndex(seed: string, count: number) {
+  let hash = 0;
+  for (let index = 0; index < seed.length; index += 1) {
+    hash = (hash * 31 + seed.charCodeAt(index)) >>> 0;
+  }
+  return hash % count;
+}
+
 export function UserAvatar({ uri, name, email, size = 40 }: UserAvatarProps) {
-  const { palette } = useAppTheme();
+  const { palette, scheme } = useAppTheme();
   const [failedUri, setFailedUri] = useState<string | null>(null);
   const showImage = Boolean(uri) && failedUri !== uri;
   const initials = getInitials(name, email);
+  const tones = TONES[scheme];
+  const tone = tones[toneIndex(`${name ?? ""}${email ?? ""}`, tones.length)];
   const shape = {
     width: size,
     height: size,
@@ -41,14 +72,7 @@ export function UserAvatar({ uri, name, email, size = 40 }: UserAvatarProps) {
       <Image
         accessibilityLabel={name ? `${name}'s avatar` : "Avatar"}
         source={{ uri: uri as string }}
-        style={[
-          styles.avatar,
-          shape,
-          {
-            backgroundColor: palette.surface,
-            borderColor: palette.divider,
-          },
-        ]}
+        style={[styles.avatar, shape, { backgroundColor: palette.surface }]}
         onError={() => setFailedUri(uri ?? null)}
       />
     );
@@ -57,21 +81,14 @@ export function UserAvatar({ uri, name, email, size = 40 }: UserAvatarProps) {
   return (
     <View
       accessibilityLabel={name ? `${name}'s avatar` : "Avatar"}
-      style={[
-        styles.fallback,
-        shape,
-        {
-          backgroundColor: palette.surface,
-          borderColor: palette.divider,
-        },
-      ]}
+      style={[styles.fallback, shape, { backgroundColor: tone.background }]}
     >
       <Text
         style={[
           styles.initial,
           {
-            color: palette.textMuted,
-            fontSize: Math.max(10, Math.round(size * 0.36)),
+            color: tone.foreground,
+            fontSize: Math.max(11, Math.round(size * 0.34)),
           },
         ]}
       >
@@ -82,11 +99,10 @@ export function UserAvatar({ uri, name, email, size = 40 }: UserAvatarProps) {
 }
 
 const styles = StyleSheet.create({
-  avatar: { resizeMode: "cover", borderWidth: 1 },
+  avatar: { resizeMode: "cover" },
   fallback: {
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 1,
   },
   initial: { fontWeight: "600", letterSpacing: 0.2 },
 });

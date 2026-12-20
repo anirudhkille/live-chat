@@ -7,6 +7,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useAppTheme } from "@/theme/use-app-theme";
 
 type IconName = ComponentProps<typeof Ionicons>["name"];
+type BadgeTone = "success" | "warning" | "muted";
 
 type SettingsSectionProps = {
   title: string;
@@ -30,6 +31,7 @@ type SettingsRowProps = {
   label: string;
   description?: string;
   value?: string;
+  badge?: { label: string; tone: BadgeTone };
   onPress?: () => void;
   right?: ReactNode;
   showDivider?: boolean;
@@ -41,6 +43,7 @@ export function SettingsRow({
   label,
   description,
   value,
+  badge,
   onPress,
   right,
   showDivider = true,
@@ -53,25 +56,51 @@ export function SettingsRow({
       <View style={styles.iconWrap}>
         <Ionicons
           name={icon}
-          size={18}
-          color={destructive ? palette.danger : palette.textMuted}
+          size={19}
+          color={destructive ? palette.danger : palette.primary}
         />
       </View>
       <View style={styles.body}>
-        <Text style={[styles.label, destructive && styles.destructive]}>
+        <Text
+          style={[styles.label, destructive && styles.destructive]}
+          numberOfLines={1}
+        >
           {label}
         </Text>
         {description ? (
-          <Text style={styles.description}>{description}</Text>
+          <Text style={styles.description} numberOfLines={2}>
+            {description}
+          </Text>
         ) : null}
       </View>
+      {badge ? (
+        <View
+          style={[
+            styles.badge,
+            badge.tone === "success" && styles.badgeSuccess,
+            badge.tone === "warning" && styles.badgeWarning,
+            badge.tone === "muted" && styles.badgeMuted,
+          ]}
+        >
+          <Text
+            style={[
+              styles.badgeText,
+              badge.tone === "success" && styles.badgeSuccessText,
+              badge.tone === "warning" && styles.badgeWarningText,
+              badge.tone === "muted" && styles.badgeMutedText,
+            ]}
+          >
+            {badge.label}
+          </Text>
+        </View>
+      ) : null}
       {value ? (
         <Text style={styles.value} numberOfLines={1}>
           {value}
         </Text>
       ) : null}
       {right ??
-        (onPress ? (
+        (!badge && onPress ? (
           <Ionicons
             name="chevron-forward"
             size={18}
@@ -125,7 +154,7 @@ export function SettingsSwitchRow({
   return (
     <View style={[styles.row, showDivider && styles.divider]}>
       <View style={styles.iconWrap}>
-        <Ionicons name={icon} size={18} color={palette.textMuted} />
+        <Ionicons name={icon} size={19} color={palette.primary} />
       </View>
       <View style={styles.body}>
         <Text style={styles.label}>{label}</Text>
@@ -138,7 +167,7 @@ export function SettingsSwitchRow({
         onValueChange={onValueChange}
         disabled={disabled}
         trackColor={{ false: palette.border, true: palette.primary }}
-        thumbColor={palette.card}
+        thumbColor={palette.surfaceRaised}
         ios_backgroundColor={palette.border}
         accessibilityLabel={label}
       />
@@ -148,30 +177,26 @@ export function SettingsSwitchRow({
 
 const createStyles = (palette: ReturnType<typeof useAppTheme>["palette"]) =>
   StyleSheet.create({
-    section: { gap: 10 },
+    section: { gap: 8 },
     sectionTitle: {
       color: palette.textMuted,
-      fontSize: 12,
-      fontWeight: "700",
-      letterSpacing: 0.6,
-      textTransform: "uppercase",
+      fontSize: 13,
+      fontWeight: "500",
       paddingHorizontal: 4,
     },
     card: {
-      borderWidth: 1,
-      borderColor: palette.divider,
       borderRadius: 12,
       overflow: "hidden",
-      backgroundColor: palette.card,
+      backgroundColor: palette.surface,
     },
     row: {
       flexDirection: "row",
       alignItems: "center",
-      minHeight: 56,
+      minHeight: 60,
       gap: 12,
-      paddingHorizontal: 16,
-      paddingVertical: 14,
-      backgroundColor: palette.card,
+      paddingHorizontal: 12,
+      paddingVertical: 12,
+      backgroundColor: palette.surface,
     },
     divider: {
       borderBottomWidth: StyleSheet.hairlineWidth,
@@ -180,14 +205,27 @@ const createStyles = (palette: ReturnType<typeof useAppTheme>["palette"]) =>
     iconWrap: {
       width: 36,
       height: 36,
-      borderRadius: 8,
+      borderRadius: 12,
       alignItems: "center",
       justifyContent: "center",
-      backgroundColor: palette.surface,
+      backgroundColor: palette.accent,
     },
-    body: { flex: 1, gap: 3 },
-    label: { color: palette.text, fontSize: 16, fontWeight: "500" },
+    body: { flex: 1, gap: 2 },
+    label: { color: palette.text, fontSize: 16, fontWeight: "600" },
     destructive: { color: palette.danger },
     description: { color: palette.textMuted, fontSize: 14, lineHeight: 20 },
     value: { color: palette.textMuted, fontSize: 14, maxWidth: 120 },
+    badge: {
+      borderRadius: 999,
+      paddingHorizontal: 10,
+      paddingVertical: 4,
+      backgroundColor: palette.surfaceRaised,
+    },
+    badgeSuccess: { backgroundColor: palette.successSurface },
+    badgeWarning: { backgroundColor: palette.warningSurface },
+    badgeMuted: { backgroundColor: palette.surfaceRaised },
+    badgeText: { color: palette.textMuted, fontSize: 12, fontWeight: "600" },
+    badgeSuccessText: { color: palette.success },
+    badgeWarningText: { color: palette.warning },
+    badgeMutedText: { color: palette.textMuted },
   });

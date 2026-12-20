@@ -306,7 +306,7 @@ export default function AppearanceScreen() {
                     activeOpacity={0.8}
                   >
                     {active ? (
-                      <Ionicons name="checkmark" size={16} color="#022c22" />
+                      <Ionicons name="checkmark" size={18} color="#052E16" />
                     ) : null}
                   </TouchableOpacity>
                 );
@@ -365,9 +365,7 @@ const createStyles = (palette: ReturnType<typeof useAppTheme>["palette"]) =>
     wallpaperBody: { padding: 14, gap: 12 },
     preview: {
       height: 150,
-      borderRadius: 10,
-      borderWidth: 1,
-      borderColor: palette.divider,
+      borderRadius: 12,
       alignItems: "center",
       justifyContent: "center",
       overflow: "hidden",
@@ -380,20 +378,16 @@ const createStyles = (palette: ReturnType<typeof useAppTheme>["palette"]) =>
       right: 10,
       width: 44,
       height: 44,
-      borderRadius: 22,
+      borderRadius: 999,
       alignItems: "center",
       justifyContent: "center",
-      borderWidth: 1,
-      borderColor: palette.divider,
-      backgroundColor: palette.card,
+      backgroundColor: palette.surfaceRaised,
     },
     swatches: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
     swatch: {
       width: 44,
       height: 44,
-      borderRadius: 10,
-      borderWidth: 1,
-      borderColor: palette.border,
+      borderRadius: 999,
       alignItems: "center",
       justifyContent: "center",
     },
@@ -404,10 +398,8 @@ const createStyles = (palette: ReturnType<typeof useAppTheme>["palette"]) =>
       justifyContent: "center",
       gap: 8,
       minHeight: 48,
-      borderRadius: 10,
-      borderWidth: 1,
-      borderColor: palette.border,
-      backgroundColor: palette.surfaceMuted,
+      borderRadius: 12,
+      backgroundColor: palette.surfaceRaised,
     },
     uploadText: { color: palette.text, fontSize: 16, fontWeight: "600" },
     error: { color: palette.danger, fontSize: 14 },
@@ -416,17 +408,17 @@ const createStyles = (palette: ReturnType<typeof useAppTheme>["palette"]) =>
       justifyContent: "center",
       paddingHorizontal: 20,
       paddingVertical: 10,
-      borderRadius: 10,
+      borderRadius: 12,
       backgroundColor: palette.primary,
     },
     retryText: { color: palette.primaryText, fontSize: 16, fontWeight: "600" },
     saveButton: {
       minHeight: 48,
-      borderRadius: 10,
+      borderRadius: 12,
       alignItems: "center",
       justifyContent: "center",
       backgroundColor: palette.primary,
     },
     saveButtonDisabled: { opacity: 0.5 },
-    saveText: { color: palette.primaryText, fontSize: 16, fontWeight: "700" },
+    saveText: { color: palette.primaryText, fontSize: 16, fontWeight: "600" },
   });

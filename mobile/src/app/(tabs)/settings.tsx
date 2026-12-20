@@ -15,9 +15,7 @@ import {
   SettingsRow,
   SettingsSection,
 } from "@/features/settings/components/settings-row";
-import { E2ERecoveryPanel } from "@/features/e2e/components/e2e-recovery-panel";
 import { useE2EIdentity } from "@/features/e2e/hooks/use-e2e-identity";
-import { formatFingerprint } from "@/features/e2e/lib/fingerprint";
 import { UserAvatar } from "@/features/groups/components/user-avatar";
 import { logout } from "@/lib/session";
 import { useAuthStore } from "@/store/auth-store";
@@ -35,16 +33,7 @@ export default function SettingsScreen() {
   const styles = useMemo(() => createStyles(palette), [palette]);
   const [loggingOut, setLoggingOut] = useState(false);
   const user = useAuthStore((s) => s.user);
-  const { status: e2eStatus, publicKey } = useE2EIdentity();
-
-  const e2eDescription =
-    e2eStatus === "ready"
-      ? "End-to-end encryption is active for conversations on this device."
-      : e2eStatus === "loading"
-        ? "Checking encryption keys…"
-        : e2eStatus === "server-key-missing-local"
-          ? "Restore your keys below or reset them to start fresh on this device."
-          : "Encryption setup is unavailable. Messages can't be sent until it is restored.";
+  const { status: e2eStatus, recoveryAvailable } = useE2EIdentity();
 
   const e2eValue =
     e2eStatus === "ready"
@@ -53,7 +42,8 @@ export default function SettingsScreen() {
         ? "Checking"
         : "Unavailable";
 
-  const fingerprint = publicKey ? formatFingerprint(publicKey) : null;
+  const recoveryLabel =
+    e2eStatus === "ready" && recoveryAvailable ? "Enabled" : "Set up";
 
   const onLogout = () => {
     if (loggingOut) return;
@@ -94,7 +84,7 @@ export default function SettingsScreen() {
         <UserAvatar
           uri={user?.avatar}
           name={user?.name ?? user?.email}
-          size={60}
+          size={56}
         />
         <View style={styles.profileBody}>
           <Text style={styles.profileName} numberOfLines={1}>
@@ -111,14 +101,14 @@ export default function SettingsScreen() {
         <SettingsRow
           icon="color-palette-outline"
           label="Appearance"
-          description="Choose a light, dark, or system theme"
+          description="Theme and chat wallpaper"
           value={THEME_LABELS[preference]}
           onPress={() => router.push("/settings/appearance")}
         />
         <SettingsRow
           icon="notifications-outline"
           label="Notifications"
-          description="Push notifications and privacy"
+          description="Push alerts and privacy"
           onPress={() => router.push("/settings/notifications")}
           showDivider={false}
         />
@@ -128,21 +118,28 @@ export default function SettingsScreen() {
         <SettingsRow
           icon="shield-checkmark-outline"
           label="Security & encryption"
-          description={e2eDescription}
-          value={e2eValue}
-          showDivider={Boolean(fingerprint)}
+          description="End-to-end encrypted"
+          badge={{
+            label: e2eValue,
+            tone: e2eStatus === "ready" ? "success" : "warning",
+          }}
+          onPress={() => router.push("/settings/security")}
         />
-        {fingerprint ? (
-          <SettingsRow
-            icon="finger-print-outline"
-            label="Your key fingerprint"
-            description={`SHA-256 fingerprint of your public key: ${fingerprint}. Compare it with a contact over another channel to verify your encryption.`}
-            showDivider={false}
-          />
-        ) : null}
+        <SettingsRow
+          icon="key-outline"
+          label="Key recovery"
+          description="Recover encrypted messages on a new device"
+          badge={{
+            label: recoveryLabel,
+            tone:
+              e2eStatus === "ready" && recoveryAvailable
+                ? "success"
+                : "warning",
+          }}
+          onPress={() => router.push("/settings/security")}
+          showDivider={false}
+        />
       </SettingsSection>
-
-      <E2ERecoveryPanel />
 
       <TouchableOpacity
         style={[styles.logoutButton, loggingOut && styles.logoutDisabled]}
@@ -155,12 +152,14 @@ export default function SettingsScreen() {
         {loggingOut ? (
           <ActivityIndicator color={palette.danger} size="small" />
         ) : (
-          <Ionicons name="log-out-outline" size={18} color={palette.danger} />
+          <Ionicons name="log-out-outline" size={20} color={palette.danger} />
         )}
         <Text style={styles.logoutText}>
           {loggingOut ? "Logging out…" : "Log out"}
         </Text>
       </TouchableOpacity>
+
+      <Text style={styles.version}>Live Chat · v1.0.0</Text>
     </ScrollView>
   );
 }
@@ -168,32 +167,35 @@ export default function SettingsScreen() {
 const createStyles = (palette: ReturnType<typeof useAppTheme>["palette"]) =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: palette.background },
-    content: { padding: 16, paddingBottom: 32, gap: 24 },
+    content: { padding: 16, paddingBottom: 40, gap: 24 },
     profileCard: {
       flexDirection: "row",
       alignItems: "center",
       gap: 14,
-      minHeight: 88,
-      padding: 16,
+      minHeight: 84,
+      padding: 14,
       borderRadius: 12,
-      borderWidth: 1,
-      borderColor: palette.divider,
-      backgroundColor: palette.card,
+      backgroundColor: palette.surface,
     },
     profileBody: { flex: 1, gap: 2 },
-    profileName: { color: palette.text, fontSize: 18, fontWeight: "600" },
+    profileName: { color: palette.text, fontSize: 16, fontWeight: "600" },
     profileEmail: { color: palette.textMuted, fontSize: 14 },
     logoutButton: {
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "center",
+      alignSelf: "center",
       gap: 8,
-      minHeight: 48,
-      borderRadius: 10,
-      borderWidth: 1,
-      borderColor: palette.danger,
-      backgroundColor: palette.card,
+      minHeight: 44,
+      paddingHorizontal: 16,
+      marginTop: 4,
     },
     logoutText: { color: palette.danger, fontSize: 16, fontWeight: "600" },
     logoutDisabled: { opacity: 0.6 },
+    version: {
+      color: palette.textMuted,
+      fontSize: 13,
+      textAlign: "center",
+      marginTop: -12,
+    },
   });

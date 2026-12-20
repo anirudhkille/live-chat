@@ -75,7 +75,6 @@ import {
 import { useAuthStore } from "@/store/auth-store";
 import { formatRelativeTime } from "@/lib/datetime";
 import { useAppTheme } from "@/theme/use-app-theme";
-import { fonts } from "@/theme/typography";
 import {
   getApiErrorMessage,
   type Attachment,
@@ -221,7 +220,7 @@ function ChatHeaderTitle() {
       : conversation.isOnline
         ? "online"
         : conversation.lastOnlineAt
-          ? `last seen ${formatRelativeTime(conversation.lastOnlineAt)}`
+          ? formatRelativeTime(conversation.lastOnlineAt)
           : (conversation.email ?? "")
     : "";
 
@@ -232,7 +231,7 @@ function ChatHeaderTitle() {
           uri={conversation.photoUrl}
           name={conversation.name}
           email={conversation.email}
-          size={40}
+          size={36}
         />
       ) : null}
       <View style={{ flexShrink: 1 }}>
@@ -240,8 +239,8 @@ function ChatHeaderTitle() {
           numberOfLines={1}
           style={{
             color: palette.text,
-            fontFamily: fonts.semibold,
-            fontSize: 17,
+            fontSize: 16,
+            fontWeight: "600",
           }}
         >
           {title}
@@ -253,8 +252,8 @@ function ChatHeaderTitle() {
               color: conversation?.isOnline
                 ? palette.success
                 : palette.textMuted,
-              fontFamily: fonts.regular,
-              fontSize: 12,
+              fontSize: 13,
+              fontWeight: "500",
             }}
           >
             {subtitle}
@@ -1387,10 +1386,13 @@ export default function ChatScreen() {
 
             {item.replyTo ? (
               <View style={styles.replyPreview}>
-                <Text style={styles.replyName}>
+                <Text style={[styles.replyName, own && styles.metaOwn]}>
                   {item.replyTo.senderName ?? "Message"}
                 </Text>
-                <Text style={styles.replyText} numberOfLines={1}>
+                <Text
+                  style={[styles.replyText, own && styles.metaOwn]}
+                  numberOfLines={1}
+                >
                   {item.replyTo.deleted
                     ? "Message deleted"
                     : item.replyTo.encrypted
@@ -1468,15 +1470,17 @@ export default function ChatScreen() {
             ) : null}
 
             <View style={styles.metaRow}>
-              {edited ? <Text style={styles.meta}>edited</Text> : null}
-              <Text style={styles.meta}>
+              {edited ? (
+                <Text style={[styles.meta, own && styles.metaOwn]}>edited</Text>
+              ) : null}
+              <Text style={[styles.meta, own && styles.metaOwn]}>
                 {new Date(item.createdAt).toLocaleTimeString([], {
                   hour: "2-digit",
                   minute: "2-digit",
                 })}
               </Text>
               {own ? (
-                <Text style={styles.meta}>
+                <Text style={[styles.meta, styles.metaOwn]}>
                   {item.readAt ? "Read ✓✓" : "Sent ✓"}
                 </Text>
               ) : null}
@@ -1814,20 +1818,33 @@ export default function ChatScreen() {
             value={text}
             onChangeText={handleChangeText}
             multiline
+            accessibilityLabel="Message"
           />
           <TouchableOpacity
             style={[
               styles.sendButton,
+              !editing && styles.sendButtonIcon,
               sendDisabled && styles.sendButtonDisabled,
             ]}
             onPress={() => {
               void handleSend();
             }}
             disabled={sendDisabled}
+            accessibilityRole="button"
+            accessibilityLabel={editing ? "Save message" : "Send message"}
+            accessibilityState={{ disabled: sendDisabled }}
           >
-            <Text style={styles.sendText}>
-              {editing ? "Save" : sendMutation.isPending ? "…" : "Send"}
-            </Text>
+            {editing ? (
+              <Text style={styles.sendText}>
+                {sendMutation.isPending ? "…" : "Save"}
+              </Text>
+            ) : (
+              <Ionicons
+                name="paper-plane-outline"
+                size={20}
+                color={palette.primaryText}
+              />
+            )}
           </TouchableOpacity>
         </View>
       )}
@@ -1844,7 +1861,7 @@ const createStyles = (palette: Palette) =>
     e2eNotice: {
       paddingHorizontal: 16,
       paddingVertical: 10,
-      borderBottomWidth: 1,
+      borderBottomWidth: StyleSheet.hairlineWidth,
       borderBottomColor: palette.divider,
       backgroundColor: palette.surfaceMuted,
     },
@@ -1863,7 +1880,6 @@ const createStyles = (palette: Palette) =>
     },
     bubbleOther: {
       backgroundColor: palette.surface,
-      borderColor: palette.divider,
     },
     bubbleOwn: { backgroundColor: palette.primary },
     bubbleSelected: { borderColor: palette.primary },
@@ -1874,11 +1890,11 @@ const createStyles = (palette: Palette) =>
     },
     content: { color: palette.text, fontSize: 16, lineHeight: 22 },
     contentOwn: { color: palette.primaryText },
-    deletedContent: { fontStyle: "italic", opacity: 0.7 },
-    decryptionPlaceholder: { fontStyle: "italic", opacity: 0.7 },
+    deletedContent: { fontStyle: "italic" },
+    decryptionPlaceholder: { fontStyle: "italic" },
     attachments: { gap: 6 },
     attachmentImage: {
-      borderRadius: 10,
+      borderRadius: 12,
       backgroundColor: palette.surfaceMuted,
     },
     fileAttachment: {
@@ -1887,8 +1903,6 @@ const createStyles = (palette: Palette) =>
       gap: 10,
       padding: 12,
       borderRadius: 12,
-      borderWidth: 1,
-      borderColor: palette.divider,
       backgroundColor: palette.surfaceMuted,
     },
     fileAttachmentIcon: { fontSize: 18 },
@@ -1906,8 +1920,6 @@ const createStyles = (palette: Palette) =>
       minWidth: 220,
       padding: 12,
       borderRadius: 12,
-      borderWidth: 1,
-      borderColor: palette.divider,
       backgroundColor: palette.surfaceMuted,
     },
     audioPlayButton: {
@@ -1939,6 +1951,7 @@ const createStyles = (palette: Palette) =>
       flexWrap: "wrap",
     },
     meta: { color: palette.textMuted, fontSize: 12 },
+    metaOwn: { color: palette.primaryText },
     replyPreview: {
       borderLeftWidth: 3,
       borderLeftColor: palette.textMuted,
@@ -1953,18 +1966,16 @@ const createStyles = (palette: Palette) =>
     replyText: { color: palette.textMuted, fontSize: 14 },
     reactions: { flexDirection: "row", flexWrap: "wrap", gap: 4 },
     reactionChip: {
-      backgroundColor: palette.background,
-      borderRadius: 10,
+      backgroundColor: palette.surfaceRaised,
+      borderRadius: 999,
       paddingHorizontal: 8,
       paddingVertical: 4,
     },
-    reactionChipMine: { borderWidth: 1, borderColor: palette.primary },
+    reactionChipMine: { backgroundColor: palette.accent },
     reactionText: { fontSize: 14, color: palette.text },
     actions: {
       backgroundColor: palette.surfaceMuted,
-      borderRadius: 10,
-      borderWidth: 1,
-      borderColor: palette.divider,
+      borderRadius: 12,
       padding: 8,
       gap: 8,
     },
@@ -1987,7 +1998,7 @@ const createStyles = (palette: Palette) =>
       gap: 10,
       paddingHorizontal: 16,
       paddingVertical: 10,
-      borderTopWidth: 1,
+      borderTopWidth: StyleSheet.hairlineWidth,
       borderTopColor: palette.divider,
       backgroundColor: palette.surfaceMuted,
     },
@@ -2020,7 +2031,7 @@ const createStyles = (palette: Palette) =>
       paddingHorizontal: 16,
       paddingTop: 10,
       backgroundColor: palette.background,
-      borderTopWidth: 1,
+      borderTopWidth: StyleSheet.hairlineWidth,
       borderTopColor: palette.divider,
     },
     attachmentChip: {
@@ -2030,14 +2041,12 @@ const createStyles = (palette: Palette) =>
       maxWidth: "100%",
       padding: 8,
       borderRadius: 12,
-      borderWidth: 1,
-      borderColor: palette.border,
       backgroundColor: palette.surfaceMuted,
     },
     attachmentThumb: {
       width: 44,
       height: 44,
-      borderRadius: 8,
+      borderRadius: 12,
       alignItems: "center",
       justifyContent: "center",
       backgroundColor: palette.surface,
@@ -2063,9 +2072,6 @@ const createStyles = (palette: Palette) =>
       alignItems: "center",
       justifyContent: "center",
       borderRadius: 12,
-      borderWidth: 1,
-      borderColor: palette.border,
-      backgroundColor: palette.surfaceMuted,
     },
     attachButtonDisabled: { opacity: 0.45 },
     attachText: {
@@ -2080,7 +2086,7 @@ const createStyles = (palette: Palette) =>
       gap: 10,
       paddingHorizontal: 16,
       paddingVertical: 12,
-      borderTopWidth: 1,
+      borderTopWidth: StyleSheet.hairlineWidth,
       borderTopColor: palette.divider,
       backgroundColor: palette.surfaceMuted,
     },
@@ -2090,10 +2096,7 @@ const createStyles = (palette: Palette) =>
       justifyContent: "center",
       paddingHorizontal: 16,
       paddingVertical: 10,
-      borderRadius: 10,
-      borderWidth: 1,
-      borderColor: palette.border,
-      backgroundColor: palette.background,
+      borderRadius: 12,
     },
     recordingCancelText: {
       color: palette.text,
@@ -2124,7 +2127,7 @@ const createStyles = (palette: Palette) =>
       minHeight: 44,
       paddingHorizontal: 18,
       paddingVertical: 10,
-      borderRadius: 10,
+      borderRadius: 12,
       flexDirection: "row",
       gap: 6,
       alignItems: "center",
@@ -2139,9 +2142,10 @@ const createStyles = (palette: Palette) =>
     inputRow: {
       flexDirection: "row",
       alignItems: "flex-end",
-      gap: 10,
-      padding: 12,
-      borderTopWidth: 1,
+      gap: 8,
+      paddingHorizontal: 12,
+      paddingVertical: 10,
+      borderTopWidth: StyleSheet.hairlineWidth,
       borderTopColor: palette.divider,
       backgroundColor: palette.background,
     },
@@ -2149,24 +2153,30 @@ const createStyles = (palette: Palette) =>
       flex: 1,
       maxHeight: 120,
       minHeight: 44,
-      borderWidth: 1,
-      borderColor: palette.input,
       borderRadius: 12,
       paddingHorizontal: 14,
       paddingVertical: 11,
       color: palette.text,
-      backgroundColor: palette.surfaceMuted,
+      backgroundColor: palette.surface,
       fontSize: 16,
       lineHeight: 22,
     },
     sendButton: {
       minHeight: 44,
       backgroundColor: palette.primary,
-      paddingHorizontal: 20,
+      paddingHorizontal: 16,
       paddingVertical: 11,
       borderRadius: 12,
       alignItems: "center",
       justifyContent: "center",
+    },
+    sendButtonIcon: {
+      width: 44,
+      height: 44,
+      minHeight: 44,
+      paddingHorizontal: 0,
+      paddingVertical: 0,
+      borderRadius: 999,
     },
     sendButtonDisabled: { opacity: 0.45 },
     sendText: {
