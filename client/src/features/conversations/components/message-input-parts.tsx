@@ -150,18 +150,7 @@ export function ComposerForm({
         />
       ) : (
         <>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            aria-label="Add image"
-            onClick={() => fileInputRef.current?.click()}
-            disabled={isUploading}
-            className="text-muted-foreground shrink-0"
-          >
-            <Paperclip className="h-5 w-5" aria-hidden="true" />
-          </Button>
-          <div className="bg-muted focus-within:ring-ring flex flex-1 items-end gap-1 rounded-xl p-1.5 transition-shadow focus-within:ring-2">
+          <div className="bg-muted focus-within:ring-ring flex min-h-11 flex-1 items-end rounded-full pr-1 transition-shadow focus-within:ring-2">
             <textarea
               ref={textareaRef}
               value={draft}
@@ -171,8 +160,19 @@ export function ComposerForm({
               rows={1}
               disabled={sendPending}
               aria-label="Message"
-              className="placeholder:text-muted-foreground text-foreground min-w-0 flex-1 resize-none bg-transparent px-3 py-2 text-base outline-none disabled:cursor-not-allowed disabled:opacity-50"
+              className="placeholder:text-muted-foreground text-foreground min-h-11 min-w-0 flex-1 resize-none bg-transparent px-4 py-2.5 text-base leading-6 outline-none disabled:cursor-not-allowed disabled:opacity-50"
             />
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label="Add image"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={isUploading}
+              className="text-muted-foreground shrink-0 rounded-full"
+            >
+              <Paperclip className="h-5 w-5" aria-hidden="true" />
+            </Button>
           </div>
           {canSend ? (
             <Button
@@ -180,7 +180,7 @@ export function ComposerForm({
               size="icon"
               aria-label="Send message"
               disabled={sendPending || isUploading}
-              className="shrink-0"
+              className="shrink-0 rounded-full"
             >
               {sendPending ? (
                 <Spinner size="sm" />
@@ -191,12 +191,11 @@ export function ComposerForm({
           ) : (
             <Button
               type="button"
-              variant="outline"
               size="icon"
               aria-label="Record voice message"
               onClick={onVoiceOpen}
               disabled={isUploading || sendPending}
-              className="shrink-0"
+              className="shrink-0 rounded-full"
             >
               <Mic className="h-5 w-5" aria-hidden="true" />
             </Button>

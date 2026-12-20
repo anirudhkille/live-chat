@@ -47,6 +47,37 @@ function fromBase64Url(value: string): Uint8Array {
   return base64ToBytes(base64 + padding);
 }
 
+function passkeyErrorMessage(
+  error: unknown,
+  action: "create" | "restore",
+): string {
+  const raw = error instanceof Error ? error.message : String(error);
+  const message = raw.trim();
+
+  if (/UserCancelled|cancel/i.test(message)) {
+    return action === "create"
+      ? "Passkey setup was cancelled."
+      : "Passkey verification was cancelled.";
+  }
+  if (/NotSupported|NotConfigured|unsupported/i.test(message)) {
+    return "Passkey recovery isn't available on this device. Set up a screen lock or try a device that supports passkeys.";
+  }
+  if (/NoCredentials|no credentials/i.test(message)) {
+    return "No passkey was found for this account on this device.";
+  }
+  if (/Interrupted/i.test(message)) {
+    return "Passkey verification was interrupted. Please try again.";
+  }
+  if (/DomError/i.test(message)) {
+    return action === "create"
+      ? "This device could not create a passkey for Live Chat. Try again or use another device."
+      : "This device could not verify the passkey for Live Chat. Try again or use another device.";
+  }
+  return action === "create"
+    ? "Could not create a passkey on this device."
+    : "Could not verify the passkey on this device.";
+}
+
 function getPrfOutput(clientExtensionResults: unknown): Uint8Array {
   const prf = (
     clientExtensionResults as {
@@ -68,25 +99,30 @@ async function getPasskeyPrfOutput(
   credentialId: string,
   salt: Uint8Array,
 ): Promise<Uint8Array> {
-  const assertion = await Passkeys.get({
-    challenge: toBase64Url(randomBytes(32)),
-    rpId: getRpId(),
-    allowCredentials: [
-      {
-        id: credentialId,
-        type: "public-key",
-        transports: ["internal"],
-      },
-    ],
-    userVerification: "required",
-    extensions: {
-      prf: {
-        eval: {
-          first: toBase64Url(salt),
+  let assertion: Awaited<ReturnType<typeof Passkeys.get>>;
+  try {
+    assertion = await Passkeys.get({
+      challenge: toBase64Url(randomBytes(32)),
+      rpId: getRpId(),
+      allowCredentials: [
+        {
+          id: credentialId,
+          type: "public-key",
+          transports: ["internal"],
+        },
+      ],
+      userVerification: "required",
+      extensions: {
+        prf: {
+          eval: {
+            first: toBase64Url(salt),
+          },
         },
       },
-    },
-  });
+    });
+  } catch (error) {
+    throw new Error(passkeyErrorMessage(error, "restore"), { cause: error });
+  }
 
   if (!assertion) {
     throw new Error("Passkey verification was cancelled.");
@@ -126,35 +162,40 @@ export async function createPasskeyRecovery(
 
   const salt = randomBytes(PRF_SALT_BYTES);
   const challenge = randomBytes(32);
-  const credential = await Passkeys.create({
-    challenge: toBase64Url(challenge),
-    rp: {
-      name: "Live Chat",
-      id: getRpId(),
-    },
-    user: {
-      id: toBase64Url(utf8ToBytes(user.id)),
-      name: user.email,
-      displayName: user.name || user.email,
-    },
-    pubKeyCredParams: [
-      { alg: -7, type: "public-key" },
-      { alg: -257, type: "public-key" },
-    ],
-    authenticatorSelection: {
-      authenticatorAttachment: "platform",
-      residentKey: "required",
-      userVerification: "required",
-    },
-    attestation: "none",
-    extensions: {
-      prf: {
-        eval: {
-          first: toBase64Url(salt),
+  let credential: Awaited<ReturnType<typeof Passkeys.create>>;
+  try {
+    credential = await Passkeys.create({
+      challenge: toBase64Url(challenge),
+      rp: {
+        name: "Live Chat",
+        id: getRpId(),
+      },
+      user: {
+        id: toBase64Url(utf8ToBytes(user.id)),
+        name: user.email,
+        displayName: user.name || user.email,
+      },
+      pubKeyCredParams: [
+        { alg: -7, type: "public-key" },
+        { alg: -257, type: "public-key" },
+      ],
+      authenticatorSelection: {
+        authenticatorAttachment: "platform",
+        residentKey: "required",
+        userVerification: "required",
+      },
+      attestation: "none",
+      extensions: {
+        prf: {
+          eval: {
+            first: toBase64Url(salt),
+          },
         },
       },
-    },
-  });
+    });
+  } catch (error) {
+    throw new Error(passkeyErrorMessage(error, "create"), { cause: error });
+  }
 
   if (!credential) {
     throw new Error("Passkey setup was cancelled.");

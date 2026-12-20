@@ -6,6 +6,7 @@ import {
   AppState,
   FlatList,
   Image,
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
   StyleSheet,
@@ -333,7 +334,26 @@ export default function ChatScreen() {
   const currentUser = useAuthStore((state) => state.user);
   const currentUserId = currentUser?.id;
 
+  const [keyboardVisible, setKeyboardVisible] = useState(false);
   const [text, setText] = useState("");
+
+  useEffect(() => {
+    const showEvent =
+      Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow";
+    const hideEvent =
+      Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide";
+    const showSubscription = Keyboard.addListener(showEvent, () =>
+      setKeyboardVisible(true),
+    );
+    const hideSubscription = Keyboard.addListener(hideEvent, () =>
+      setKeyboardVisible(false),
+    );
+    return () => {
+      showSubscription.remove();
+      hideSubscription.remove();
+    };
+  }, []);
+
   const [replyTo, setReplyTo] = useState<Message | null>(null);
   const [editing, setEditing] = useState<DisplayMessage | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -1342,6 +1362,14 @@ export default function ChatScreen() {
       sending ||
       sendMutation.isPending ||
       encryptionPendingForText;
+  const showSend =
+    Boolean(text.trim()) || hasPendingAttachments || Boolean(editing);
+  const attachDisabled =
+    !!editing ||
+    startingRecording ||
+    sendMutation.isPending ||
+    pendingAttachments.length >= MAX_ATTACHMENTS;
+  const actionDisabled = showSend ? sendDisabled : attachDisabled;
 
   const renderMessage = ({ item }: { item: DisplayMessage }) => {
     const own = item.senderId === currentUserId;
@@ -1554,14 +1582,24 @@ export default function ChatScreen() {
     );
   };
 
+  const visibleMessages = displayMessages.filter(
+    (message) => message.decryptionState !== "failed",
+  );
+
   return (
     <KeyboardAvoidingView
       style={[
         styles.container,
         wallpaperColor ? { backgroundColor: wallpaperColor } : null,
-        { paddingBottom: insets.bottom },
       ]}
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
+      behavior={Platform.OS === "web" ? undefined : "padding"}
+      keyboardVerticalOffset={
+        Platform.OS === "ios"
+          ? insets.top + 44
+          : Platform.OS === "android"
+            ? insets.top + 56
+            : 0
+      }
     >
       <Stack.Screen
         options={{
@@ -1580,274 +1618,265 @@ export default function ChatScreen() {
         />
       ) : null}
 
-      {e2eNotice ? (
-        <View style={styles.e2eNotice}>
-          <Text style={styles.e2eNoticeText}>{e2eNotice}</Text>
-        </View>
-      ) : null}
-
-      {messagesQuery.isLoading ? (
-        <View style={styles.center}>
-          <ActivityIndicator color={palette.primary} />
-        </View>
-      ) : (
-        <FlatList
-          data={displayMessages.filter(
-            (message) => message.decryptionState !== "failed",
-          )}
-          inverted
-          keyExtractor={(item) => item.id}
-          renderItem={renderMessage}
-          contentContainerStyle={styles.list}
-          onEndReachedThreshold={0.35}
-          onEndReached={() => {
-            if (
-              messagesQuery.hasNextPage &&
-              !messagesQuery.isFetchingNextPage
-            ) {
-              void messagesQuery.fetchNextPage();
-            }
-          }}
-          ListFooterComponent={
-            messagesQuery.isFetchingNextPage ? (
-              <ActivityIndicator
-                style={styles.pageLoader}
-                color={palette.textMuted}
-              />
-            ) : undefined
-          }
-          ListEmptyComponent={
-            <View style={styles.empty}>
-              <Text style={styles.emptyText}>No messages yet. Say hello.</Text>
-            </View>
-          }
-        />
-      )}
-
-      {typingLabel ? <Text style={styles.typing}>{typingLabel}</Text> : null}
-
-      {composerError ? (
-        <View style={styles.composerError}>
-          <Text style={styles.composerErrorText}>{composerError}</Text>
-        </View>
-      ) : encryptionPendingForText ? (
-        <Text style={styles.composerHint}>Loading encryption keys…</Text>
-      ) : null}
-
-      {editing || replyTo ? (
-        <View style={styles.composerContext}>
-          <View style={styles.composerContextBody}>
-            <Text style={styles.composerContextTitle}>
-              {editing
-                ? "Editing message"
-                : `Replying to ${replyTo?.sender?.name ?? "message"}`}
-            </Text>
-            {!editing && replyTo ? (
-              <Text style={styles.composerContextText} numberOfLines={1}>
-                {replyTo.deletedAt
-                  ? "Message deleted"
-                  : replyTo.cipherMeta
-                    ? "Encrypted message"
-                    : replyTo.content}
-              </Text>
-            ) : null}
+      <View
+        style={[
+          styles.chatBody,
+          !keyboardVisible && { paddingBottom: insets.bottom },
+        ]}
+      >
+        {e2eNotice ? (
+          <View style={styles.e2eNotice}>
+            <Text style={styles.e2eNoticeText}>{e2eNotice}</Text>
           </View>
-          <TouchableOpacity onPress={cancelComposerContext}>
-            <Text style={styles.cancel}>Cancel</Text>
-          </TouchableOpacity>
-        </View>
-      ) : null}
+        ) : null}
 
-      {pendingAttachments.length > 0 ? (
-        <View style={styles.attachmentStrip}>
-          {pendingAttachments.map((attachment) => (
-            <View key={attachment.id} style={styles.attachmentChip}>
-              {attachment.contentType.startsWith("image/") ? (
-                <Image
-                  source={{ uri: attachment.uri }}
-                  style={styles.attachmentThumb}
-                  resizeMode="cover"
+        {messagesQuery.isLoading ? (
+          <View style={styles.center}>
+            <ActivityIndicator color={palette.primary} />
+          </View>
+        ) : visibleMessages.length === 0 ? (
+          <View style={styles.empty}>
+            <Text style={styles.emptyText}>No messages yet. Say hello.</Text>
+          </View>
+        ) : (
+          <FlatList
+            data={visibleMessages}
+            inverted
+            keyExtractor={(item) => item.id}
+            renderItem={renderMessage}
+            contentContainerStyle={styles.list}
+            onEndReachedThreshold={0.35}
+            onEndReached={() => {
+              if (
+                messagesQuery.hasNextPage &&
+                !messagesQuery.isFetchingNextPage
+              ) {
+                void messagesQuery.fetchNextPage();
+              }
+            }}
+            ListFooterComponent={
+              messagesQuery.isFetchingNextPage ? (
+                <ActivityIndicator
+                  style={styles.pageLoader}
+                  color={palette.textMuted}
                 />
-              ) : (
-                <View style={styles.attachmentThumb}>
-                  <Ionicons
-                    name={
-                      attachment.contentType.startsWith("audio/")
-                        ? "mic-outline"
-                        : "document-outline"
-                    }
-                    size={20}
-                    color={palette.textMuted}
+              ) : undefined
+            }
+          />
+        )}
+
+        {typingLabel ? <Text style={styles.typing}>{typingLabel}</Text> : null}
+
+        {composerError ? (
+          <View style={styles.composerError}>
+            <Text style={styles.composerErrorText}>{composerError}</Text>
+          </View>
+        ) : encryptionPendingForText ? (
+          <Text style={styles.composerHint}>Loading encryption keys…</Text>
+        ) : null}
+
+        {editing || replyTo ? (
+          <View style={styles.composerContext}>
+            <View style={styles.composerContextBody}>
+              <Text style={styles.composerContextTitle}>
+                {editing
+                  ? "Editing message"
+                  : `Replying to ${replyTo?.sender?.name ?? "message"}`}
+              </Text>
+              {!editing && replyTo ? (
+                <Text style={styles.composerContextText} numberOfLines={1}>
+                  {replyTo.deletedAt
+                    ? "Message deleted"
+                    : replyTo.cipherMeta
+                      ? "Encrypted message"
+                      : replyTo.content}
+                </Text>
+              ) : null}
+            </View>
+            <TouchableOpacity onPress={cancelComposerContext}>
+              <Text style={styles.cancel}>Cancel</Text>
+            </TouchableOpacity>
+          </View>
+        ) : null}
+
+        {pendingAttachments.length > 0 ? (
+          <View style={styles.attachmentStrip}>
+            {pendingAttachments.map((attachment) => (
+              <View key={attachment.id} style={styles.attachmentChip}>
+                {attachment.contentType.startsWith("image/") ? (
+                  <Image
+                    source={{ uri: attachment.uri }}
+                    style={styles.attachmentThumb}
+                    resizeMode="cover"
                   />
+                ) : (
+                  <View style={styles.attachmentThumb}>
+                    <Ionicons
+                      name={
+                        attachment.contentType.startsWith("audio/")
+                          ? "mic-outline"
+                          : "document-outline"
+                      }
+                      size={20}
+                      color={palette.textMuted}
+                    />
+                  </View>
+                )}
+                <View style={styles.attachmentChipBody}>
+                  <Text style={styles.attachmentChipName} numberOfLines={1}>
+                    {attachment.fileName}
+                  </Text>
+                  <Text
+                    style={[
+                      styles.attachmentChipStatus,
+                      attachment.status === "error" &&
+                        styles.attachmentChipError,
+                    ]}
+                    numberOfLines={1}
+                  >
+                    {attachment.status === "uploading"
+                      ? "Uploading…"
+                      : attachment.status === "ready"
+                        ? attachment.duration
+                          ? `${attachment.duration} • ${formatFileSize(
+                              attachment.fileSize,
+                            )}`
+                          : formatFileSize(attachment.fileSize)
+                        : (attachment.error ?? "Upload failed")}
+                  </Text>
                 </View>
-              )}
-              <View style={styles.attachmentChipBody}>
-                <Text style={styles.attachmentChipName} numberOfLines={1}>
-                  {attachment.fileName}
-                </Text>
-                <Text
-                  style={[
-                    styles.attachmentChipStatus,
-                    attachment.status === "error" && styles.attachmentChipError,
-                  ]}
-                  numberOfLines={1}
+                <TouchableOpacity
+                  onPress={() => removePendingAttachment(attachment.id)}
+                  hitSlop={8}
+                  accessibilityLabel={`Remove ${attachment.fileName}`}
                 >
-                  {attachment.status === "uploading"
-                    ? "Uploading…"
-                    : attachment.status === "ready"
-                      ? attachment.duration
-                        ? `${attachment.duration} • ${formatFileSize(
-                            attachment.fileSize,
-                          )}`
-                        : formatFileSize(attachment.fileSize)
-                      : (attachment.error ?? "Upload failed")}
-                </Text>
+                  <Text style={styles.attachmentRemove}>×</Text>
+                </TouchableOpacity>
               </View>
+            ))}
+          </View>
+        ) : null}
+
+        {recordingActive ? (
+          <View style={styles.recordingBar}>
+            <TouchableOpacity
+              style={[
+                styles.recordingCancelButton,
+                finalizingRecording && styles.attachButtonDisabled,
+              ]}
+              onPress={() => {
+                void finishRecording(false);
+              }}
+              disabled={finalizingRecording}
+              accessibilityLabel="Cancel voice note"
+            >
+              <Text style={styles.recordingCancelText}>Cancel</Text>
+            </TouchableOpacity>
+            <View style={styles.recordingStatus}>
+              <View style={styles.recordingDot} />
+              <Text style={styles.recordingTime}>
+                {formatDurationMillis(recorderState.durationMillis)}
+              </Text>
+            </View>
+            <TouchableOpacity
+              style={[
+                styles.recordingSendButton,
+                finalizingRecording && styles.attachButtonDisabled,
+              ]}
+              onPress={() => {
+                void finishRecording(true);
+              }}
+              disabled={finalizingRecording}
+              accessibilityLabel="Stop and attach voice note"
+            >
+              {finalizingRecording ? (
+                <ActivityIndicator color={palette.primaryText} size="small" />
+              ) : (
+                <>
+                  <Ionicons
+                    name="stop-circle-outline"
+                    size={18}
+                    color={palette.primaryText}
+                  />
+                  <Text style={styles.recordingSendText}>Stop</Text>
+                </>
+              )}
+            </TouchableOpacity>
+          </View>
+        ) : (
+          <View style={styles.inputRow}>
+            <View style={styles.inputPill}>
+              <TextInput
+                style={styles.input}
+                placeholder={editing ? "Edit message" : "Message"}
+                placeholderTextColor={palette.textMuted}
+                value={text}
+                onChangeText={handleChangeText}
+                multiline
+                accessibilityLabel="Message"
+              />
               <TouchableOpacity
-                onPress={() => removePendingAttachment(attachment.id)}
-                hitSlop={8}
-                accessibilityLabel={`Remove ${attachment.fileName}`}
+                style={[
+                  styles.attachButton,
+                  attachDisabled && styles.attachButtonDisabled,
+                ]}
+                onPress={() => {
+                  void pickAttachments();
+                }}
+                disabled={attachDisabled}
+                accessibilityRole="button"
+                accessibilityLabel="Attach image"
+                accessibilityState={{ disabled: attachDisabled }}
               >
-                <Text style={styles.attachmentRemove}>×</Text>
+                <Ionicons
+                  name="attach-outline"
+                  size={22}
+                  color={palette.textMuted}
+                />
               </TouchableOpacity>
             </View>
-          ))}
-        </View>
-      ) : null}
-
-      {recordingActive ? (
-        <View style={styles.recordingBar}>
-          <TouchableOpacity
-            style={[
-              styles.recordingCancelButton,
-              finalizingRecording && styles.attachButtonDisabled,
-            ]}
-            onPress={() => {
-              void finishRecording(false);
-            }}
-            disabled={finalizingRecording}
-            accessibilityLabel="Cancel voice note"
-          >
-            <Text style={styles.recordingCancelText}>Cancel</Text>
-          </TouchableOpacity>
-          <View style={styles.recordingStatus}>
-            <View style={styles.recordingDot} />
-            <Text style={styles.recordingTime}>
-              {formatDurationMillis(recorderState.durationMillis)}
-            </Text>
-          </View>
-          <TouchableOpacity
-            style={[
-              styles.recordingSendButton,
-              finalizingRecording && styles.attachButtonDisabled,
-            ]}
-            onPress={() => {
-              void finishRecording(true);
-            }}
-            disabled={finalizingRecording}
-            accessibilityLabel="Stop and attach voice note"
-          >
-            {finalizingRecording ? (
-              <ActivityIndicator color={palette.primaryText} size="small" />
-            ) : (
-              <>
+            <TouchableOpacity
+              style={[
+                styles.actionButton,
+                actionDisabled && styles.sendButtonDisabled,
+              ]}
+              onPress={() => {
+                if (showSend) {
+                  void handleSend();
+                } else {
+                  void startRecording();
+                }
+              }}
+              disabled={actionDisabled}
+              accessibilityRole="button"
+              accessibilityLabel={
+                showSend
+                  ? editing
+                    ? "Save message"
+                    : "Send message"
+                  : "Record voice note"
+              }
+              accessibilityState={{ disabled: actionDisabled }}
+            >
+              {startingRecording || (showSend && sendMutation.isPending) ? (
+                <ActivityIndicator color={palette.primaryText} size="small" />
+              ) : (
                 <Ionicons
-                  name="stop-circle-outline"
-                  size={18}
+                  name={
+                    editing
+                      ? "checkmark"
+                      : showSend
+                        ? "paper-plane-outline"
+                        : "mic-outline"
+                  }
+                  size={20}
                   color={palette.primaryText}
                 />
-                <Text style={styles.recordingSendText}>Stop</Text>
-              </>
-            )}
-          </TouchableOpacity>
-        </View>
-      ) : (
-        <View style={styles.inputRow}>
-          <TouchableOpacity
-            style={[
-              styles.attachButton,
-              (editing ||
-                startingRecording ||
-                sendMutation.isPending ||
-                pendingAttachments.length >= MAX_ATTACHMENTS) &&
-                styles.attachButtonDisabled,
-            ]}
-            onPress={() => {
-              void pickAttachments();
-            }}
-            disabled={
-              !!editing ||
-              startingRecording ||
-              sendMutation.isPending ||
-              pendingAttachments.length >= MAX_ATTACHMENTS
-            }
-            accessibilityLabel="Attach image"
-          >
-            <Text style={styles.attachText}>+</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[
-              styles.attachButton,
-              (editing ||
-                startingRecording ||
-                sendMutation.isPending ||
-                pendingAttachments.length >= MAX_ATTACHMENTS) &&
-                styles.attachButtonDisabled,
-            ]}
-            onPress={() => {
-              void startRecording();
-            }}
-            disabled={
-              !!editing ||
-              startingRecording ||
-              sendMutation.isPending ||
-              pendingAttachments.length >= MAX_ATTACHMENTS
-            }
-            accessibilityLabel="Record voice note"
-          >
-            {startingRecording ? (
-              <ActivityIndicator color={palette.text} size="small" />
-            ) : (
-              <Ionicons name="mic-outline" size={20} color={palette.text} />
-            )}
-          </TouchableOpacity>
-          <TextInput
-            style={styles.input}
-            placeholder={editing ? "Edit message" : "Message"}
-            placeholderTextColor={palette.textMuted}
-            value={text}
-            onChangeText={handleChangeText}
-            multiline
-            accessibilityLabel="Message"
-          />
-          <TouchableOpacity
-            style={[
-              styles.sendButton,
-              !editing && styles.sendButtonIcon,
-              sendDisabled && styles.sendButtonDisabled,
-            ]}
-            onPress={() => {
-              void handleSend();
-            }}
-            disabled={sendDisabled}
-            accessibilityRole="button"
-            accessibilityLabel={editing ? "Save message" : "Send message"}
-            accessibilityState={{ disabled: sendDisabled }}
-          >
-            {editing ? (
-              <Text style={styles.sendText}>
-                {sendMutation.isPending ? "…" : "Save"}
-              </Text>
-            ) : (
-              <Ionicons
-                name="paper-plane-outline"
-                size={20}
-                color={palette.primaryText}
-              />
-            )}
-          </TouchableOpacity>
-        </View>
-      )}
+              )}
+            </TouchableOpacity>
+          </View>
+        )}
+      </View>
     </KeyboardAvoidingView>
   );
 }
@@ -1857,6 +1886,7 @@ type Palette = ReturnType<typeof useAppTheme>["palette"];
 const createStyles = (palette: Palette) =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: palette.background },
+    chatBody: { flex: 1 },
     center: { flex: 1, alignItems: "center", justifyContent: "center" },
     e2eNotice: {
       paddingHorizontal: 16,
@@ -2066,20 +2096,7 @@ const createStyles = (palette: Palette) =>
       fontWeight: "600",
       paddingHorizontal: 6,
     },
-    attachButton: {
-      width: 44,
-      height: 44,
-      alignItems: "center",
-      justifyContent: "center",
-      borderRadius: 12,
-    },
     attachButtonDisabled: { opacity: 0.45 },
-    attachText: {
-      color: palette.text,
-      fontSize: 22,
-      fontWeight: "500",
-      lineHeight: 26,
-    },
     recordingBar: {
       flexDirection: "row",
       alignItems: "center",
@@ -2149,46 +2166,50 @@ const createStyles = (palette: Palette) =>
       borderTopColor: palette.divider,
       backgroundColor: palette.background,
     },
+    inputPill: {
+      flex: 1,
+      flexDirection: "row",
+      alignItems: "flex-end",
+      minHeight: 44,
+      borderRadius: 999,
+      backgroundColor: palette.surface,
+    },
     input: {
       flex: 1,
       maxHeight: 120,
       minHeight: 44,
-      borderRadius: 12,
-      paddingHorizontal: 14,
+      paddingLeft: 16,
+      paddingRight: 4,
       paddingVertical: 11,
       color: palette.text,
-      backgroundColor: palette.surface,
       fontSize: 16,
       lineHeight: 22,
     },
-    sendButton: {
-      minHeight: 44,
-      backgroundColor: palette.primary,
-      paddingHorizontal: 16,
-      paddingVertical: 11,
-      borderRadius: 12,
+    attachButton: {
+      width: 44,
+      height: 44,
       alignItems: "center",
       justifyContent: "center",
+      borderRadius: 999,
     },
-    sendButtonIcon: {
+    actionButton: {
       width: 44,
       height: 44,
       minHeight: 44,
       paddingHorizontal: 0,
       paddingVertical: 0,
       borderRadius: 999,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: palette.primary,
     },
     sendButtonDisabled: { opacity: 0.45 },
-    sendText: {
-      color: palette.primaryText,
-      fontSize: 16,
-      fontWeight: "600",
-    },
     pageLoader: { paddingVertical: 12 },
     empty: {
-      transform: [{ scaleY: -1 }],
+      flex: 1,
       alignItems: "center",
-      paddingTop: 40,
+      justifyContent: "center",
+      padding: 24,
     },
     emptyText: { color: palette.textMuted, fontSize: 16 },
   });
