@@ -9,6 +9,76 @@ export const size = {
 };
 export const contentType = "image/png";
 
+function BrandMark() {
+  return (
+    <div
+      style={{
+        alignItems: "center",
+        backgroundColor: "#0A6FA8",
+        borderRadius: 30,
+        display: "flex",
+        height: 132,
+        justifyContent: "center",
+        position: "relative",
+        width: 132,
+      }}
+    >
+      <div
+        style={{
+          backgroundColor: "#FFFFFF",
+          borderRadius: 22,
+          height: 38,
+          opacity: 0.55,
+          position: "absolute",
+          right: 22,
+          top: 30,
+          width: 48,
+        }}
+      />
+      <div
+        style={{
+          alignItems: "center",
+          backgroundColor: "#FFFFFF",
+          borderRadius: 24,
+          display: "flex",
+          gap: 8,
+          height: 56,
+          justifyContent: "center",
+          left: 26,
+          position: "absolute",
+          top: 46,
+          width: 78,
+        }}
+      >
+        <div
+          style={{
+            backgroundColor: "#0A6FA8",
+            borderRadius: 999,
+            height: 8,
+            width: 8,
+          }}
+        />
+        <div
+          style={{
+            backgroundColor: "#0A6FA8",
+            borderRadius: 999,
+            height: 8,
+            width: 8,
+          }}
+        />
+        <div
+          style={{
+            backgroundColor: "#0A6FA8",
+            borderRadius: 999,
+            height: 8,
+            width: 8,
+          }}
+        />
+      </div>
+    </div>
+  );
+}
+
 export default function OpenGraphImage() {
   return new ImageResponse(
     <div
@@ -24,43 +94,11 @@ export default function OpenGraphImage() {
         width: "100%",
       }}
     >
-      <div
-        style={{
-          alignItems: "center",
-          backgroundColor: "#0077B3",
-          borderRadius: 30,
-          display: "flex",
-          height: 132,
-          justifyContent: "center",
-          position: "relative",
-          width: 132,
-        }}
-      >
-        <div
-          style={{
-            borderBottom: "10px solid #FFFFFF",
-            borderLeft: "10px solid #FFFFFF",
-            borderBottomLeftRadius: 14,
-            height: 62,
-            width: 60,
-          }}
-        />
-        <div
-          style={{
-            backgroundColor: "#FFFFFF",
-            borderRadius: 999,
-            height: 14,
-            position: "absolute",
-            right: 26,
-            top: 28,
-            width: 14,
-          }}
-        />
-      </div>
+      <BrandMark />
       <div
         style={{
           fontSize: 78,
-          fontWeight: 600,
+          fontWeight: 700,
           letterSpacing: -2,
           marginTop: 44,
         }}
@@ -69,7 +107,7 @@ export default function OpenGraphImage() {
       </div>
       <div
         style={{
-          color: "#666666",
+          color: "#5B6660",
           fontSize: 30,
           marginTop: 18,
           maxWidth: 900,

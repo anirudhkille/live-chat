@@ -3,9 +3,6 @@ import { headers } from "next/headers";
 
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
 
-// Font package ships its own CSS; imported purely for side effects.
-// oxlint-disable-next-line import/no-unassigned-import
-import "@fontsource-variable/geist";
 import "./globals.css";
 
 import { Toaster } from "sonner";

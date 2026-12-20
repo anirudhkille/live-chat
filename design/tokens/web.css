@@ -106,7 +106,7 @@
   --shadow-md: var(--elevation-md);
 
   --font-sans:
-    "Geist Variable", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+    "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
     sans-serif;
 
   --animate-caret-blink: caret-blink 1.25s ease-out infinite;
