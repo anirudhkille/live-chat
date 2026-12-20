@@ -4,7 +4,7 @@ import { CheckCheck, Lock } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-import { Pill, PreviewAvatar } from "./shared";
+import { PreviewAvatar } from "./shared";
 
 const PREVIEW_CHATS = [
   {
@@ -118,10 +118,6 @@ export function HeroSection() {
   return (
     <section className="mx-auto grid max-w-6xl items-center gap-12 px-6 pt-12 pb-20 lg:grid-cols-[minmax(0,_0.95fr)_minmax(0,_1.05fr)] lg:pt-20">
       <div className="flex flex-col items-start gap-5">
-        <Pill>
-          <Lock className="h-3.5 w-3.5" />
-          Encrypted direct messages
-        </Pill>
         <h1 className="text-foreground text-4xl leading-[1.08] font-semibold tracking-tight text-balance sm:text-5xl lg:text-[3.4rem]">
           Private conversations,{" "}
           <span className="text-primary">without the noise.</span>
