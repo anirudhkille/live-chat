@@ -6,8 +6,8 @@ export const searchUser = asyncHandler(async (req, res) => {
   const { search, page, limit } = req.query;
   const { id } = req.user;
 
-  const user = await userService.searchUser(search, page, limit, id);
-  sendResponse(res, 200, "User fetched successfully", user);
+  const users = await userService.searchUser(search, page, limit, id);
+  sendResponse(res, 200, "User fetched successfully", users);
 });
 
 export const getAvatarUploadUrl = asyncHandler(async (req, res) => {

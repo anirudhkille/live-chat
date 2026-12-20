@@ -14,7 +14,7 @@ interface SubPageHeaderProps {
 }
 
 const BACK_CLASS =
-  "inline-flex items-center justify-center rounded-md p-1 text-foreground hover:bg-accent";
+  "inline-flex h-11 w-11 items-center justify-center rounded-lg text-foreground transition-colors duration-150 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
 export function SubPageHeader({
   title,
@@ -24,10 +24,15 @@ export function SubPageHeader({
   className,
 }: SubPageHeaderProps) {
   return (
-    <header className={cn("flex items-center gap-2 border-b p-3", className)}>
+    <header
+      className={cn(
+        "border-border flex min-h-16 items-center gap-3 border-b px-4 py-2",
+        className
+      )}
+    >
       {href ? (
         <Link href={href} aria-label="Back" className={BACK_CLASS}>
-          <ArrowLeft className="h-4 w-4" />
+          <ArrowLeft className="h-5 w-5" aria-hidden="true" />
         </Link>
       ) : (
         <button
@@ -36,11 +41,11 @@ export function SubPageHeader({
           onClick={onBack}
           className={BACK_CLASS}
         >
-          <ArrowLeft className="h-4 w-4" />
+          <ArrowLeft className="h-5 w-5" aria-hidden="true" />
         </button>
       )}
       {title && (
-        <span className="text-foreground text-sm font-medium">{title}</span>
+        <span className="text-foreground text-base font-semibold">{title}</span>
       )}
       {children}
     </header>

@@ -1,5 +1,5 @@
 import { Text, TextInput } from "@/components/app-text";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import {
   ActivityIndicator,
   StyleSheet,
@@ -7,10 +7,9 @@ import {
   View,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { useQuery } from "@tanstack/react-query";
 
-import { userApi } from "@/features/users/api/user-api";
 import { UserSearchRow } from "@/features/users/components/user-search-row";
+import { useUserSearch } from "@/features/users/hooks/use-user-search";
 import { useAppTheme } from "@/theme/use-app-theme";
 import type { UserSummary } from "@/types/api";
 
@@ -29,20 +28,8 @@ export function ParticipantPicker({
 }: ParticipantPickerProps) {
   const { palette } = useAppTheme();
   const styles = useMemo(() => createStyles(palette), [palette]);
-  const [query, setQuery] = useState("");
-  const [debouncedQuery, setDebouncedQuery] = useState("");
-
-  useEffect(() => {
-    const timer = setTimeout(() => setDebouncedQuery(query.trim()), 350);
-    return () => clearTimeout(timer);
-  }, [query]);
-
-  const { data, isFetching, isError } = useQuery({
-    queryKey: ["users", "search", debouncedQuery],
-    queryFn: () => userApi.search(debouncedQuery),
-    enabled: debouncedQuery.length >= 3,
-    staleTime: 30_000,
-  });
+  const { query, setQuery, debouncedQuery, data, isFetching, isError } =
+    useUserSearch();
 
   const excluded = new Set(excludedIds ?? []);
   const results = (data ?? []).filter((user) => !excluded.has(user.id));
@@ -112,10 +99,11 @@ const createStyles = (palette: ReturnType<typeof useAppTheme>["palette"]) =>
       flexDirection: "row",
       alignItems: "center",
       gap: 8,
+      minHeight: 48,
       paddingHorizontal: 12,
-      paddingVertical: 4,
+      paddingVertical: 8,
       borderWidth: 1,
-      borderColor: palette.border,
+      borderColor: palette.input,
       borderRadius: 10,
       backgroundColor: palette.surfaceMuted,
     },
@@ -123,16 +111,21 @@ const createStyles = (palette: ReturnType<typeof useAppTheme>["palette"]) =>
       flex: 1,
       paddingVertical: 10,
       color: palette.text,
-      fontSize: 15,
+      fontSize: 16,
     },
-    hint: { color: palette.textMuted, fontSize: 13, paddingVertical: 8 },
+    hint: {
+      color: palette.textMuted,
+      fontSize: 16,
+      lineHeight: 24,
+      paddingVertical: 8,
+    },
     statusRow: {
       flexDirection: "row",
       alignItems: "center",
       gap: 8,
       paddingVertical: 8,
     },
-    error: { color: palette.danger, fontSize: 13, paddingVertical: 8 },
+    error: { color: palette.danger, fontSize: 14, paddingVertical: 8 },
     results: {
       borderWidth: 1,
       borderColor: palette.divider,

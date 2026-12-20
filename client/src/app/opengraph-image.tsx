@@ -2,7 +2,7 @@ import { ImageResponse } from "next/og";
 
 import { SITE_DESCRIPTION, SITE_NAME } from "@/lib/site";
 
-export const alt = `${SITE_NAME} — real-time messaging`;
+export const alt = `${SITE_NAME} — private, real-time messaging`;
 export const size = {
   width: 1200,
   height: 630,
@@ -14,8 +14,8 @@ export default function OpenGraphImage() {
     <div
       style={{
         alignItems: "center",
-        backgroundColor: "#0b0b0b",
-        color: "#ffffff",
+        backgroundColor: "#FFFFFF",
+        color: "#1F2328",
         display: "flex",
         flexDirection: "column",
         height: "100%",
@@ -27,56 +27,51 @@ export default function OpenGraphImage() {
       <div
         style={{
           alignItems: "center",
-          backgroundColor: "#ffffff",
-          borderRadius: 56,
+          backgroundColor: "#0077B3",
+          borderRadius: 30,
           display: "flex",
-          gap: 24,
-          height: 200,
+          height: 132,
           justifyContent: "center",
           position: "relative",
-          width: 200,
+          width: 132,
         }}
       >
         <div
           style={{
-            backgroundColor: "#0b0b0b",
-            borderRadius: 999,
-            height: 28,
-            width: 28,
+            borderBottom: "10px solid #FFFFFF",
+            borderLeft: "10px solid #FFFFFF",
+            borderBottomLeftRadius: 14,
+            height: 62,
+            width: 60,
           }}
         />
         <div
           style={{
-            backgroundColor: "#0b0b0b",
+            backgroundColor: "#FFFFFF",
             borderRadius: 999,
-            height: 28,
-            width: 28,
-          }}
-        />
-        <div
-          style={{
-            backgroundColor: "#0b0b0b",
-            borderRadius: 999,
-            height: 28,
-            width: 28,
+            height: 14,
+            position: "absolute",
+            right: 26,
+            top: 28,
+            width: 14,
           }}
         />
       </div>
       <div
         style={{
-          fontSize: 84,
-          fontWeight: 700,
+          fontSize: 78,
+          fontWeight: 600,
           letterSpacing: -2,
-          marginTop: 48,
+          marginTop: 44,
         }}
       >
         {SITE_NAME}
       </div>
       <div
         style={{
-          color: "#a1a1aa",
-          fontSize: 32,
-          marginTop: 20,
+          color: "#666666",
+          fontSize: 30,
+          marginTop: 18,
           maxWidth: 900,
           textAlign: "center",
         }}

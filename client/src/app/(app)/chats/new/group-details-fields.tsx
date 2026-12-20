@@ -26,7 +26,7 @@ export function GroupDetailsFields({
   onPhotoSelected,
 }: GroupDetailsFieldsProps) {
   return (
-    <div className="space-y-2 p-3 pb-0">
+    <div className="space-y-4 p-4 pb-0">
       <Input
         value={groupName}
         onChange={(event) => onGroupNameChange(event.target.value)}
@@ -44,7 +44,7 @@ export function GroupDetailsFields({
           type="button"
           onClick={() => fileInputRef.current?.click()}
           disabled={photoUploading}
-          className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 text-sm transition-colors disabled:opacity-50"
+          className="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring focus-visible:ring-offset-background inline-flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none disabled:opacity-50"
         >
           {photoUploading ? (
             <Spinner size="sm" />

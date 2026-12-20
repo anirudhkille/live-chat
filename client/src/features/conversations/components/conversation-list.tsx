@@ -61,7 +61,7 @@ function senderLabel(
 function UnreadBadge({ count }: { count: number }) {
   if (count <= 0) return null;
   return (
-    <span className="bg-primary text-primary-foreground flex h-5 min-w-5 shrink-0 items-center justify-center rounded-md px-1 text-[11px] font-medium">
+    <span className="bg-primary text-primary-foreground flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full px-1.5 text-xs font-semibold">
       {count > 99 ? "99+" : count}
     </span>
   );
@@ -80,19 +80,19 @@ function ConversationSummary({
   return (
     <div className="min-w-0 flex-1">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-foreground truncate font-medium">{name}</p>
+        <p className="text-foreground truncate text-sm font-medium">{name}</p>
         {lastMessage && (
-          <span className="text-muted-foreground shrink-0 text-[11px]">
+          <span className="text-muted-foreground shrink-0 text-xs">
             {formatTime(lastMessage.createdAt)}
           </span>
         )}
       </div>
       {preview ? (
-        <p className="text-muted-foreground truncate text-xs">
+        <p className="text-muted-foreground mt-0.5 truncate text-sm">
           {senderName}: {preview}
         </p>
       ) : (
-        <p className="text-muted-foreground text-xs">
+        <p className="text-muted-foreground mt-0.5 text-sm">
           {presenceLabel(conversation)}
         </p>
       )}
@@ -121,14 +121,20 @@ const ConversationItem = memo(function ConversationItem({
       href={`/chats/${conversation.id}`}
       aria-current={isActive ? "page" : undefined}
       className={cn(
-        "hover:bg-accent flex items-center gap-3 px-3 py-2.5 text-sm transition-colors duration-150 ease-out",
+        "hover:bg-accent focus-visible:ring-ring flex min-h-16 items-center gap-3 px-4 py-3 transition-colors duration-150 ease-out focus-visible:ring-2 focus-visible:outline-none",
         isActive && "bg-accent"
       )}
     >
       <div className="relative shrink-0">
         <Avatar name={name} email={email} src={photoUrl} size="sm" />
         {!isGroup && conversation.isOnline && (
-          <span className="border-background absolute right-0 bottom-0 h-2.5 w-2.5 rounded-full border-2 bg-green-500" />
+          <>
+            <span
+              className="border-background bg-success absolute right-0 bottom-0 h-3 w-3 rounded-full border-2"
+              aria-hidden="true"
+            />
+            <span className="sr-only">Online</span>
+          </>
         )}
       </div>
 
@@ -147,7 +153,7 @@ function ConversationListSkeleton() {
   return (
     <div className="flex-1" aria-hidden="true">
       {SKELETON_ROW_KEYS.map((key) => (
-        <div key={key} className="flex items-center gap-3 px-3 py-2.5">
+        <div key={key} className="flex min-h-16 items-center gap-3 px-4 py-3">
           <Skeleton className="h-9 w-9 shrink-0 rounded-full" />
           <div className="min-w-0 flex-1 space-y-2">
             <div className="flex items-center justify-between gap-2">
@@ -203,16 +209,21 @@ export function ConversationList() {
 
   if (isError) {
     return (
-      <div className="text-muted-foreground flex flex-1 flex-col items-center justify-center gap-1 p-6 text-center">
-        <p className="text-xs">Couldn&apos;t load conversations.</p>
-        <p className="text-[11px]">Check that the API is running.</p>
+      <div
+        role="alert"
+        className="text-muted-foreground flex flex-1 flex-col items-center justify-center gap-1.5 p-6 text-center"
+      >
+        <p className="text-foreground text-sm font-medium">
+          Could not load conversations.
+        </p>
+        <p className="text-sm">Check your connection and try again.</p>
       </div>
     );
   }
 
   if (!conversations?.length) {
     return (
-      <div className="text-muted-foreground flex flex-1 items-center justify-center p-6 text-center text-xs">
+      <div className="text-muted-foreground flex flex-1 items-center justify-center p-8 text-center text-sm leading-6">
         No conversations yet.
         <br />
         Start one with the new chat button.

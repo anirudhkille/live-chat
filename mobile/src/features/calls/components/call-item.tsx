@@ -34,7 +34,7 @@ export function CallItem({
   const tone = callTone(log);
   const statusLabel = callStatusLabel(log);
   const peer = log.callerId === currentUserId ? log.callee : log.caller;
-  const toneColor = tone === "danger" ? palette.danger : "#16a34a";
+  const toneColor = tone === "danger" ? palette.danger : palette.success;
   const icon =
     log.type === "video"
       ? "videocam"
@@ -52,11 +52,11 @@ export function CallItem({
         accessibilityLabel={`Open conversation with ${peer?.name ?? "unknown"}`}
       >
         <View style={styles.avatarWrap}>
-          <UserAvatar uri={peer?.avatar} name={peer?.name} size={42} />
+          <UserAvatar uri={peer?.avatar} name={peer?.name} size={48} />
           <View
             style={[styles.directionBadge, { borderColor: palette.background }]}
           >
-            <Ionicons name={icon} size={11} color={toneColor} />
+            <Ionicons name={icon} size={12} color={toneColor} />
           </View>
         </View>
 
@@ -109,17 +109,18 @@ const createStyles = (palette: ReturnType<typeof useAppTheme>["palette"]) =>
       flexDirection: "row",
       alignItems: "center",
       gap: 12,
+      minHeight: 72,
       paddingLeft: 16,
-      paddingVertical: 10,
+      paddingVertical: 12,
     },
     avatarWrap: { position: "relative" },
     directionBadge: {
       position: "absolute",
       right: -2,
       bottom: -2,
-      width: 19,
-      height: 19,
-      borderRadius: 10,
+      width: 22,
+      height: 22,
+      borderRadius: 11,
       borderWidth: 2,
       alignItems: "center",
       justifyContent: "center",
@@ -135,22 +136,22 @@ const createStyles = (palette: ReturnType<typeof useAppTheme>["palette"]) =>
     name: {
       flex: 1,
       color: palette.text,
-      fontSize: 15,
+      fontSize: 16,
       fontWeight: "600",
     },
-    time: { color: palette.textMuted, fontSize: 11 },
-    meta: { color: palette.textMuted, fontSize: 12 },
+    time: { color: palette.textMuted, fontSize: 12 },
+    meta: { color: palette.textMuted, fontSize: 14 },
     dangerText: {
       color: palette.danger,
-      fontSize: 12,
+      fontSize: 14,
       fontWeight: "600",
     },
     callButton: {
-      width: 40,
-      height: 40,
+      width: 44,
+      height: 44,
       alignItems: "center",
       justifyContent: "center",
-      borderRadius: 20,
+      borderRadius: 22,
       backgroundColor: palette.surfaceMuted,
     },
   });

@@ -118,7 +118,7 @@ export default function NewChatPage() {
         <SelectedParticipants users={selected} onToggle={toggleSelect} />
       )}
 
-      <div className="p-3">
+      <div className="p-4">
         <Input
           ref={searchInputRef}
           value={query}

@@ -14,13 +14,18 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
-import { File, UploadType } from "expo-file-system";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ParticipantPicker } from "@/features/groups/components/participant-picker";
 import { UserAvatar } from "@/features/groups/components/user-avatar";
 import { conversationApi } from "@/features/conversations/api/conversation-api";
+import {
+  getAssetFileSize,
+  getGroupPhotoContentType,
+  MAX_FILE_SIZE,
+} from "@/lib/images";
+import { uploadFileToPresignedUrl } from "@/lib/upload";
 import { useAuthStore } from "@/store/auth-store";
 import { useAppTheme } from "@/theme/use-app-theme";
 import {
@@ -28,23 +33,6 @@ import {
   type GroupParticipant,
   type UserSummary,
 } from "@/types/api";
-
-const ALLOWED_GROUP_PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
-const MAX_GROUP_PHOTO_SIZE = 5 * 1024 * 1024;
-
-function getGroupPhotoContentType(asset: ImagePicker.ImagePickerAsset) {
-  const mimeType = asset.mimeType?.toLowerCase();
-  if (mimeType === "image/heic" || mimeType === "image/heif") return null;
-  if (mimeType && ALLOWED_GROUP_PHOTO_TYPES.includes(mimeType)) {
-    return mimeType;
-  }
-
-  const name = (asset.fileName ?? asset.uri).toLowerCase();
-  if (name.endsWith(".heic") || name.endsWith(".heif")) return null;
-  if (name.endsWith(".png")) return "image/png";
-  if (name.endsWith(".webp")) return "image/webp";
-  return "image/jpeg";
-}
 
 export default function GroupDetailsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -142,23 +130,25 @@ export default function GroupDetailsScreen() {
       setActionError(getApiErrorMessage(error, "Could not remove the member.")),
   });
 
+  const clearGroupAndExit = () => {
+    queryClient.removeQueries({
+      queryKey: ["conversation", conversationId],
+    });
+    queryClient.removeQueries({
+      queryKey: ["participants", conversationId],
+    });
+    queryClient.removeQueries({ queryKey: ["messages", conversationId] });
+    void queryClient.invalidateQueries({ queryKey: ["conversations"] });
+    if (router.canGoBack()) {
+      router.dismissAll();
+    } else {
+      router.replace("/(tabs)");
+    }
+  };
+
   const deleteGroup = useMutation({
     mutationFn: () => conversationApi.deleteGroup(conversationId),
-    onSuccess: () => {
-      queryClient.removeQueries({
-        queryKey: ["conversation", conversationId],
-      });
-      queryClient.removeQueries({
-        queryKey: ["participants", conversationId],
-      });
-      queryClient.removeQueries({ queryKey: ["messages", conversationId] });
-      void queryClient.invalidateQueries({ queryKey: ["conversations"] });
-      if (router.canGoBack()) {
-        router.dismissAll();
-      } else {
-        router.replace("/(tabs)");
-      }
-    },
+    onSuccess: clearGroupAndExit,
     onError: (error) =>
       Alert.alert(
         "Could not delete group",
@@ -168,21 +158,7 @@ export default function GroupDetailsScreen() {
 
   const leaveGroup = useMutation({
     mutationFn: () => conversationApi.leaveGroup(conversationId),
-    onSuccess: () => {
-      queryClient.removeQueries({
-        queryKey: ["conversation", conversationId],
-      });
-      queryClient.removeQueries({
-        queryKey: ["participants", conversationId],
-      });
-      queryClient.removeQueries({ queryKey: ["messages", conversationId] });
-      void queryClient.invalidateQueries({ queryKey: ["conversations"] });
-      if (router.canGoBack()) {
-        router.dismissAll();
-      } else {
-        router.replace("/(tabs)");
-      }
-    },
+    onSuccess: clearGroupAndExit,
     onError: (error) =>
       Alert.alert(
         "Could not leave group",
@@ -282,13 +258,8 @@ export default function GroupDetailsScreen() {
       const asset = result.assets[0];
       if (!asset) return;
 
-      let fileSize = asset.fileSize ?? 0;
-      try {
-        fileSize = new File(asset.uri).size || fileSize;
-      } catch {
-        // Fall back to the picker-reported size.
-      }
-      if (!fileSize || fileSize > MAX_GROUP_PHOTO_SIZE) {
+      const fileSize = getAssetFileSize(asset);
+      if (!fileSize || fileSize > MAX_FILE_SIZE) {
         Alert.alert("Photo too large", "Choose an image smaller than 5MB.");
         return;
       }
@@ -307,16 +278,7 @@ export default function GroupDetailsScreen() {
 
       const { uploadUrl, key } =
         await conversationApi.getGroupPhotoUploadUrl(contentType);
-      const file = new File(asset.uri);
-      const upload = await file.upload(uploadUrl, {
-        httpMethod: "PUT",
-        uploadType: UploadType.BINARY_CONTENT,
-        mimeType: contentType,
-        headers: { "Content-Type": contentType },
-      });
-      if (upload.status < 200 || upload.status >= 300) {
-        throw new Error(`Upload failed with status ${upload.status}`);
-      }
+      await uploadFileToPresignedUrl(asset.uri, uploadUrl, contentType);
 
       const updated = await conversationApi.updateGroup(conversationId, {
         photoKey: key,
@@ -650,14 +612,16 @@ const createStyles = (palette: ReturnType<typeof useAppTheme>["palette"]) =>
       padding: 24,
       backgroundColor: palette.background,
     },
-    mutedText: { color: palette.textMuted, fontSize: 14 },
+    mutedText: { color: palette.textMuted, fontSize: 16 },
     retryButton: {
-      paddingHorizontal: 16,
+      minHeight: 44,
+      justifyContent: "center",
+      paddingHorizontal: 20,
       paddingVertical: 10,
-      borderRadius: 8,
+      borderRadius: 10,
       backgroundColor: palette.primary,
     },
-    retryText: { color: palette.primaryText, fontWeight: "600" },
+    retryText: { color: palette.primaryText, fontSize: 16, fontWeight: "600" },
     headerCard: { alignItems: "center", gap: 8, paddingVertical: 8 },
     photoWrapper: { position: "relative" },
     photo: {
@@ -696,7 +660,7 @@ const createStyles = (palette: ReturnType<typeof useAppTheme>["palette"]) =>
       fontWeight: "700",
       textAlign: "center",
     },
-    groupMeta: { color: palette.textMuted, fontSize: 13 },
+    groupMeta: { color: palette.textMuted, fontSize: 14 },
     errorBanner: {
       padding: 12,
       borderRadius: 10,
@@ -720,52 +684,54 @@ const createStyles = (palette: ReturnType<typeof useAppTheme>["palette"]) =>
     },
     sectionTitle: {
       color: palette.text,
-      fontSize: 13,
+      fontSize: 16,
       fontWeight: "700",
       textTransform: "uppercase",
       letterSpacing: 0.5,
     },
-    link: { color: palette.text, fontSize: 13, fontWeight: "600" },
+    link: { color: palette.text, fontSize: 16, fontWeight: "600" },
     sectionLoader: { paddingVertical: 12 },
-    renameRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+    renameRow: { flexDirection: "row", alignItems: "center", gap: 12 },
     renameInput: {
       flex: 1,
       borderWidth: 1,
-      borderColor: palette.border,
-      borderRadius: 8,
-      paddingHorizontal: 12,
-      paddingVertical: 10,
+      minHeight: 48,
+      borderColor: palette.input,
+      borderRadius: 10,
+      paddingHorizontal: 14,
+      paddingVertical: 12,
       color: palette.text,
       backgroundColor: palette.background,
-      fontSize: 15,
+      fontSize: 16,
     },
     saveButton: {
-      minWidth: 64,
-      minHeight: 42,
-      paddingHorizontal: 14,
-      borderRadius: 8,
+      minWidth: 72,
+      minHeight: 48,
+      paddingHorizontal: 16,
+      borderRadius: 10,
       alignItems: "center",
       justifyContent: "center",
       backgroundColor: palette.primary,
     },
-    saveText: { color: palette.primaryText, fontSize: 13, fontWeight: "700" },
+    saveText: { color: palette.primaryText, fontSize: 16, fontWeight: "700" },
     disabled: { opacity: 0.45 },
     memberList: { gap: 4 },
     memberRow: {
       flexDirection: "row",
       alignItems: "center",
       gap: 12,
-      paddingVertical: 8,
+      minHeight: 64,
+      paddingVertical: 12,
       borderBottomWidth: StyleSheet.hairlineWidth,
       borderBottomColor: palette.divider,
     },
     memberBody: { flex: 1, gap: 2 },
-    memberName: { color: palette.text, fontSize: 15, fontWeight: "600" },
+    memberName: { color: palette.text, fontSize: 16, fontWeight: "600" },
     memberEmail: { color: palette.textMuted, fontSize: 12 },
     memberBadges: { flexDirection: "row", alignItems: "center", gap: 6 },
     adminBadge: {
       color: palette.text,
-      fontSize: 10,
+      fontSize: 11,
       fontWeight: "700",
       textTransform: "uppercase",
       paddingHorizontal: 8,
@@ -776,7 +742,7 @@ const createStyles = (palette: ReturnType<typeof useAppTheme>["palette"]) =>
     },
     selfBadge: {
       color: palette.textMuted,
-      fontSize: 10,
+      fontSize: 11,
       fontWeight: "600",
       paddingHorizontal: 8,
       paddingVertical: 2,
@@ -791,7 +757,7 @@ const createStyles = (palette: ReturnType<typeof useAppTheme>["palette"]) =>
     },
     selectedText: { color: palette.textMuted, fontSize: 12 },
     addButton: {
-      minHeight: 44,
+      minHeight: 48,
       borderRadius: 8,
       alignItems: "center",
       justifyContent: "center",
@@ -805,15 +771,15 @@ const createStyles = (palette: ReturnType<typeof useAppTheme>["palette"]) =>
     dangerCard: { borderColor: palette.danger },
     dangerHint: { color: palette.textMuted, fontSize: 12 },
     deleteButton: {
-      minHeight: 44,
+      minHeight: 48,
       borderRadius: 8,
       alignItems: "center",
       justifyContent: "center",
       backgroundColor: palette.danger,
     },
-    deleteText: { color: "#fff", fontSize: 14, fontWeight: "700" },
+    deleteText: { color: palette.dangerText, fontSize: 16, fontWeight: "700" },
     leaveButton: {
-      minHeight: 44,
+      minHeight: 48,
       borderRadius: 8,
       alignItems: "center",
       justifyContent: "center",
@@ -824,7 +790,7 @@ const createStyles = (palette: ReturnType<typeof useAppTheme>["palette"]) =>
     leaveText: { color: palette.danger, fontSize: 14, fontWeight: "700" },
     adminNote: {
       color: palette.textMuted,
-      fontSize: 12,
+      fontSize: 14,
       textAlign: "center",
       paddingHorizontal: 8,
     },

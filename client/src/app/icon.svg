@@ -1,8 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="240 60 200 200" role="img">
-  <title>Live Chat logo</title>
-  <rect x="240" y="60" width="200" height="200" rx="56" fill="#0b0b0b" />
-  <path d="M290 190 L290 220 L322 190 Z" fill="#0b0b0b" />
-  <circle cx="300" cy="140" r="12" fill="#ffffff" />
-  <circle cx="340" cy="140" r="12" fill="#ffffff" />
-  <circle cx="380" cy="140" r="12" fill="#ffffff" />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Live Chat mark">
+  <rect x="4" y="4" width="56" height="56" rx="15" fill="#0077B3"/>
+  <path d="M21 18v21a7 7 0 0 0 7 7h15" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="44" cy="21" r="4.5" fill="#FFFFFF"/>
 </svg>

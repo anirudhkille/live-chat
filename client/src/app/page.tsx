@@ -1,114 +1,69 @@
-import Image from "next/image";
 import Link from "next/link";
 import {
   Bell,
   CheckCheck,
-  KeyRound,
   Lock,
-  Mail,
-  MessageSquare,
-  PenLine,
+  MessageCircle,
   Phone,
-  ShieldCheck,
-  Smile,
-  Sparkles,
   Users,
-  Video,
-  Zap,
 } from "lucide-react";
 
 import { buttonVariants } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { AuthRedirect } from "@/components/auth-redirect";
+import { BrandLogo } from "@/components/brand-logo";
 import { cn } from "@/lib/utils";
 
-const features = [
+const FEATURES = [
   {
-    icon: Users,
+    icon: MessageCircle,
     title: "Direct & group chats",
     description:
-      "Message one person or bring your whole team together in group conversations.",
-  },
-  {
-    icon: Zap,
-    title: "Real-time delivery",
-    description:
-      "Messages appear instantly over Socket.IO the moment they're sent — no refreshes.",
+      "Message one person or bring everyone together in clear, focused conversations.",
   },
   {
     icon: CheckCheck,
-    title: "Read receipts",
+    title: "Real-time delivery",
     description:
-      "Know when your messages are delivered and read with clear status indicators.",
+      "Messages arrive instantly, with typing indicators and read receipts that keep you in sync.",
   },
   {
-    icon: PenLine,
-    title: "Typing indicators",
-    description:
-      "See when someone is typing a reply before it lands on your screen.",
-  },
-  {
-    icon: Smile,
-    title: "Reactions & replies",
-    description:
-      "React with emoji and reply inline to keep every conversation on topic.",
-  },
-  {
-    icon: MessageSquare,
-    title: "Photo, audio & files",
-    description:
-      "Send photos, voice notes and files with fast uploads via Cloudflare R2.",
-  },
-  {
-    icon: Video,
+    icon: Phone,
     title: "Voice & video calls",
     description:
-      "Start secure 1:1 calls with WebRTC signalling over Socket.IO.",
+      "Start a private one-to-one call without leaving the conversation.",
   },
   {
     icon: Lock,
     title: "End-to-end encryption",
     description:
-      "Direct messages are encrypted on the client using X25519 key exchange.",
+      "Direct messages are encrypted on your device, with passkey-based key recovery.",
   },
   {
-    icon: Phone,
-    title: "Online & last seen",
+    icon: Users,
+    title: "Thoughtful controls",
     description:
-      "See who's online and when they were last active, with privacy controls.",
+      "Wallpapers, appearance, notifications, and privacy settings that stay out of the way.",
   },
   {
     icon: Bell,
-    title: "Push notifications",
+    title: "Stay in the loop",
     description:
-      "Never miss a message — get notified even when you're not looking at the app.",
-  },
-  {
-    icon: Mail,
-    title: "Simple sign-in",
-    description:
-      "Passwordless email OTP or Google sign-in. No password to remember.",
-  },
-  {
-    icon: ShieldCheck,
-    title: "Secure auth",
-    description:
-      "Short-lived JWT access tokens with automatic refresh rotation.",
+      "Get notified about new messages and incoming calls when you are away.",
   },
 ] as const;
 
 function SiteHeader() {
   return (
-    <header className="mx-auto flex w-full max-w-5xl items-center justify-between p-4">
-      <Image
-        src="/logo.svg"
-        alt="Live Chat"
-        width={102}
-        height={48}
-        priority
-        className="h-12 w-auto"
-      />
-      <div className="flex items-center gap-2">
+    <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-6 py-5">
+      <Link
+        href="/"
+        aria-label="Live Chat home"
+        className="focus-visible:ring-ring rounded-lg focus-visible:ring-2 focus-visible:outline-none"
+      >
+        <BrandLogo />
+      </Link>
+      <nav className="flex items-center gap-2" aria-label="Account">
         <Link
           href="/login"
           className={cn(buttonVariants({ variant: "ghost", size: "sm" }))}
@@ -116,36 +71,33 @@ function SiteHeader() {
           Log in
         </Link>
         <ThemeToggle />
-      </div>
+      </nav>
     </header>
   );
 }
 
 function HeroSection() {
   return (
-    <section className="mx-auto flex max-w-3xl flex-col items-center gap-5 px-6 pt-16 pb-4 text-center sm:pt-24">
-      <div className="bg-primary/10 text-primary flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium">
-        <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-        Real-time chat, built modern
-      </div>
-      <h1 className="text-foreground text-4xl font-medium tracking-tight text-balance sm:text-6xl">
-        Message people you{" "}
-        <span className="text-primary">actually talk to</span>
+    <section className="mx-auto flex max-w-3xl flex-col items-center gap-6 px-6 pt-16 pb-20 text-center sm:pt-24">
+      <p className="text-primary text-sm font-semibold tracking-wide">
+        Private, real-time messaging
+      </p>
+      <h1 className="text-foreground text-4xl font-semibold tracking-tight text-balance sm:text-6xl">
+        Conversations that feel effortless.
       </h1>
-      <p className="text-muted-foreground max-w-xl text-base text-pretty sm:text-lg">
-        Fast, private messaging with real-time delivery, read receipts, group
-        chats, voice/video calls and push notifications — powered by Next.js and
-        Express.
+      <p className="text-muted-foreground max-w-xl text-base leading-7 text-pretty sm:text-lg">
+        A calm place for direct messages, group chats, and calls. Fast, private,
+        and easy to get back to.
       </p>
       <div className="mt-2 flex flex-wrap items-center justify-center gap-3">
         <Link href="/login" className={cn(buttonVariants({ size: "lg" }))}>
-          Get started
+          Start chatting
         </Link>
         <Link
           href="#features"
           className={cn(buttonVariants({ variant: "outline", size: "lg" }))}
         >
-          Explore features
+          See what is inside
         </Link>
       </div>
     </section>
@@ -154,30 +106,30 @@ function HeroSection() {
 
 function FeaturesSection() {
   return (
-    <section id="features" className="mx-auto max-w-5xl px-6 py-16 sm:py-24">
-      <div className="mb-10 text-center">
-        <h2 className="text-foreground text-2xl font-medium tracking-tight text-balance sm:text-3xl">
-          Everything you need to stay in touch
+    <section id="features" className="mx-auto max-w-6xl px-6 py-20 sm:py-24">
+      <div className="mx-auto mb-12 max-w-2xl text-center">
+        <h2 className="text-foreground text-2xl font-semibold tracking-tight text-balance sm:text-3xl">
+          Everything you need to stay close
         </h2>
-        <p className="text-muted-foreground mx-auto mt-2 max-w-xl text-sm text-pretty">
-          Live Chat combines modern messaging with secure, real-time
-          infrastructure — out of the box.
+        <p className="text-muted-foreground mt-3 text-base leading-7 text-pretty">
+          Simple tools for everyday conversations, built to stay quiet until you
+          need them.
         </p>
       </div>
 
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {features.map((feature) => (
+        {FEATURES.map((feature) => (
           <li
             key={feature.title}
-            className="border-input hover:bg-accent rounded-xl border p-5 transition-colors"
+            className="border-border bg-card text-card-foreground rounded-xl border p-6"
           >
-            <div className="bg-primary/10 text-primary mb-3 flex h-10 w-10 items-center justify-center rounded-lg">
+            <span className="bg-accent text-accent-foreground mb-4 flex h-10 w-10 items-center justify-center rounded-lg">
               <feature.icon className="h-5 w-5" aria-hidden="true" />
-            </div>
-            <h3 className="text-foreground text-base font-medium text-balance">
+            </span>
+            <h3 className="text-foreground text-base font-semibold">
               {feature.title}
             </h3>
-            <p className="text-muted-foreground mt-1 text-sm">
+            <p className="text-muted-foreground mt-2 text-sm leading-6">
               {feature.description}
             </p>
           </li>
@@ -189,33 +141,20 @@ function FeaturesSection() {
 
 function SignInSection() {
   return (
-    <section className="bg-accent/50 py-16 sm:py-24">
-      <div className="mx-auto flex max-w-3xl flex-col items-center gap-4 px-6 text-center">
-        <div className="bg-primary/10 text-primary flex h-10 w-10 items-center justify-center rounded-lg">
-          <KeyRound className="h-5 w-5" aria-hidden="true" />
-        </div>
-        <h2 className="text-foreground text-2xl font-medium tracking-tight text-balance sm:text-3xl">
-          Log in with your email or Google
+    <section className="border-border border-y">
+      <div className="mx-auto flex max-w-3xl flex-col items-center gap-4 px-6 py-20 text-center sm:py-24">
+        <h2 className="text-foreground text-2xl font-semibold tracking-tight text-balance sm:text-3xl">
+          A simpler way to sign in
         </h2>
-        <p className="text-muted-foreground max-w-xl text-sm text-pretty">
-          No passwords to create. Verify your email with a one-time code and
+        <p className="text-muted-foreground max-w-xl text-base leading-7 text-pretty">
+          No passwords to remember. Verify your email with a one-time code and
           start chatting in seconds.
         </p>
-        <div className="text-muted-foreground mt-2 flex flex-wrap items-center justify-center gap-3 text-xs">
-          <span className="inline-flex items-center gap-1.5">
-            <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-            Secure JWT auth with automatic token refresh
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <Lock className="h-4 w-4" aria-hidden="true" />
-            Optional end-to-end encryption
-          </span>
-        </div>
         <Link
           href="/login"
           className={cn(buttonVariants({ size: "lg" }), "mt-2")}
         >
-          Get started now
+          Continue to Live Chat
         </Link>
       </div>
     </section>
@@ -224,33 +163,30 @@ function SignInSection() {
 
 function SiteFooter() {
   return (
-    <footer className="text-muted-foreground border-t p-4 text-center text-xs">
-      Built by{" "}
+    <footer className="mx-auto flex w-full max-w-6xl flex-col items-center justify-between gap-4 px-6 py-10 text-center sm:flex-row sm:text-left">
+      <p className="text-muted-foreground text-sm">
+        Live Chat. Quietly connected.
+      </p>
       <Link
-        href="https://github.com/anirudhkille"
-        target="_blank"
-        rel="noopener noreferrer"
-        className="hover:text-foreground underline underline-offset-2 transition-colors"
+        href="/login"
+        className="text-muted-foreground hover:text-foreground text-sm font-medium transition-colors duration-150"
       >
-        Anirudh Kille
+        Log in
       </Link>
     </footer>
   );
 }
 
-export default function LandingPage() {
+export default function HomePage() {
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="bg-background min-h-dvh">
       <AuthRedirect />
-
       <SiteHeader />
-
-      <main className="flex-1">
+      <main>
         <HeroSection />
         <FeaturesSection />
         <SignInSection />
       </main>
-
       <SiteFooter />
     </div>
   );

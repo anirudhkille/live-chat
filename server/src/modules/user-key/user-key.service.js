@@ -1,5 +1,5 @@
 import { AppError } from "../../utils/AppError.js";
-import * as userKeyRepository from "./userKey.repository.js";
+import * as userKeyRepository from "./user-key.repository.js";
 import * as userRepository from "../user/user.repository.js";
 
 const isRecoveryBlob = (blob) =>

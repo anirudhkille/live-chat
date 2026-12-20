@@ -63,6 +63,11 @@ import {
 import { deriveConversationKey } from "@/lib/crypto/conversation-key";
 import { encryptGroupMessage, encryptMessage } from "@/lib/crypto/messaging";
 import {
+  getAssetFileSize,
+  getAttachmentContentType,
+  MAX_FILE_SIZE,
+} from "@/lib/images";
+import {
   joinConversationRoom,
   leaveConversationRoom,
   socket,
@@ -84,7 +89,6 @@ const TYPING_STOP_DELAY_MS = 2500;
 const TYPING_USER_TIMEOUT_MS = 4000;
 const QUICK_REACTIONS = ["👍", "❤️", "😂", "😮", "😢", "🙏"];
 const MAX_ATTACHMENTS = 4;
-const MAX_ATTACHMENT_SIZE = 5 * 1024 * 1024;
 const MAX_IMAGE_WIDTH = 220;
 const MAX_IMAGE_HEIGHT = 220;
 
@@ -104,24 +108,6 @@ type PendingAttachment = {
 
 function createPendingId() {
   return `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-}
-
-function getImageContentType(asset: ImagePicker.ImagePickerAsset) {
-  if (asset.mimeType) return asset.mimeType;
-  const name = (asset.fileName ?? asset.uri).toLowerCase();
-  if (name.endsWith(".png")) return "image/png";
-  if (name.endsWith(".webp")) return "image/webp";
-  if (name.endsWith(".heic") || name.endsWith(".heif")) return "image/heic";
-  return "image/jpeg";
-}
-
-function getAssetFileSize(asset: ImagePicker.ImagePickerAsset) {
-  if (asset.fileSize && asset.fileSize > 0) return asset.fileSize;
-  try {
-    return new File(asset.uri).size;
-  } catch {
-    return 0;
-  }
 }
 
 function formatFileSize(bytes: number) {
@@ -246,7 +232,7 @@ function ChatHeaderTitle() {
           uri={conversation.photoUrl}
           name={conversation.name}
           email={conversation.email}
-          size={32}
+          size={40}
         />
       ) : null}
       <View style={{ flexShrink: 1 }}>
@@ -255,7 +241,7 @@ function ChatHeaderTitle() {
           style={{
             color: palette.text,
             fontFamily: fonts.semibold,
-            fontSize: 15,
+            fontSize: 17,
           }}
         >
           {title}
@@ -264,9 +250,11 @@ function ChatHeaderTitle() {
           <Text
             numberOfLines={1}
             style={{
-              color: conversation?.isOnline ? "#16a34a" : palette.textMuted,
+              color: conversation?.isOnline
+                ? palette.success
+                : palette.textMuted,
               fontFamily: fonts.regular,
-              fontSize: 11,
+              fontSize: 12,
             }}
           >
             {subtitle}
@@ -316,7 +304,12 @@ function ChatHeaderActions() {
       />
       {conversation?.isGroup ? (
         <TouchableOpacity
-          style={{ paddingHorizontal: 16 }}
+          style={{
+            width: 44,
+            height: 44,
+            alignItems: "center",
+            justifyContent: "center",
+          }}
           onPress={() => router.push(`/group/${id}`)}
           accessibilityLabel="Group info"
           accessibilityRole="button"
@@ -926,7 +919,7 @@ export default function ChatScreen() {
 
       for (const asset of result.assets.slice(0, remaining)) {
         const fileSize = getAssetFileSize(asset);
-        if (!fileSize || fileSize > MAX_ATTACHMENT_SIZE) {
+        if (!fileSize || fileSize > MAX_FILE_SIZE) {
           skippedForSize += 1;
           continue;
         }
@@ -935,7 +928,7 @@ export default function ChatScreen() {
           id: createPendingId(),
           uri: asset.uri,
           fileName: asset.fileName ?? asset.uri.split("/").pop() ?? "image.jpg",
-          contentType: getImageContentType(asset),
+          contentType: getAttachmentContentType(asset),
           fileSize,
           width: asset.width || undefined,
           height: asset.height || undefined,
@@ -1040,9 +1033,7 @@ export default function ChatScreen() {
     let fileSize = recorderStatus.fileSize;
     try {
       fileSize = new File(recordingUri).size || fileSize;
-    } catch {
-      // Fall back to the recorder-reported size.
-    }
+    } catch {}
     const { contentType, extension } = getVoiceFileInfo(recordingUri);
     if (!fileSize) {
       deleteRecordingFile(recordingUri);
@@ -1052,7 +1043,7 @@ export default function ChatScreen() {
       return;
     }
 
-    if (fileSize > MAX_ATTACHMENT_SIZE) {
+    if (fileSize > MAX_FILE_SIZE) {
       deleteRecordingFile(recordingUri);
       Alert.alert(
         "Voice note too large",
@@ -1851,21 +1842,21 @@ const createStyles = (palette: Palette) =>
     container: { flex: 1, backgroundColor: palette.background },
     center: { flex: 1, alignItems: "center", justifyContent: "center" },
     e2eNotice: {
-      paddingHorizontal: 12,
-      paddingVertical: 8,
+      paddingHorizontal: 16,
+      paddingVertical: 10,
       borderBottomWidth: 1,
       borderBottomColor: palette.divider,
       backgroundColor: palette.surfaceMuted,
     },
-    e2eNoticeText: { color: palette.textMuted, fontSize: 12, lineHeight: 16 },
-    list: { padding: 12, gap: 8 },
+    e2eNoticeText: { color: palette.textMuted, fontSize: 14, lineHeight: 20 },
+    list: { padding: 16, gap: 10 },
     messageRow: { flexDirection: "row", justifyContent: "flex-start" },
     messageRowOwn: { justifyContent: "flex-end" },
     messageColumn: { maxWidth: "82%", gap: 6 },
     bubble: {
-      borderRadius: 12,
-      paddingHorizontal: 12,
-      paddingVertical: 9,
+      borderRadius: 16,
+      paddingHorizontal: 14,
+      paddingVertical: 10,
       gap: 6,
       borderWidth: 1,
       borderColor: "transparent",
@@ -1878,10 +1869,10 @@ const createStyles = (palette: Palette) =>
     bubbleSelected: { borderColor: palette.primary },
     senderName: {
       color: palette.textMuted,
-      fontSize: 11,
+      fontSize: 12,
       fontWeight: "600",
     },
-    content: { color: palette.text, fontSize: 15, lineHeight: 20 },
+    content: { color: palette.text, fontSize: 16, lineHeight: 22 },
     contentOwn: { color: palette.primaryText },
     deletedContent: { fontStyle: "italic", opacity: 0.7 },
     decryptionPlaceholder: { fontStyle: "italic", opacity: 0.7 },
@@ -1893,9 +1884,9 @@ const createStyles = (palette: Palette) =>
     fileAttachment: {
       flexDirection: "row",
       alignItems: "center",
-      gap: 8,
-      padding: 8,
-      borderRadius: 10,
+      gap: 10,
+      padding: 12,
+      borderRadius: 12,
       borderWidth: 1,
       borderColor: palette.divider,
       backgroundColor: palette.surfaceMuted,
@@ -1904,31 +1895,31 @@ const createStyles = (palette: Palette) =>
     fileAttachmentBody: { flex: 1, gap: 2 },
     fileAttachmentName: {
       color: palette.text,
-      fontSize: 13,
+      fontSize: 15,
       fontWeight: "600",
     },
-    fileAttachmentSize: { color: palette.textMuted, fontSize: 11 },
+    fileAttachmentSize: { color: palette.textMuted, fontSize: 12 },
     audioAttachment: {
       flexDirection: "row",
       alignItems: "center",
-      gap: 10,
-      minWidth: 200,
-      padding: 8,
-      borderRadius: 10,
+      gap: 12,
+      minWidth: 220,
+      padding: 12,
+      borderRadius: 12,
       borderWidth: 1,
       borderColor: palette.divider,
       backgroundColor: palette.surfaceMuted,
     },
     audioPlayButton: {
-      width: 34,
-      height: 34,
-      borderRadius: 17,
+      width: 44,
+      height: 44,
+      borderRadius: 22,
       alignItems: "center",
       justifyContent: "center",
       backgroundColor: palette.primary,
     },
     audioBody: { flex: 1, gap: 4 },
-    audioName: { color: palette.text, fontSize: 12, fontWeight: "600" },
+    audioName: { color: palette.text, fontSize: 15, fontWeight: "600" },
     audioProgressTrack: {
       height: 3,
       borderRadius: 2,
@@ -1940,14 +1931,14 @@ const createStyles = (palette: Palette) =>
       borderRadius: 2,
       backgroundColor: palette.textMuted,
     },
-    audioDuration: { color: palette.textMuted, fontSize: 10 },
+    audioDuration: { color: palette.textMuted, fontSize: 12 },
     metaRow: {
       flexDirection: "row",
       justifyContent: "flex-end",
       gap: 6,
       flexWrap: "wrap",
     },
-    meta: { color: palette.textMuted, fontSize: 10 },
+    meta: { color: palette.textMuted, fontSize: 12 },
     replyPreview: {
       borderLeftWidth: 3,
       borderLeftColor: palette.textMuted,
@@ -1956,19 +1947,19 @@ const createStyles = (palette: Palette) =>
     },
     replyName: {
       color: palette.textMuted,
-      fontSize: 11,
+      fontSize: 12,
       fontWeight: "600",
     },
-    replyText: { color: palette.textMuted, fontSize: 12 },
+    replyText: { color: palette.textMuted, fontSize: 14 },
     reactions: { flexDirection: "row", flexWrap: "wrap", gap: 4 },
     reactionChip: {
       backgroundColor: palette.background,
       borderRadius: 10,
-      paddingHorizontal: 6,
-      paddingVertical: 2,
+      paddingHorizontal: 8,
+      paddingVertical: 4,
     },
     reactionChipMine: { borderWidth: 1, borderColor: palette.primary },
-    reactionText: { fontSize: 12, color: palette.text },
+    reactionText: { fontSize: 14, color: palette.text },
     actions: {
       backgroundColor: palette.surfaceMuted,
       borderRadius: 10,
@@ -1982,11 +1973,11 @@ const createStyles = (palette: Palette) =>
     quickReactions: { flexDirection: "row", gap: 10 },
     quickReaction: { fontSize: 20 },
     actionLinks: { flexDirection: "row", gap: 14 },
-    actionText: { color: palette.text, fontSize: 12, fontWeight: "600" },
+    actionText: { color: palette.text, fontSize: 14, fontWeight: "600" },
     danger: { color: palette.danger },
     typing: {
       color: palette.textMuted,
-      fontSize: 12,
+      fontSize: 14,
       paddingHorizontal: 16,
       paddingBottom: 4,
     },
@@ -1994,40 +1985,40 @@ const createStyles = (palette: Palette) =>
       flexDirection: "row",
       alignItems: "center",
       gap: 10,
-      paddingHorizontal: 12,
-      paddingVertical: 8,
+      paddingHorizontal: 16,
+      paddingVertical: 10,
       borderTopWidth: 1,
       borderTopColor: palette.divider,
       backgroundColor: palette.surfaceMuted,
     },
     composerError: {
-      paddingHorizontal: 12,
-      paddingVertical: 8,
+      paddingHorizontal: 16,
+      paddingVertical: 10,
       borderTopWidth: 1,
       borderTopColor: palette.danger,
       backgroundColor: palette.surfaceMuted,
     },
-    composerErrorText: { color: palette.danger, fontSize: 12, lineHeight: 16 },
+    composerErrorText: { color: palette.danger, fontSize: 14, lineHeight: 20 },
     composerHint: {
       color: palette.textMuted,
-      fontSize: 12,
+      fontSize: 14,
       paddingHorizontal: 16,
-      paddingBottom: 4,
+      paddingBottom: 6,
     },
     composerContextBody: { flex: 1, gap: 2 },
     composerContextTitle: {
       color: palette.text,
-      fontSize: 12,
+      fontSize: 14,
       fontWeight: "600",
     },
-    composerContextText: { color: palette.textMuted, fontSize: 12 },
-    cancel: { color: palette.primary, fontSize: 12, fontWeight: "600" },
+    composerContextText: { color: palette.textMuted, fontSize: 14 },
+    cancel: { color: palette.primary, fontSize: 14, fontWeight: "600" },
     attachmentStrip: {
       flexDirection: "row",
       flexWrap: "wrap",
       gap: 8,
-      paddingHorizontal: 12,
-      paddingTop: 8,
+      paddingHorizontal: 16,
+      paddingTop: 10,
       backgroundColor: palette.background,
       borderTopWidth: 1,
       borderTopColor: palette.divider,
@@ -2037,16 +2028,16 @@ const createStyles = (palette: Palette) =>
       alignItems: "center",
       gap: 8,
       maxWidth: "100%",
-      padding: 6,
-      borderRadius: 10,
+      padding: 8,
+      borderRadius: 12,
       borderWidth: 1,
       borderColor: palette.border,
       backgroundColor: palette.surfaceMuted,
     },
     attachmentThumb: {
-      width: 40,
-      height: 40,
-      borderRadius: 6,
+      width: 44,
+      height: 44,
+      borderRadius: 8,
       alignItems: "center",
       justifyContent: "center",
       backgroundColor: palette.surface,
@@ -2054,24 +2045,24 @@ const createStyles = (palette: Palette) =>
     attachmentChipBody: { flexShrink: 1, gap: 2 },
     attachmentChipName: {
       color: palette.text,
-      fontSize: 12,
+      fontSize: 14,
       fontWeight: "600",
       maxWidth: 150,
     },
-    attachmentChipStatus: { color: palette.textMuted, fontSize: 10 },
+    attachmentChipStatus: { color: palette.textMuted, fontSize: 12 },
     attachmentChipError: { color: palette.danger },
     attachmentRemove: {
       color: palette.textMuted,
-      fontSize: 18,
+      fontSize: 20,
       fontWeight: "600",
-      paddingHorizontal: 2,
+      paddingHorizontal: 6,
     },
     attachButton: {
-      width: 40,
-      height: 40,
+      width: 44,
+      height: 44,
       alignItems: "center",
       justifyContent: "center",
-      borderRadius: 10,
+      borderRadius: 12,
       borderWidth: 1,
       borderColor: palette.border,
       backgroundColor: palette.surfaceMuted,
@@ -2087,15 +2078,18 @@ const createStyles = (palette: Palette) =>
       flexDirection: "row",
       alignItems: "center",
       gap: 10,
-      paddingHorizontal: 12,
-      paddingVertical: 10,
+      paddingHorizontal: 16,
+      paddingVertical: 12,
       borderTopWidth: 1,
       borderTopColor: palette.divider,
       backgroundColor: palette.surfaceMuted,
     },
     recordingCancelButton: {
-      paddingHorizontal: 12,
-      paddingVertical: 9,
+      minHeight: 44,
+      alignItems: "center",
+      justifyContent: "center",
+      paddingHorizontal: 16,
+      paddingVertical: 10,
       borderRadius: 10,
       borderWidth: 1,
       borderColor: palette.border,
@@ -2103,7 +2097,7 @@ const createStyles = (palette: Palette) =>
     },
     recordingCancelText: {
       color: palette.text,
-      fontSize: 13,
+      fontSize: 16,
       fontWeight: "600",
     },
     recordingStatus: {
@@ -2121,13 +2115,14 @@ const createStyles = (palette: Palette) =>
     },
     recordingTime: {
       color: palette.text,
-      fontSize: 14,
+      fontSize: 16,
       fontWeight: "600",
       fontVariant: ["tabular-nums"],
     },
     recordingSendButton: {
-      minWidth: 68,
-      paddingHorizontal: 16,
+      minWidth: 72,
+      minHeight: 44,
+      paddingHorizontal: 18,
       paddingVertical: 10,
       borderRadius: 10,
       flexDirection: "row",
@@ -2138,14 +2133,14 @@ const createStyles = (palette: Palette) =>
     },
     recordingSendText: {
       color: palette.primaryText,
-      fontSize: 13,
+      fontSize: 16,
       fontWeight: "600",
     },
     inputRow: {
       flexDirection: "row",
       alignItems: "flex-end",
-      gap: 8,
-      padding: 8,
+      gap: 10,
+      padding: 12,
       borderTopWidth: 1,
       borderTopColor: palette.divider,
       backgroundColor: palette.background,
@@ -2153,25 +2148,30 @@ const createStyles = (palette: Palette) =>
     input: {
       flex: 1,
       maxHeight: 120,
+      minHeight: 44,
       borderWidth: 1,
-      borderColor: palette.border,
-      borderRadius: 10,
-      paddingHorizontal: 12,
-      paddingVertical: 10,
+      borderColor: palette.input,
+      borderRadius: 12,
+      paddingHorizontal: 14,
+      paddingVertical: 11,
       color: palette.text,
       backgroundColor: palette.surfaceMuted,
+      fontSize: 16,
+      lineHeight: 22,
     },
     sendButton: {
+      minHeight: 44,
       backgroundColor: palette.primary,
-      paddingHorizontal: 16,
+      paddingHorizontal: 20,
       paddingVertical: 11,
-      borderRadius: 10,
+      borderRadius: 12,
       alignItems: "center",
       justifyContent: "center",
     },
     sendButtonDisabled: { opacity: 0.45 },
     sendText: {
       color: palette.primaryText,
+      fontSize: 16,
       fontWeight: "600",
     },
     pageLoader: { paddingVertical: 12 },
@@ -2180,7 +2180,7 @@ const createStyles = (palette: Palette) =>
       alignItems: "center",
       paddingTop: 40,
     },
-    emptyText: { color: palette.textMuted, fontSize: 14 },
+    emptyText: { color: palette.textMuted, fontSize: 16 },
   });
 
 function AudioAttachmentBubble({

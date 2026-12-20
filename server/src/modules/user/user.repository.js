@@ -8,10 +8,6 @@ export const upsertByEmail = (email) => {
   });
 };
 
-export const findEmail = (email) => {
-  return prisma.user.findUnique({ where: { email } });
-};
-
 export const findById = (id) => {
   return prisma.user.findUnique({ where: { id } });
 };

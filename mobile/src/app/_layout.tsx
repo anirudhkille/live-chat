@@ -170,6 +170,7 @@ export default function RootLayout() {
               headerTitleStyle: {
                 color: palette.text,
                 fontFamily: fonts.semibold,
+                fontSize: 18,
               },
               headerShadowVisible: false,
             }}
@@ -184,6 +185,7 @@ export default function RootLayout() {
               headerTitleStyle: {
                 color: palette.text,
                 fontFamily: fonts.semibold,
+                fontSize: 18,
               },
               headerShadowVisible: false,
             }}
@@ -198,6 +200,7 @@ export default function RootLayout() {
               headerTitleStyle: {
                 color: palette.text,
                 fontFamily: fonts.semibold,
+                fontSize: 18,
               },
               headerShadowVisible: false,
             }}
@@ -212,6 +215,7 @@ export default function RootLayout() {
               headerTitleStyle: {
                 color: palette.text,
                 fontFamily: fonts.semibold,
+                fontSize: 18,
               },
               headerShadowVisible: false,
             }}
@@ -226,6 +230,7 @@ export default function RootLayout() {
               headerTitleStyle: {
                 color: palette.text,
                 fontFamily: fonts.semibold,
+                fontSize: 18,
               },
               headerShadowVisible: false,
             }}
@@ -240,6 +245,7 @@ export default function RootLayout() {
               headerTitleStyle: {
                 color: palette.text,
                 fontFamily: fonts.semibold,
+                fontSize: 18,
               },
               headerShadowVisible: false,
             }}
@@ -254,6 +260,7 @@ export default function RootLayout() {
               headerTitleStyle: {
                 color: palette.text,
                 fontFamily: fonts.semibold,
+                fontSize: 18,
               },
               headerShadowVisible: false,
             }}

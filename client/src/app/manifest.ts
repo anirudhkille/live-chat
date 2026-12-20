@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 
-import { SITE_DESCRIPTION, SITE_NAME } from "@/lib/site";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
@@ -8,14 +8,10 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: SITE_NAME,
     description: SITE_DESCRIPTION,
     start_url: "/",
-    scope: "/",
-    id: "/",
     display: "standalone",
-    background_color: "#ffffff",
-    theme_color: "#0b0b0b",
-    lang: "en",
-    dir: "ltr",
-    categories: ["social", "communication"],
+    background_color: "#FFFFFF",
+    theme_color: "#0077B3",
+    scope: SITE_URL,
     icons: [
       {
         src: "/icon-192.png",

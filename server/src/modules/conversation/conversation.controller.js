@@ -12,8 +12,8 @@ export const createOrGetConversation = asyncHandler(async (req, res) => {
 });
 
 export const getConversations = asyncHandler(async (req, res) => {
-  const conversation = await conversationService.getConversations(req.user.id);
-  sendResponse(res, 200, "Conversation fetched successfully", conversation);
+  const conversations = await conversationService.getConversations(req.user.id);
+  sendResponse(res, 200, "Conversation fetched successfully", conversations);
 });
 
 export const getConversationById = asyncHandler(async (req, res) => {

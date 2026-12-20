@@ -8,6 +8,7 @@ import {
 } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 
+import { BrandLogo } from "@/components/brand-logo";
 import { authApi } from "@/features/auth/api/auth-api";
 import { useAuthStore } from "@/store/auth-store";
 import { useAppTheme } from "@/theme/use-app-theme";
@@ -60,6 +61,7 @@ export default function AuthCallbackScreen() {
 
   return (
     <View style={styles.container}>
+      <BrandLogo />
       {errorMessage ? (
         <>
           <Text style={styles.title}>Sign-in failed</Text>
@@ -68,6 +70,7 @@ export default function AuthCallbackScreen() {
             style={styles.button}
             onPress={() => router.replace("/(auth)/login")}
             accessibilityRole="button"
+            accessibilityLabel="Back to sign in"
           >
             <Text style={styles.buttonText}>Back to sign in</Text>
           </TouchableOpacity>
@@ -88,27 +91,35 @@ const createStyles = (palette: ReturnType<typeof useAppTheme>["palette"]) =>
       flex: 1,
       alignItems: "center",
       justifyContent: "center",
-      gap: 12,
+      gap: 16,
       padding: 24,
       backgroundColor: palette.background,
     },
-    title: { color: palette.text, fontSize: 20, fontWeight: "700" },
+    title: {
+      color: palette.text,
+      fontSize: 24,
+      fontWeight: "700",
+      letterSpacing: -0.3,
+    },
     message: {
       color: palette.textMuted,
-      fontSize: 14,
+      fontSize: 16,
       textAlign: "center",
-      lineHeight: 20,
+      lineHeight: 24,
     },
     button: {
       marginTop: 8,
-      paddingHorizontal: 18,
+      minHeight: 48,
+      alignItems: "center",
+      justifyContent: "center",
+      paddingHorizontal: 20,
       paddingVertical: 12,
       borderRadius: 10,
       backgroundColor: palette.primary,
     },
     buttonText: {
       color: palette.primaryText,
-      fontSize: 14,
+      fontSize: 16,
       fontWeight: "600",
     },
   });

@@ -1,52 +1,43 @@
 import { useColorScheme } from "react-native";
 
+import {
+  getMobilePalette,
+  type MobilePalette,
+} from "../../../design/tokens/mobile";
+import { tokens } from "../../../design/tokens/tokens";
+
 import { useThemeStore } from "./theme-store";
 
 export type { ThemePreference } from "./theme-store";
+export type ThemePalette = MobilePalette;
 
-export type ThemePalette = {
-  background: string;
-  card: string;
-  surface: string;
-  surfaceMuted: string;
-  text: string;
-  textMuted: string;
-  border: string;
-  divider: string;
-  primary: string;
-  primaryText: string;
-  danger: string;
-};
+const light: ThemePalette = getMobilePalette("light");
+const dark: ThemePalette = getMobilePalette("dark");
 
-// Mirrors the web client's zinc palette in globals.css so the two apps read as
-// the same product.
-const light: ThemePalette = {
-  background: "#ffffff",
-  card: "#ffffff",
-  surface: "#f4f4f5",
-  surfaceMuted: "#fafafa",
-  text: "#09090b",
-  textMuted: "#71717a",
-  border: "#e4e4e7",
-  divider: "#e4e4e7",
-  primary: "#18181b",
-  primaryText: "#fafafa",
-  danger: "#dc2828",
-};
+export const spacing = {
+  xs: 4,
+  sm: 8,
+  md: 12,
+  lg: 16,
+  xl: 24,
+  "2xl": 32,
+} as const;
 
-const dark: ThemePalette = {
-  background: "#0e0e10",
-  card: "#18181b",
-  surface: "#27272a",
-  surfaceMuted: "#18181b",
-  text: "#f5f5f5",
-  textMuted: "#a0a0a7",
-  border: "#2c2c30",
-  divider: "#2c2c30",
-  primary: "#f5f5f5",
-  primaryText: "#18181b",
-  danger: "#af2828",
-};
+export const radii = {
+  sm: 4,
+  md: 6,
+  lg: 8,
+  xl: 12,
+} as const;
+
+export const touchTarget = 44;
+
+export const motion = {
+  fast: 150,
+  base: 180,
+} as const;
+
+export const themeColors = tokens.colors;
 
 export function useAppTheme() {
   const systemScheme = useColorScheme();

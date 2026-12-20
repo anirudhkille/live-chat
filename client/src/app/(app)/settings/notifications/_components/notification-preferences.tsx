@@ -63,7 +63,10 @@ export function NotificationPreferences() {
 
   if (!preferences) {
     return (
-      <div className="text-destructive flex flex-1 items-center justify-center p-6 text-xs">
+      <div
+        role="alert"
+        className="text-destructive flex flex-1 items-center justify-center p-12 text-center text-sm"
+      >
         Could not load preferences.
       </div>
     );
@@ -71,7 +74,7 @@ export function NotificationPreferences() {
 
   return (
     <>
-      <div className="border-b py-1">
+      <div className="border-border border-b py-1">
         <ToggleOption
           label="Online status"
           description="Show when you're online to other users"
@@ -88,7 +91,7 @@ export function NotificationPreferences() {
         />
       </div>
 
-      <div className="border-b py-1">
+      <div className="border-border border-b py-1">
         <ToggleOption
           label="Profile visibility"
           description="Allow anyone with your email to find you"
@@ -105,7 +108,7 @@ export function NotificationPreferences() {
         />
       </div>
 
-      <div className="border-b py-1">
+      <div className="border-border border-b py-1">
         <ToggleOption
           label="Typing indicators"
           description="Show when you're typing a message"
@@ -117,7 +120,7 @@ export function NotificationPreferences() {
         />
       </div>
 
-      <div className="border-b py-1">
+      <div className="border-border border-b py-1">
         <ToggleOption
           label="Push notifications"
           description={pushDescription}

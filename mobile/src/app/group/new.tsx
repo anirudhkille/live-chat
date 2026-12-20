@@ -100,6 +100,7 @@ export default function NewGroupScreen() {
             }}
             maxLength={100}
             returnKeyType="done"
+            accessibilityLabel="Group name"
           />
           <Text style={styles.counter}>{name.trim().length}/100</Text>
         </View>
@@ -159,6 +160,8 @@ export default function NewGroupScreen() {
           onPress={handleCreate}
           disabled={createGroup.isPending}
           accessibilityRole="button"
+          accessibilityLabel="Create group"
+          accessibilityState={{ disabled: createGroup.isPending }}
         >
           {createGroup.isPending ? (
             <ActivityIndicator color={palette.primaryText} size="small" />
@@ -182,26 +185,27 @@ const createStyles = (palette: ReturnType<typeof useAppTheme>["palette"]) =>
       justifyContent: "space-between",
     },
     label: {
-      color: palette.text,
-      fontSize: 13,
+      color: palette.textMuted,
+      fontSize: 14,
       fontWeight: "700",
       textTransform: "uppercase",
       letterSpacing: 0.5,
     },
-    selectedCount: { color: palette.textMuted, fontSize: 12 },
+    selectedCount: { color: palette.textMuted, fontSize: 14 },
     nameInput: {
       borderWidth: 1,
-      borderColor: palette.border,
+      minHeight: 48,
+      borderColor: palette.input,
       borderRadius: 10,
-      paddingHorizontal: 12,
+      paddingHorizontal: 14,
       paddingVertical: 12,
       color: palette.text,
       backgroundColor: palette.surfaceMuted,
-      fontSize: 15,
+      fontSize: 16,
     },
     counter: {
       color: palette.textMuted,
-      fontSize: 11,
+      fontSize: 12,
       textAlign: "right",
     },
     chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
@@ -210,17 +214,18 @@ const createStyles = (palette: ReturnType<typeof useAppTheme>["palette"]) =>
       alignItems: "center",
       gap: 6,
       maxWidth: "100%",
-      paddingLeft: 4,
-      paddingRight: 8,
+      minHeight: 36,
+      paddingLeft: 6,
+      paddingRight: 10,
       paddingVertical: 4,
       borderRadius: 999,
       borderWidth: 1,
       borderColor: palette.border,
       backgroundColor: palette.surface,
     },
-    chipName: { color: palette.text, fontSize: 12, maxWidth: 140 },
-    hint: { color: palette.textMuted, fontSize: 12 },
-    error: { color: palette.danger, fontSize: 13 },
+    chipName: { color: palette.text, fontSize: 14, maxWidth: 140 },
+    hint: { color: palette.textMuted, fontSize: 14 },
+    error: { color: palette.danger, fontSize: 14 },
     footer: {
       paddingHorizontal: 16,
       paddingTop: 12,
@@ -236,5 +241,5 @@ const createStyles = (palette: ReturnType<typeof useAppTheme>["palette"]) =>
       backgroundColor: palette.primary,
     },
     createButtonDisabled: { opacity: 0.6 },
-    createText: { color: palette.primaryText, fontSize: 15, fontWeight: "700" },
+    createText: { color: palette.primaryText, fontSize: 16, fontWeight: "700" },
   });

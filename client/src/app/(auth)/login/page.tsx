@@ -14,7 +14,10 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   const { error } = await searchParams;
 
   return (
-    <AuthLayout title="Welcome" description="Enter your email to continue">
+    <AuthLayout
+      title="Welcome back"
+      description="Enter your email and we'll send you a one-time code."
+    >
       <div className="space-y-3">
         {error === "google_auth_failed" && (
           <p role="alert" className="text-destructive text-center text-sm">
@@ -24,9 +27,9 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
 
         <LoginForm />
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-4">
           <hr className="flex-1" />
-          <span className="text-muted-foreground text-xs">OR</span>
+          <span className="text-muted-foreground text-xs font-medium">OR</span>
           <hr className="flex-1" />
         </div>
 

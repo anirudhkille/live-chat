@@ -1,5 +1,5 @@
 import { asyncHandler } from "../../utils/asyncHandler.js";
-import * as userKeyService from "./userKey.service.js";
+import * as userKeyService from "./user-key.service.js";
 import { sendResponse } from "../../utils/response.js";
 
 export const getOwnKey = asyncHandler(async (req, res) => {

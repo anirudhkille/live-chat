@@ -36,23 +36,22 @@ const clearRefreshCookie = (res) => {
   res.clearCookie("refreshToken", cookieOptions());
 };
 
+const oauthStateCookieOptions = () => ({
+  httpOnly: true,
+  secure: env.NODE_ENV === "production",
+  sameSite: "lax",
+  path: "/",
+});
+
 const setOAuthStateCookie = (res, state) => {
   res.cookie(OAUTH_STATE_COOKIE, state, {
-    httpOnly: true,
-    secure: env.NODE_ENV === "production",
-    sameSite: "lax",
-    path: "/",
+    ...oauthStateCookieOptions(),
     maxAge: OAUTH_STATE_COOKIE_MAX_AGE,
   });
 };
 
 const clearOAuthStateCookie = (res) => {
-  res.clearCookie(OAUTH_STATE_COOKIE, {
-    httpOnly: true,
-    secure: env.NODE_ENV === "production",
-    sameSite: "lax",
-    path: "/",
-  });
+  res.clearCookie(OAUTH_STATE_COOKIE, oauthStateCookieOptions());
 };
 
 const webLoginErrorRedirect = () => {

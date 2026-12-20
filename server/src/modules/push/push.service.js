@@ -156,51 +156,18 @@ const sendToExpoTokens = async (tokens, payload, options) => {
   }
 };
 
-const sendToSubscriptions = async (userId, payload, options, subscriptions) => {
-  let list = subscriptions;
-  if (!list) {
-    try {
-      list = await pushRepository.getSubscriptionsByUserId(userId);
-    } catch (error) {
-      logger.error(
-        { err: error.message, userId },
-        "Failed to load push subscriptions",
-      );
-      return;
-    }
-  }
-  await deliver(list, userId, payload, options);
-};
-
-export const sendMessageNotification = async ({
-  userId,
-  senderName,
-  conversationId,
-  content,
-  attachmentCount,
-  isAudio,
-  isEncrypted = false,
-}) => {
-  const payload = buildMessagePayload({
-    senderName,
-    conversationId,
-    content,
-    attachmentCount,
-    isAudio,
-    isEncrypted,
-  });
-
-  await sendToSubscriptions(userId, payload, { TTL: 86400 });
-
+const sendToSubscriptions = async (userId, payload, options) => {
+  let subscriptions;
   try {
-    const expoTokens = await pushRepository.getExpoPushTokensByUserId(userId);
-    await sendToExpoTokens(expoTokens, payload, { TTL: 86400 });
+    subscriptions = await pushRepository.getSubscriptionsByUserId(userId);
   } catch (error) {
     logger.error(
       { err: error.message, userId },
-      "Failed to load Expo push tokens",
+      "Failed to load push subscriptions",
     );
+    return;
   }
+  await deliver(subscriptions, userId, payload, options);
 };
 
 export const sendBulkMessageNotifications = async (notifications) => {

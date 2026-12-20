@@ -2,6 +2,7 @@
 
 import { useCallback, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useMutation } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Camera } from "lucide-react";
@@ -18,8 +19,8 @@ import { getApiErrorMessage } from "@/types/api";
 import type { CompleteProfileValues } from "@/features/auth/schemas/complete-profile-schema";
 import { completeProfileSchema } from "@/features/auth/schemas/complete-profile-schema";
 import { useAuthStore } from "@/store/auth-store";
-import { useUpdateProfile } from "@/features/settings/hooks/use-update-profile";
-import { useAvatarUpload } from "@/features/users/hooks/useAvatarUpload";
+import { updateProfile } from "@/features/auth/api/auth-api";
+import { uploadAvatar } from "@/features/users/api/user-api";
 import { IMAGE_ACCEPT, validateImageFile } from "@/lib/images";
 
 type PendingAvatar = {
@@ -29,8 +30,17 @@ type PendingAvatar = {
 };
 
 type ProfileMutations = {
-  mutation: ReturnType<typeof useUpdateProfile>;
-  avatarMutation: ReturnType<typeof useAvatarUpload>;
+  mutation: {
+    isPending: boolean;
+    isError: boolean;
+    isSuccess: boolean;
+    error: unknown;
+  };
+  avatarMutation: {
+    isPending: boolean;
+    isError: boolean;
+    error: unknown;
+  };
 };
 
 function getAvatarSrc(
@@ -84,9 +94,9 @@ function ProfileAvatarField({
           aria-label="Change photo"
           onClick={() => fileInputRef.current?.click()}
           title="Change photo"
-          className="bg-card absolute right-1 bottom-1 flex h-6 w-6 items-center justify-center rounded-full border"
+          className="bg-primary text-primary-foreground border-background hover:bg-primary-hover focus-visible:ring-ring focus-visible:ring-offset-background absolute -right-1 -bottom-1 inline-flex h-11 w-11 items-center justify-center rounded-full border-2 shadow-sm transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
         >
-          <Camera className="text-muted-foreground h-3 w-3" />
+          <Camera className="h-4 w-4" />
         </button>
       </div>
       <input
@@ -100,7 +110,7 @@ function ProfileAvatarField({
         }}
       />
       {fileError && (
-        <p role="alert" className="text-destructive text-xs">
+        <p role="alert" className="text-destructive text-sm">
           {fileError}
         </p>
       )}
@@ -113,7 +123,7 @@ function ProfileEmailField({ email }: { email: string | null | undefined }) {
     <div className="grid gap-2">
       <Label htmlFor="email">Email</Label>
       <Input id="email" value={email ?? ""} disabled readOnly />
-      <p className="text-muted-foreground text-xs">
+      <p className="text-muted-foreground text-sm">
         Email can&apos;t be changed
       </p>
     </div>
@@ -142,9 +152,7 @@ function ProfileStatusMessages({
         </p>
       )}
       {mutation.isSuccess && !mutation.isPending && (
-        <p className="text-sm text-green-600 dark:text-green-400">
-          Profile updated.
-        </p>
+        <p className="text-success text-sm">Profile updated.</p>
       )}
     </>
   );
@@ -196,8 +204,13 @@ export function EditProfileForm() {
     defaultValues: { name: user?.name ?? "" },
   });
 
-  const mutation = useUpdateProfile();
-  const avatarMutation = useAvatarUpload();
+  const mutation = useMutation({
+    mutationFn: (values: CompleteProfileValues) => updateProfile(values),
+  });
+  const avatarMutation = useMutation({
+    mutationFn: ({ blob, contentType }: { blob: Blob; contentType: string }) =>
+      uploadAvatar(blob, contentType),
+  });
 
   const handleFileSelected = (file: File | undefined) => {
     setFileError(null);
@@ -260,7 +273,7 @@ export function EditProfileForm() {
       <form
         onSubmit={handleSubmit(onSubmit)}
         noValidate
-        className="mx-auto flex w-full max-w-sm flex-col gap-6 p-6"
+        className="mx-auto flex w-full max-w-md flex-col gap-6 p-6"
       >
         <ProfileAvatarField
           name={user?.name}

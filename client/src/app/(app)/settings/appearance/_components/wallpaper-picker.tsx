@@ -41,12 +41,12 @@ export function WallpaperPicker({
 
   return (
     <section>
-      <p className="text-muted-foreground mb-2 text-[11px] tracking-wide uppercase">
+      <p className="text-muted-foreground mb-2 text-xs font-semibold tracking-wide uppercase">
         Chat wallpaper
       </p>
       <div className="grid gap-3">
         <div
-          className="relative flex h-28 items-center justify-center overflow-hidden rounded-lg border"
+          className="border-border relative flex h-36 items-center justify-center overflow-hidden rounded-xl border shadow-xs"
           style={{
             backgroundColor: color ?? undefined,
             backgroundImage: previewBg ? `url(${previewBg})` : undefined,
@@ -55,22 +55,22 @@ export function WallpaperPicker({
           }}
         >
           {!previewBg && !color && (
-            <span className="text-muted-foreground text-xs">No wallpaper</span>
+            <span className="text-muted-foreground text-sm">No wallpaper</span>
           )}
           {(previewBg || color) && (
             <button
               type="button"
               aria-label="Remove wallpaper"
               onClick={onRemove}
-              className="bg-background/80 absolute top-2 right-2 flex h-6 w-6 items-center justify-center rounded-full border"
+              className="bg-background/90 border-border hover:bg-background focus-visible:ring-ring focus-visible:ring-offset-background inline-flex h-10 w-10 items-center justify-center rounded-full border shadow-sm transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
             >
-              <X className="h-3 w-3" />
+              <X className="h-4 w-4" />
             </button>
           )}
         </div>
 
         <div role="group" aria-label="Wallpaper colors">
-          <div className="grid grid-cols-8 gap-2">
+          <div className="grid grid-cols-4 gap-2 sm:grid-cols-8">
             {WALLPAPER_COLORS.map((swatch) => {
               const active = color === swatch && !hasPendingImage;
               return (
@@ -81,14 +81,14 @@ export function WallpaperPicker({
                   aria-pressed={active}
                   onClick={() => onSelectColor(swatch)}
                   className={cn(
-                    "flex h-9 items-center justify-center rounded-md border transition-transform",
+                    "border-border focus-visible:ring-ring focus-visible:ring-offset-background flex aspect-square min-h-11 min-w-11 items-center justify-center rounded-lg border transition-transform focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none",
                     active
                       ? "ring-ring border-primary ring-2"
-                      : "hover:scale-110"
+                      : "hover:scale-105"
                   )}
                   style={{ backgroundColor: swatch }}
                 >
-                  {active && <Check className="h-4 w-4 text-emerald-950" />}
+                  {active && <Check className="h-4 w-4 text-[#052E16]" />}
                 </button>
               );
             })}
@@ -114,7 +114,7 @@ export function WallpaperPicker({
           Upload photo
         </Button>
         {fileError && (
-          <p role="alert" className="text-destructive text-xs">
+          <p role="alert" className="text-destructive text-sm">
             {fileError}
           </p>
         )}

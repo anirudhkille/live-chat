@@ -162,23 +162,17 @@ export function normalizeUser(raw: unknown): User | null {
   return { id, name, email, avatar };
 }
 
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null;
+
 export function getApiErrorMessage(
   error: unknown,
   fallback = "Something went wrong"
 ): string {
-  if (
-    error &&
-    typeof error === "object" &&
-    "response" in error &&
-    error.response &&
-    typeof error.response === "object" &&
-    "data" in error.response &&
-    error.response.data &&
-    typeof error.response.data === "object" &&
-    "message" in error.response.data &&
-    typeof error.response.data.message === "string"
-  ) {
-    return error.response.data.message;
+  const response = isRecord(error) ? error.response : undefined;
+  const data = isRecord(response) ? response.data : undefined;
+  if (isRecord(data) && typeof data.message === "string") {
+    return data.message;
   }
   return fallback;
 }

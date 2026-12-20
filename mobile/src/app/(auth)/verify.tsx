@@ -135,6 +135,7 @@ export default function VerifyScreen() {
             onFocus={() => setFocusedIndex(index)}
             keyboardType="number-pad"
             maxLength={1}
+            accessibilityLabel={`Verification digit ${index + 1}`}
             textAlign="center"
             autoFocus={index === 0}
             textContentType={index === 0 ? "oneTimeCode" : "none"}
@@ -149,6 +150,9 @@ export default function VerifyScreen() {
         onPress={() => verify(digits.join(""))}
         disabled={loading || !digits.every(Boolean)}
         activeOpacity={0.8}
+        accessibilityRole="button"
+        accessibilityLabel="Verify code"
+        accessibilityState={{ disabled: loading || !digits.every(Boolean) }}
       >
         {loading ? (
           <ActivityIndicator color={palette.primaryText} />
@@ -162,6 +166,8 @@ export default function VerifyScreen() {
         onPress={resend}
         disabled={countdown > 0 || resending}
         activeOpacity={0.7}
+        accessibilityRole="button"
+        accessibilityLabel="Resend verification code"
       >
         <Text
           style={[
@@ -188,31 +194,32 @@ const createStyles = (palette: ReturnType<typeof useAppTheme>["palette"]) =>
     },
     otpInput: {
       flex: 1,
-      height: 48,
+      height: 52,
       borderWidth: 1,
-      borderColor: palette.border,
-      borderRadius: 8,
+      borderColor: palette.input,
+      borderRadius: 10,
       color: palette.text,
       backgroundColor: palette.surfaceMuted,
       fontSize: 20,
       fontWeight: "600",
     },
     otpInputFocused: {
-      borderColor: palette.primary,
+      borderWidth: 2,
+      borderColor: palette.ring,
     },
     otpInputFilled: {
       borderColor: palette.primary,
     },
     button: {
-      height: 44,
-      borderRadius: 8,
+      minHeight: 48,
+      borderRadius: 10,
       alignItems: "center",
       justifyContent: "center",
       backgroundColor: palette.primary,
     },
     buttonText: {
       color: palette.primaryText,
-      fontSize: 14,
+      fontSize: 16,
       fontWeight: "600",
     },
     disabled: {
@@ -220,11 +227,13 @@ const createStyles = (palette: ReturnType<typeof useAppTheme>["palette"]) =>
     },
     resend: {
       alignItems: "center",
-      paddingVertical: 4,
+      justifyContent: "center",
+      minHeight: 44,
+      paddingVertical: 8,
     },
     resendText: {
       color: palette.primary,
-      fontSize: 14,
+      fontSize: 15,
       fontWeight: "500",
     },
     resendTextDisabled: {

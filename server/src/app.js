@@ -10,7 +10,7 @@ import callRoutes from "./modules/call/call.route.js";
 import conversationRoutes from "./modules/conversation/conversation.route.js";
 import messageRoutes from "./modules/message/message.route.js";
 import pushRoutes from "./modules/push/push.route.js";
-import userKeyRoutes from "./modules/user-key/userKey.route.js";
+import userKeyRoutes from "./modules/user-key/user-key.route.js";
 import userRoutes from "./modules/user/user.route.js";
 import { sendResponse } from "./utils/response.js";
 import { env } from "./config/env.config.js";

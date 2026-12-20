@@ -31,22 +31,35 @@ function SettingsIcon({ color, size }: TabIconProps) {
 function ChatsHeaderActions() {
   const router = useRouter();
   const { palette } = useAppTheme();
+  const styles = useMemo(
+    () => ({
+      action: {
+        width: 44,
+        height: 44,
+        alignItems: "center" as const,
+        justifyContent: "center" as const,
+      },
+    }),
+    [],
+  );
 
   return (
     <View style={{ flexDirection: "row", alignItems: "center" }}>
       <TouchableOpacity
-        style={{ paddingLeft: 16, paddingRight: 8 }}
+        style={styles.action}
         onPress={() => router.push("/search")}
         accessibilityLabel="Search for people"
         accessibilityRole="button"
+        hitSlop={4}
       >
         <Ionicons name="search-outline" size={24} color={palette.text} />
       </TouchableOpacity>
       <TouchableOpacity
-        style={{ paddingLeft: 8, paddingRight: 16 }}
+        style={styles.action}
         onPress={() => router.push("/group/new")}
         accessibilityLabel="Create group"
         accessibilityRole="button"
+        hitSlop={4}
       >
         <Ionicons name="people-outline" size={24} color={palette.text} />
       </TouchableOpacity>
@@ -61,7 +74,11 @@ export default function TabsLayout() {
       header: { backgroundColor: palette.background },
       tabBar: {
         backgroundColor: palette.background,
-        borderTopColor: palette.divider,
+        borderTopColor: palette.border,
+        borderTopWidth: 1,
+        height: 64,
+        paddingTop: 6,
+        paddingBottom: 8,
       },
     }),
     [palette],
@@ -73,12 +90,17 @@ export default function TabsLayout() {
         headerShown: true,
         headerStyle: styles.header,
         headerTintColor: palette.text,
-        headerTitleStyle: { color: palette.text, fontFamily: fonts.semibold },
+        headerTitleStyle: {
+          color: palette.text,
+          fontFamily: fonts.semibold,
+          fontSize: 18,
+        },
         headerShadowVisible: false,
         tabBarStyle: styles.tabBar,
         tabBarActiveTintColor: palette.primary,
         tabBarInactiveTintColor: palette.textMuted,
         tabBarLabelStyle: { fontSize: 12, fontFamily: fonts.medium },
+        tabBarItemStyle: { minHeight: 48 },
         tabBarHideOnKeyboard: true,
       }}
     >

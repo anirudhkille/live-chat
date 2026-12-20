@@ -108,7 +108,7 @@ export function VerifyEmailForm({
 
       <button
         type="button"
-        className="text-muted-foreground hover:text-foreground w-full text-sm transition-colors disabled:opacity-50"
+        className="text-muted-foreground hover:text-foreground focus-visible:ring-ring focus-visible:ring-offset-background inline-flex min-h-11 w-full items-center justify-center rounded-lg text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none disabled:opacity-50"
         onClick={handleResend}
         disabled={countdown > 0}
       >

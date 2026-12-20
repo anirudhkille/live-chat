@@ -17,21 +17,26 @@ export function BottomNav() {
   const pathname = usePathname();
 
   return (
-    <nav className="bg-card flex h-14 shrink-0 items-center justify-around border-t md:hidden">
+    <nav
+      aria-label="Primary navigation"
+      className="bg-card border-border flex h-16 shrink-0 items-center justify-around border-t px-2 md:hidden"
+    >
       {TABS.map(({ to, label, icon: Icon }) => {
         const active =
-          to === "/chats" ? pathname === "/chats" : pathname === to;
+          to === "/chats"
+            ? pathname === "/chats" || pathname.startsWith("/chats/")
+            : pathname === to || pathname.startsWith(`${to}/`);
         return (
           <Link
             key={to}
             href={to}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "flex flex-col items-center gap-0.5 px-4 text-[11px] transition-colors",
+              "focus-visible:ring-ring flex min-h-11 min-w-11 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg px-2 text-xs font-medium transition-colors duration-150 focus-visible:ring-2 focus-visible:outline-none",
               active ? "text-primary" : "text-muted-foreground"
             )}
           >
-            <Icon className="h-5 w-5" />
+            <Icon className="h-5 w-5" aria-hidden="true" />
             {label}
           </Link>
         );

@@ -69,7 +69,7 @@ export function Dialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center overscroll-contain bg-black/50 p-4"
+      className="bg-overlay fixed inset-0 z-50 flex items-center justify-center overscroll-contain p-4"
       onPointerDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -80,9 +80,9 @@ export function Dialog({
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className="bg-background w-full max-w-md rounded-lg border p-5 shadow-xl outline-none"
+        className="bg-card border-border w-full max-w-md rounded-xl border p-6 shadow-md outline-none"
       >
-        <div id={titleId} className="text-primary text-base">
+        <div id={titleId} className="text-foreground text-lg font-semibold">
           {title}
         </div>
         {description ? (

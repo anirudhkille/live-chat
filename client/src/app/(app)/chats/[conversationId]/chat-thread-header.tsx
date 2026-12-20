@@ -59,15 +59,15 @@ export function ChatThreadHeader({
   const calls = useCallActions();
 
   return (
-    <header className="flex items-center gap-2 border-b p-3">
+    <header className="border-border flex min-h-16 items-center gap-3 border-b px-4 py-2">
       <Link
         href="/chats"
         aria-label="Back"
-        className="text-foreground hover:bg-accent inline-flex items-center justify-center rounded-md p-1"
+        className="text-foreground hover:bg-accent focus-visible:ring-ring inline-flex h-11 w-11 items-center justify-center rounded-lg transition-colors duration-150 focus-visible:ring-2 focus-visible:outline-none"
       >
-        <ArrowLeft className="h-4 w-4" />
+        <ArrowLeft className="h-5 w-5" aria-hidden="true" />
       </Link>
-      <div className="flex min-w-0 items-center gap-2">
+      <div className="flex min-w-0 items-center gap-3">
         {conversation ? (
           <Avatar
             name={conversation.name ?? otherUserName}
@@ -86,10 +86,10 @@ export function ChatThreadHeader({
             </>
           ) : (
             <>
-              <p className="text-foreground truncate text-sm font-medium">
+              <p className="text-foreground truncate text-base font-semibold">
                 {otherUserName}
               </p>
-              <p className="text-muted-foreground text-xs">
+              <p className="text-muted-foreground truncate text-sm">
                 {conversation?.isGroup
                   ? `${conversation.participants?.length ?? 0} members`
                   : status}

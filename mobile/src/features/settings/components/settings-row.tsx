@@ -148,12 +148,12 @@ export function SettingsSwitchRow({
 
 const createStyles = (palette: ReturnType<typeof useAppTheme>["palette"]) =>
   StyleSheet.create({
-    section: { gap: 8 },
+    section: { gap: 10 },
     sectionTitle: {
       color: palette.textMuted,
       fontSize: 12,
       fontWeight: "700",
-      letterSpacing: 0.5,
+      letterSpacing: 0.6,
       textTransform: "uppercase",
       paddingHorizontal: 4,
     },
@@ -167,9 +167,10 @@ const createStyles = (palette: ReturnType<typeof useAppTheme>["palette"]) =>
     row: {
       flexDirection: "row",
       alignItems: "center",
+      minHeight: 56,
       gap: 12,
-      paddingHorizontal: 14,
-      paddingVertical: 12,
+      paddingHorizontal: 16,
+      paddingVertical: 14,
       backgroundColor: palette.card,
     },
     divider: {
@@ -177,16 +178,16 @@ const createStyles = (palette: ReturnType<typeof useAppTheme>["palette"]) =>
       borderBottomColor: palette.divider,
     },
     iconWrap: {
-      width: 32,
-      height: 32,
+      width: 36,
+      height: 36,
       borderRadius: 8,
       alignItems: "center",
       justifyContent: "center",
       backgroundColor: palette.surface,
     },
-    body: { flex: 1, gap: 2 },
-    label: { color: palette.text, fontSize: 15, fontWeight: "500" },
+    body: { flex: 1, gap: 3 },
+    label: { color: palette.text, fontSize: 16, fontWeight: "500" },
     destructive: { color: palette.danger },
-    description: { color: palette.textMuted, fontSize: 12, lineHeight: 16 },
-    value: { color: palette.textMuted, fontSize: 13, maxWidth: 120 },
+    description: { color: palette.textMuted, fontSize: 14, lineHeight: 20 },
+    value: { color: palette.textMuted, fontSize: 14, maxWidth: 120 },
   });
