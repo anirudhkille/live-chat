@@ -11,7 +11,7 @@ function ReadReceipt({ readAt }: { readAt: string | null }) {
   if (!readAt) return null;
   return (
     <span
-      className="text-primary-foreground/80 ml-1 inline-flex items-center"
+      className="text-chat-own-foreground/90 ml-1 inline-flex items-center"
       title={`Seen ${formatMessageTime(readAt)}`}
     >
       <CheckCheck size={12} strokeWidth={2.5} />
@@ -149,8 +149,8 @@ function MessageMeta({
   return (
     <span
       className={cn(
-        "flex items-center gap-0.5 self-end text-[10px] leading-tight",
-        isOwn ? "text-primary-foreground/70" : "text-muted-foreground/70"
+        "flex items-center gap-0.5 self-end text-xs leading-tight",
+        isOwn ? "text-chat-own-foreground" : "text-muted-foreground"
       )}
     >
       {formatMessageTime(createdAt)}

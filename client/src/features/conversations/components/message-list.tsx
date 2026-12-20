@@ -72,6 +72,26 @@ function MessageListSkeleton({ style }: { style?: CSSProperties }) {
   );
 }
 
+function MessageListState({
+  title,
+  description,
+  style,
+}: {
+  title: string;
+  description: string;
+  style?: CSSProperties;
+}) {
+  return (
+    <div
+      style={style}
+      className="text-muted-foreground flex flex-1 flex-col items-center justify-center gap-1.5 p-6 text-center"
+    >
+      <p className="text-foreground text-base font-semibold">{title}</p>
+      <p className="text-sm">{description}</p>
+    </div>
+  );
+}
+
 function VirtualRow({
   item,
   index,
@@ -102,8 +122,8 @@ function VirtualRow({
       }}
     >
       {item.type === "date" ? (
-        <div className="mt-1 mb-3 flex shrink-0 justify-center">
-          <span className="bg-muted text-muted-foreground rounded px-2.5 py-1 text-[11px] font-medium shadow-sm">
+        <div className="mt-2 mb-4 flex shrink-0 justify-center">
+          <span className="bg-secondary text-muted-foreground rounded-full px-3 py-1 text-xs font-medium">
             {item.label}
           </span>
         </div>
@@ -203,22 +223,20 @@ export function MessageList({
 
   if (isError) {
     return (
-      <div className="text-muted-foreground flex flex-1 flex-col items-center justify-center gap-1 p-6 text-center">
-        <p className="text-xs">Couldn&apos;t load messages.</p>
-        <p className="text-[11px]">Check that the API is running.</p>
-      </div>
+      <MessageListState
+        title="Couldn't load messages."
+        description="Check your connection and try again."
+      />
     );
   }
 
   if (!displayMessages.length) {
     return (
-      <div
+      <MessageListState
         style={wallpaperStyle}
-        className="text-muted-foreground flex flex-1 flex-col items-center justify-center gap-1 p-6 text-center"
-      >
-        <p className="text-xs">No messages yet.</p>
-        <p className="text-[11px]">Send the first message to get started.</p>
-      </div>
+        title="No messages yet."
+        description="Send the first message to get started."
+      />
     );
   }
 
@@ -227,7 +245,7 @@ export function MessageList({
       ref={containerRef}
       onScroll={handleScroll}
       style={wallpaperStyle}
-      className="relative flex flex-1 flex-col overflow-x-hidden overflow-y-auto p-4"
+      className="relative flex flex-1 flex-col overflow-x-hidden overflow-y-auto px-4 py-5 md:px-6"
     >
       {isFetchingNextPage && (
         <div className="pointer-events-none absolute top-0 right-0 left-0 z-10 flex justify-center py-2">

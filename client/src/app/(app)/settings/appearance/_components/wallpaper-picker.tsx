@@ -41,12 +41,12 @@ export function WallpaperPicker({
 
   return (
     <section>
-      <p className="text-muted-foreground mb-2 text-xs font-semibold tracking-wide uppercase">
+      <p className="text-muted-foreground mb-2 px-1 text-[13px] font-medium">
         Chat wallpaper
       </p>
       <div className="grid gap-3">
         <div
-          className="border-border relative flex h-36 items-center justify-center overflow-hidden rounded-xl border shadow-xs"
+          className="bg-secondary relative flex h-36 items-center justify-center overflow-hidden rounded-xl"
           style={{
             backgroundColor: color ?? undefined,
             backgroundImage: previewBg ? `url(${previewBg})` : undefined,
@@ -62,7 +62,7 @@ export function WallpaperPicker({
               type="button"
               aria-label="Remove wallpaper"
               onClick={onRemove}
-              className="bg-background/90 border-border hover:bg-background focus-visible:ring-ring focus-visible:ring-offset-background inline-flex h-10 w-10 items-center justify-center rounded-full border shadow-sm transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+              className="bg-background/90 hover:bg-background focus-visible:ring-ring focus-visible:ring-offset-background inline-flex h-10 w-10 items-center justify-center rounded-full shadow-sm transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
             >
               <X className="h-4 w-4" />
             </button>
@@ -81,9 +81,9 @@ export function WallpaperPicker({
                   aria-pressed={active}
                   onClick={() => onSelectColor(swatch)}
                   className={cn(
-                    "border-border focus-visible:ring-ring focus-visible:ring-offset-background flex aspect-square min-h-11 min-w-11 items-center justify-center rounded-lg border transition-transform focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none",
+                    "focus-visible:ring-ring focus-visible:ring-offset-background flex aspect-square min-h-11 min-w-11 items-center justify-center rounded-full transition-transform focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none",
                     active
-                      ? "ring-ring border-primary ring-2"
+                      ? "ring-ring ring-2 ring-offset-2"
                       : "hover:scale-105"
                   )}
                   style={{ backgroundColor: swatch }}
@@ -107,7 +107,8 @@ export function WallpaperPicker({
         />
         <Button
           type="button"
-          variant="outline"
+          variant="secondary"
+          className="h-12 rounded-xl"
           onClick={() => fileInputRef.current?.click()}
         >
           <ImagePlus className="h-4 w-4" />

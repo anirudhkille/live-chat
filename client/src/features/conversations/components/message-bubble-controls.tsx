@@ -157,28 +157,28 @@ export function MessageToolbar({
   return (
     <div
       className={cn(
-        "flex items-center gap-0.5",
+        "bg-card border-border flex items-center gap-0.5 rounded-xl border p-1 shadow-sm transition-opacity duration-150 focus-within:opacity-100 md:opacity-0 md:group-hover/row:opacity-100",
         isOwn ? "flex-row-reverse" : "flex-row"
       )}
     >
-      <button
-        type="button"
-        onClick={onReply}
-        className="text-muted-foreground hover:bg-accent focus-visible:ring-ring flex h-7 w-7 items-center justify-center rounded-md transition-transform duration-150 ease-out focus-visible:ring-2 active:scale-[0.98]"
-        aria-label="Reply"
-      >
-        <CornerUpRight className="h-4 w-4" />
-      </button>
       <button
         type="button"
         onClick={(event) => {
           event.stopPropagation();
           onToggleReact();
         }}
-        className="text-muted-foreground hover:bg-accent focus-visible:ring-ring flex h-7 w-7 items-center justify-center rounded-md opacity-100 transition-opacity duration-150 ease-out focus-visible:ring-2 active:scale-[0.98] md:opacity-0 md:group-hover/row:opacity-100"
+        className="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring flex h-8 w-8 items-center justify-center rounded-lg transition-colors focus-visible:ring-2 focus-visible:outline-none"
         aria-label="React"
       >
         <Smile className="h-4 w-4" />
+      </button>
+      <button
+        type="button"
+        onClick={onReply}
+        className="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring flex h-8 w-8 items-center justify-center rounded-lg transition-colors focus-visible:ring-2 focus-visible:outline-none"
+        aria-label="Reply"
+      >
+        <CornerUpRight className="h-4 w-4" />
       </button>
       {isOwn && (
         <button
@@ -187,7 +187,7 @@ export function MessageToolbar({
             event.stopPropagation();
             onToggleMenu();
           }}
-          className="text-muted-foreground hover:bg-accent focus-visible:ring-ring flex h-7 w-7 items-center justify-center rounded-md opacity-100 transition-opacity duration-150 ease-out focus-visible:ring-2 active:scale-[0.98] md:opacity-0 md:group-hover/row:opacity-100"
+          className="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring flex h-8 w-8 items-center justify-center rounded-lg transition-colors focus-visible:ring-2 focus-visible:outline-none"
           aria-label="More options"
         >
           <MoreHorizontal className="h-4 w-4" />

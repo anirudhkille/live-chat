@@ -136,7 +136,7 @@ export function E2ERecoveryBanner({
   };
 
   return (
-    <div className="bg-muted border-b p-3">
+    <div className="bg-secondary flex flex-col gap-2 rounded-xl p-4">
       <RecoveryDescription mode={mode} />
 
       <RecoveryActions

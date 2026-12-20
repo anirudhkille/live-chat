@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { ShieldCheck, ShieldAlert } from "lucide-react";
+import { KeyRound, ShieldAlert, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useUserKey } from "@/features/e2e/hooks/useUserKey";
 import { useE2EIdentity } from "@/features/e2e/hooks/useE2EIdentity";
@@ -38,11 +38,15 @@ function recoveryDescription(recoveryBlob: unknown): string {
 
 function EncryptionNotEnabledCard() {
   return (
-    <div className="flex items-center gap-3 rounded-md border p-4">
-      <ShieldAlert className="text-muted-foreground h-6 w-6" />
-      <div>
-        <p className="text-sm font-medium">Encryption not enabled</p>
-        <p className="text-muted-foreground text-xs">
+    <div className="bg-secondary flex items-start gap-3 rounded-xl p-4">
+      <span className="bg-warning/15 text-warning flex h-10 w-10 shrink-0 items-center justify-center rounded-xl">
+        <ShieldAlert className="h-5 w-5" aria-hidden="true" />
+      </span>
+      <div className="flex flex-col gap-1">
+        <p className="text-foreground text-[15px] font-semibold">
+          Encryption not enabled
+        </p>
+        <p className="text-muted-foreground text-sm leading-5">
           Keys are created automatically the next time the app loads.
         </p>
       </div>
@@ -52,12 +56,17 @@ function EncryptionNotEnabledCard() {
 
 function EncryptionEnabledCard() {
   return (
-    <div className="flex items-center gap-3 rounded-md border p-4">
-      <ShieldCheck className="h-6 w-6 text-green-600" />
-      <div>
-        <p className="text-sm font-medium">End-to-end encryption enabled</p>
-        <p className="text-muted-foreground text-xs">
-          Your direct messages are encrypted on this device.
+    <div className="bg-secondary flex items-start gap-3 rounded-xl p-4">
+      <span className="bg-success/15 text-success flex h-10 w-10 shrink-0 items-center justify-center rounded-xl">
+        <ShieldCheck className="h-5 w-5" aria-hidden="true" />
+      </span>
+      <div className="flex flex-col gap-1">
+        <p className="text-foreground text-[15px] font-semibold">
+          End-to-end encryption is on
+        </p>
+        <p className="text-muted-foreground text-sm leading-5">
+          Messages on this device can only be read by you and the people you
+          talk to.
         </p>
       </div>
     </div>
@@ -68,16 +77,20 @@ function FingerprintCard({ publicKey }: { publicKey: string }) {
   const fingerprint = formatFingerprint(publicKey);
 
   return (
-    <div className="rounded-md border p-4">
-      <p className="text-sm font-medium">Your key fingerprint</p>
-      <p className="text-muted-foreground mt-1 font-mono text-xs">
-        {fingerprint ?? "Unavailable"}
-      </p>
-      <p className="text-muted-foreground mt-2 text-xs">
-        Compare this with your contact over another channel to verify your
-        encryption.
-      </p>
-    </div>
+    <section className="flex flex-col gap-2">
+      <h2 className="text-muted-foreground px-1 text-[13px] font-medium">
+        Your key fingerprint
+      </h2>
+      <div className="bg-secondary flex flex-col gap-3 rounded-xl p-4">
+        <p className="text-foreground font-mono text-base leading-7 font-semibold tracking-wide break-all">
+          {fingerprint ?? "Unavailable"}
+        </p>
+        <p className="text-muted-foreground text-sm leading-5">
+          Compare this with a contact over another channel (a call or in person)
+          to verify your encryption.
+        </p>
+      </div>
+    </section>
   );
 }
 
@@ -98,16 +111,20 @@ function KeyRecoveryCard({
   const showPasskeyButton = passkeySupported && !passkeyBlob;
 
   return (
-    <div className="rounded-md border p-4">
-      <p className="text-sm font-medium">Key recovery</p>
-      <p className="text-muted-foreground mt-1 text-xs">
+    <div className="bg-secondary flex flex-col gap-3 rounded-xl p-4">
+      <div className="flex items-center gap-2.5">
+        <KeyRound className="text-primary h-5 w-5" aria-hidden="true" />
+        <p className="text-foreground text-[15px] font-semibold">
+          Key recovery
+        </p>
+      </div>
+      <p className="text-muted-foreground text-sm leading-5">
         {recoveryDescription(recoveryBlob)}
       </p>
       {showPasskeyButton && (
         <Button
           type="button"
-          size="sm"
-          className="mt-2"
+          className="h-12 w-full rounded-xl"
           disabled={identity.isAddingPasskey || !user}
           onClick={() => {
             if (!user) return;
@@ -120,7 +137,7 @@ function KeyRecoveryCard({
         </Button>
       )}
       {identity.addPasskeyError && (
-        <p className="text-destructive mt-2 text-xs">
+        <p role="alert" className="text-destructive text-sm">
           {identity.addPasskeyError.message}
         </p>
       )}
@@ -171,7 +188,7 @@ export function SecuritySettings() {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="flex flex-col gap-5">
       <EncryptionEnabledCard />
 
       {identity.keys ? (

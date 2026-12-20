@@ -1,105 +1,96 @@
 "use client";
 
-import Link from "next/link";
-import { Phone, PhoneIncoming, PhoneOutgoing, Video } from "lucide-react";
+import { PhoneIncoming, PhoneOutgoing } from "lucide-react";
 
 import { Avatar } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { formatCallDuration, formatListTime } from "@/lib/datetime";
 import type { CallLog } from "@/types/api";
-import type { CallType } from "../call-store";
-import type { CallDirection } from "../lib/call-meta";
-import { callDirection, callStatusLabel, callTone } from "../lib/call-meta";
+import {
+  callDirection,
+  callStatusLabel,
+  callTone,
+  type CallDirection,
+} from "../lib/call-meta";
 
-function CallDirectionIcon({
-  type,
-  direction,
-  className,
-}: {
-  type: CallLog["type"];
-  direction: CallDirection;
-  className?: string;
-}) {
-  if (type === "video") return <Video className={className} />;
-  return direction === "outgoing" ? (
-    <PhoneOutgoing className={className} />
-  ) : (
-    <PhoneIncoming className={className} />
-  );
+function callItemClasses(active: boolean | undefined, isMissed: boolean) {
+  return {
+    button: cn(
+      "hover:bg-accent focus-visible:ring-ring flex min-h-[68px] w-full items-center gap-3 rounded-xl px-2.5 py-2.5 text-left transition-colors duration-150 focus-visible:ring-2 focus-visible:outline-none",
+      active && "bg-accent"
+    ),
+    title: cn(
+      "truncate text-[15px] font-semibold",
+      isMissed ? "text-destructive" : "text-foreground"
+    ),
+    accent: isMissed ? "text-destructive" : "text-muted-foreground",
+  };
+}
+
+function callDisplayName(name: string | null | undefined, count: number) {
+  const label = name ?? "Unknown";
+  return count > 1 ? `${label} (${count})` : label;
+}
+
+function callDetailLabel(log: CallLog, direction: CallDirection) {
+  const kind = log.type === "video" ? "video call" : "call";
+  const statusLabel = callStatusLabel(log);
+  if (statusLabel) return `${statusLabel} ${kind}`;
+  const label =
+    log.type === "video"
+      ? "Video"
+      : direction === "outgoing"
+        ? "Outgoing"
+        : "Incoming";
+  return `${label} · ${formatCallDuration(log.durationSeconds)}`;
 }
 
 export function CallItem({
   log,
+  count = 1,
   currentUserId,
-  onCall,
+  active,
+  onSelect,
 }: {
   log: CallLog;
+  count?: number;
   currentUserId?: string;
-  onCall: (log: CallLog, type: CallType) => void;
+  active?: boolean;
+  onSelect: (log: CallLog) => void;
 }) {
   const direction = callDirection(log, currentUserId);
-  const tone = callTone(log);
-  const statusLabel = callStatusLabel(log);
+  const isMissed = callTone(log) === "danger";
   const peer = log.callerId === currentUserId ? log.callee : log.caller;
-  const iconClass = tone === "danger" ? "text-destructive" : "text-success";
+  const detail = callDetailLabel(log, direction);
+  const DirectionIcon =
+    direction === "outgoing" ? PhoneOutgoing : PhoneIncoming;
+  const classes = callItemClasses(active, isMissed);
 
   return (
-    <Link
-      href={`/chats/${log.conversationId}`}
-      className="hover:bg-accent focus-visible:ring-ring focus-visible:ring-offset-background inline-flex min-h-16 items-center gap-3 px-4 py-3 text-sm transition-colors duration-150 ease-out focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+    <button
+      type="button"
+      onClick={() => onSelect(log)}
+      aria-current={active ? "true" : undefined}
+      className={classes.button}
     >
-      <div className="relative shrink-0">
-        <Avatar name={peer?.name} src={peer?.avatar} size="sm" />
-        <span
-          className={cn(
-            "bg-background border-background absolute -right-1 -bottom-1 flex h-5 w-5 items-center justify-center rounded-full border-2",
-            iconClass
-          )}
-        >
-          <CallDirectionIcon
-            type={log.type}
-            direction={direction}
-            className="h-3 w-3"
-          />
-        </span>
-      </div>
-
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center justify-between gap-2">
-          <p className="text-foreground truncate text-base font-medium">
-            {peer?.name ?? "Unknown"}
-          </p>
+      <Avatar name={peer?.name} src={peer?.avatar} size="sm" />
+      <span className="min-w-0 flex-1">
+        <span className="flex items-center justify-between gap-2">
+          <span className={classes.title}>
+            {callDisplayName(peer?.name, count)}
+          </span>
           <span className="text-muted-foreground shrink-0 text-xs">
             {formatListTime(log.startedAt)}
           </span>
-        </div>
-        {statusLabel ? (
-          <p className="text-destructive truncate text-sm">{statusLabel}</p>
-        ) : (
-          <p className="text-muted-foreground text-sm">
-            {formatCallDuration(log.durationSeconds)}
-          </p>
-        )}
-      </div>
-
-      <Button
-        variant="ghost"
-        size="icon"
-        aria-label={`Call ${peer?.name ?? "back"}`}
-        className="shrink-0"
-        onClick={(event) => {
-          event.preventDefault();
-          event.stopPropagation();
-          onCall(log, log.type);
-        }}
-      >
-        {log.type === "video" ? (
-          <Video className={cn("h-4 w-4", iconClass)} />
-        ) : (
-          <Phone className={cn("h-4 w-4", iconClass)} />
-        )}
-      </Button>
-    </Link>
+        </span>
+        <span className="mt-1 flex items-center gap-1.5 text-sm">
+          <DirectionIcon
+            className={cn("h-3.5 w-3.5 shrink-0", classes.accent)}
+            aria-hidden="true"
+          />
+          <span className={cn("truncate", classes.accent)}>{detail}</span>
+        </span>
+      </span>
+    </button>
   );
 }

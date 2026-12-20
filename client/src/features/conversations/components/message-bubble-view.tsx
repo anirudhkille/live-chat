@@ -107,10 +107,10 @@ export function MessageBubbleView({
 
         <div
           className={cn(
-            "relative flex w-fit flex-col gap-1 rounded-lg px-3.5 py-2 text-sm shadow-sm",
+            "relative flex w-fit flex-col gap-1 rounded-2xl px-4 py-2.5 text-[15px]",
             isOwn
-              ? "bg-primary text-primary-foreground rounded-br-sm"
-              : "bg-muted text-foreground rounded-bl-sm",
+              ? "bg-chat-own text-chat-own-foreground"
+              : "bg-secondary text-foreground",
             isOptimistic && "opacity-60",
             allReactions.length > 0 && "mb-3"
           )}

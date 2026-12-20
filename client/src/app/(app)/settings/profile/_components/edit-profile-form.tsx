@@ -82,19 +82,13 @@ function ProfileAvatarField({
   return (
     <div className="flex flex-col items-center gap-2">
       <div className="relative">
-        <Avatar
-          name={name}
-          email={email}
-          src={src}
-          size="lg"
-          variant="primary"
-        />
+        <Avatar name={name} email={email} src={src} size="xl" />
         <button
           type="button"
           aria-label="Change photo"
           onClick={() => fileInputRef.current?.click()}
           title="Change photo"
-          className="bg-primary text-primary-foreground border-background hover:bg-primary-hover focus-visible:ring-ring focus-visible:ring-offset-background absolute -right-1 -bottom-1 inline-flex h-11 w-11 items-center justify-center rounded-full border-2 shadow-sm transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+          className="bg-primary text-primary-foreground hover:bg-primary-hover focus-visible:ring-ring focus-visible:ring-offset-background absolute -right-1 -bottom-1 inline-flex h-11 w-11 items-center justify-center rounded-full shadow-sm transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
         >
           <Camera className="h-4 w-4" />
         </button>
@@ -273,7 +267,7 @@ export function EditProfileForm() {
       <form
         onSubmit={handleSubmit(onSubmit)}
         noValidate
-        className="mx-auto flex w-full max-w-md flex-col gap-6 p-6"
+        className="flex w-full max-w-md flex-col gap-6"
       >
         <ProfileAvatarField
           name={user?.name}

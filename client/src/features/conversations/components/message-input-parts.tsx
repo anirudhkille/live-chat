@@ -130,7 +130,7 @@ export function ComposerForm({
         e.preventDefault();
         onSend();
       }}
-      className="flex items-end gap-2 p-4"
+      className="border-border bg-card flex items-end gap-2 border-t px-4 py-3"
     >
       <input
         ref={fileInputRef}
@@ -150,7 +150,18 @@ export function ComposerForm({
         />
       ) : (
         <>
-          <div className="bg-muted focus-within:ring-ring flex min-h-11 flex-1 items-end rounded-full pr-1 transition-shadow focus-within:ring-2">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            aria-label="Add image"
+            onClick={() => fileInputRef.current?.click()}
+            disabled={isUploading}
+            className="text-muted-foreground hover:text-foreground shrink-0 rounded-full"
+          >
+            <Paperclip className="h-5 w-5" aria-hidden="true" />
+          </Button>
+          <div className="bg-secondary focus-within:ring-ring flex min-h-11 flex-1 items-end rounded-full transition-shadow focus-within:ring-2">
             <textarea
               ref={textareaRef}
               value={draft}
@@ -162,17 +173,6 @@ export function ComposerForm({
               aria-label="Message"
               className="placeholder:text-muted-foreground text-foreground min-h-11 min-w-0 flex-1 resize-none bg-transparent px-4 py-2.5 text-base leading-6 outline-none disabled:cursor-not-allowed disabled:opacity-50"
             />
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              aria-label="Add image"
-              onClick={() => fileInputRef.current?.click()}
-              disabled={isUploading}
-              className="text-muted-foreground shrink-0 rounded-full"
-            >
-              <Paperclip className="h-5 w-5" aria-hidden="true" />
-            </Button>
           </div>
           {canSend ? (
             <Button

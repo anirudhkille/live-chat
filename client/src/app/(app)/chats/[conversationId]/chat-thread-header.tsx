@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeft, Info, Users } from "lucide-react";
+import { ArrowLeft, Info, Search, Users } from "lucide-react";
 
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -10,6 +10,7 @@ import { CallButtons } from "@/features/calls/call-buttons";
 import { useCallActions } from "@/features/calls/call-provider";
 import type { CallType } from "@/features/calls/call-store";
 import type { Conversation } from "@/types/api";
+import { cn } from "@/lib/utils";
 
 function buildCallTarget(
   type: CallType,
@@ -57,13 +58,14 @@ export function ChatThreadHeader({
   onOpenMembers,
 }: ChatThreadHeaderProps) {
   const calls = useCallActions();
+  const isOnline = status === "online" || status === "typing...";
 
   return (
-    <header className="border-border flex min-h-16 items-center gap-3 border-b px-4 py-2">
+    <header className="border-border bg-card flex min-h-20 items-center gap-3 border-b px-4 py-3 md:px-6">
       <Link
         href="/chats"
-        aria-label="Back"
-        className="text-foreground hover:bg-accent focus-visible:ring-ring inline-flex h-11 w-11 items-center justify-center rounded-lg transition-colors duration-150 focus-visible:ring-2 focus-visible:outline-none"
+        aria-label="Back to chats"
+        className="text-foreground hover:bg-accent focus-visible:ring-ring inline-flex h-11 w-11 items-center justify-center rounded-xl transition-colors duration-150 focus-visible:ring-2 focus-visible:outline-none md:hidden"
       >
         <ArrowLeft className="h-5 w-5" aria-hidden="true" />
       </Link>
@@ -73,23 +75,28 @@ export function ChatThreadHeader({
             name={conversation.name ?? otherUserName}
             email={conversation.email}
             src={conversation.photoUrl}
-            size="xs"
+            size="sm"
           />
         ) : (
-          <Skeleton className="h-8 w-8 shrink-0 rounded-full" />
+          <Skeleton className="h-10 w-10 shrink-0 rounded-full" />
         )}
         <div className="min-w-0">
           {loading ? (
             <>
-              <Skeleton className="h-3.5 w-24" />
-              <Skeleton className="mt-1.5 h-2.5 w-16" />
+              <Skeleton className="h-4 w-24" />
+              <Skeleton className="mt-1.5 h-3 w-16" />
             </>
           ) : (
             <>
-              <p className="text-foreground truncate text-base font-semibold">
+              <h2 className="text-foreground truncate text-base font-semibold">
                 {otherUserName}
-              </p>
-              <p className="text-muted-foreground truncate text-sm">
+              </h2>
+              <p
+                className={cn(
+                  "truncate text-sm",
+                  isOnline ? "text-success" : "text-muted-foreground"
+                )}
+              >
                 {conversation?.isGroup
                   ? `${conversation.participants?.length ?? 0} members`
                   : status}
@@ -98,7 +105,14 @@ export function ChatThreadHeader({
           )}
         </div>
       </div>
-      <div className="ml-auto flex items-center gap-1">
+      <div className="ml-auto flex items-center gap-1.5">
+        <Link
+          href="/search"
+          aria-label="Search people"
+          className="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring hidden h-10 w-10 items-center justify-center rounded-lg transition-colors focus-visible:ring-2 focus-visible:outline-none sm:inline-flex"
+        >
+          <Search className="h-5 w-5" aria-hidden="true" />
+        </Link>
         <CallButtons
           disabled={callStatus !== "idle"}
           onStart={(type) => {
@@ -113,12 +127,19 @@ export function ChatThreadHeader({
             size="icon"
             aria-label="Group members"
             onClick={onOpenMembers}
+            className="rounded-lg"
           >
-            <Users className="h-4 w-4" />
+            <Users className="h-5 w-5" />
           </Button>
         ) : (
-          <Button variant="ghost" size="icon" aria-label="Chat info" disabled>
-            <Info className="h-4 w-4" />
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Chat info"
+            disabled
+            className="rounded-lg"
+          >
+            <Info className="h-5 w-5" />
           </Button>
         )}
       </div>

@@ -253,7 +253,7 @@ export function AppearanceForm() {
         e.preventDefault();
         void onSubmit();
       }}
-      className="mx-auto flex w-full max-w-sm flex-col gap-6"
+      className="flex w-full max-w-md flex-col gap-6"
     >
       <ThemeSelector value={theme} onChange={setThemeDraft} />
 

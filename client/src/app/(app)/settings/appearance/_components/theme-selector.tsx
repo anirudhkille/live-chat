@@ -43,7 +43,7 @@ export function ThemeSelector({ value, onChange }: ThemeSelectorProps) {
 
   return (
     <section>
-      <p className="text-muted-foreground mb-2 text-xs font-semibold tracking-wide uppercase">
+      <p className="text-muted-foreground mb-2 px-1 text-[13px] font-medium">
         Theme
       </p>
       <div
@@ -68,10 +68,10 @@ export function ThemeSelector({ value, onChange }: ThemeSelectorProps) {
                 }}
                 onClick={() => onChange(optionValue)}
                 className={cn(
-                  "focus-visible:ring-ring focus-visible:ring-offset-background inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none",
+                  "focus-visible:ring-ring focus-visible:ring-offset-background inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none",
                   active
                     ? "bg-primary text-primary-foreground hover:bg-primary-hover"
-                    : "text-muted-foreground hover:bg-accent"
+                    : "bg-secondary text-muted-foreground hover:bg-accent hover:text-foreground"
                 )}
               >
                 <Icon className="h-4 w-4" />
