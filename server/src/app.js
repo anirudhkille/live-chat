@@ -3,7 +3,9 @@ import cors from "cors";
 import cookieParser from "cookie-parser";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import swaggerUi from "swagger-ui-express";
 import { errorHandler } from "./middleware/error.middleware.js";
+import { openApiSpec } from "./docs/openapi.js";
 import attachmentRoutes from "./modules/attachment/attachment.route.js";
 import authRoutes from "./modules/auth/auth.route.js";
 import callRoutes from "./modules/call/call.route.js";
@@ -62,6 +64,18 @@ app.use("/api/message", messageRoutes);
 app.use("/api/push", pushRoutes);
 app.use("/api/user-key", userKeyRoutes);
 app.use("/api/user", userRoutes);
+
+app.get("/api/docs.json", (req, res) => {
+  res.json(openApiSpec);
+});
+
+app.use(
+  "/api/docs",
+  swaggerUi.serve,
+  swaggerUi.setup(openApiSpec, {
+    customSiteTitle: "Live Chat API Docs",
+  }),
+);
 
 app.use((req, res) => {
   sendResponse(res, 404, "Route not found");
