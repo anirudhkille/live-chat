@@ -61,7 +61,6 @@ app.use(
   }),
 );
 
-app.use(express.json());
 app.use(cookieParser());
 
 app.use((req, res, next) => {
@@ -92,6 +91,10 @@ app.use(
     },
   }),
 );
+app.use((req, res, next) => {
+  if (req.id) res.setHeader("X-Request-Id", req.id);
+  next();
+});
 app.use(compression());
 
 app.get("/api/health", (req, res) => {
