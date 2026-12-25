@@ -18,8 +18,9 @@ import userKeyRoutes from "./modules/user-key/user-key.route.js";
 import userRoutes from "./modules/user/user.route.js";
 import { prisma } from "./config/prisma.js";
 import { redis } from "./config/redis.js";
-import { sendResponse } from "./utils/response.js";
+import { asyncHandler } from "./utils/asyncHandler.js";
 import { env } from "./config/env.config.js";
+import { sendResponse } from "./utils/response.js";
 import { logger } from "./config/logger.js";
 import pinoHttp from "pino-http";
 import {
@@ -104,28 +105,31 @@ app.get("/api/health", (req, res) => {
   });
 });
 
-app.get("/api/ready", async (req, res) => {
-  const checks = { database: false, redis: false };
-  try {
-    await prisma.$queryRaw`SELECT 1`;
-    checks.database = true;
-  } catch (error) {
-    logger.error({ err: error.message }, "Readiness: database check failed");
-  }
-  try {
-    const pong = await redis.ping();
-    checks.redis = pong === "PONG";
-  } catch (error) {
-    logger.error({ err: error.message }, "Readiness: redis check failed");
-  }
-  const ready = checks.database && checks.redis;
-  sendResponse(
-    res,
-    ready ? 200 : 503,
-    ready ? "Service ready" : "Service not ready",
-    { ...checks, uptime: process.uptime(), timeStamp: Date.now() },
-  );
-});
+app.get(
+  "/api/ready",
+  asyncHandler(async (req, res) => {
+    const checks = { database: false, redis: false };
+    try {
+      await prisma.$queryRaw`SELECT 1`;
+      checks.database = true;
+    } catch (error) {
+      logger.error({ err: error.message }, "Readiness: database check failed");
+    }
+    try {
+      const pong = await redis.ping();
+      checks.redis = pong === "PONG";
+    } catch (error) {
+      logger.error({ err: error.message }, "Readiness: redis check failed");
+    }
+    const ready = checks.database && checks.redis;
+    sendResponse(
+      res,
+      ready ? 200 : 503,
+      ready ? "Service ready" : "Service not ready",
+      { ...checks, uptime: process.uptime(), timeStamp: Date.now() },
+    );
+  }),
+);
 
 const publicDir = path.dirname(fileURLToPath(import.meta.url));
 app.use(express.static(path.join(publicDir, "..", "public")));
@@ -143,10 +147,13 @@ app.get("/api/docs.json", (req, res) => {
   res.json(openApiSpec);
 });
 
-app.get("/metrics", async (req, res) => {
-  res.set("Content-Type", register.contentType);
-  res.end(await register.metrics());
-});
+app.get(
+  "/metrics",
+  asyncHandler(async (req, res) => {
+    res.set("Content-Type", register.contentType);
+    res.end(await register.metrics());
+  }),
+);
 
 app.use(
   "/api/docs",
