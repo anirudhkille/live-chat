@@ -67,7 +67,7 @@ jobs:
           cache-dependency-path: server/package-lock.json
       - run: npm ci
       - run: npx prisma generate
-      - run: npx prisma db push --skip-generate
+      - run: npx prisma db push --accept-data-loss
       - run: npm run lint
       - run: npm test
       - name: Docker build
