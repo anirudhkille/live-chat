@@ -20,8 +20,13 @@ import { prisma } from "./config/prisma.js";
 import { redis } from "./config/redis.js";
 import { sendResponse } from "./utils/response.js";
 import { env } from "./config/env.config.js";
-import pinoHttp from "pino-http";
 import { logger } from "./config/logger.js";
+import pinoHttp from "pino-http";
+import {
+  register,
+  httpRequestDuration,
+  httpRequestsTotal,
+} from "./config/metrics.js";
 
 const app = express();
 
@@ -58,6 +63,24 @@ app.use(
 
 app.use(express.json());
 app.use(cookieParser());
+
+app.use((req, res, next) => {
+  const end = httpRequestDuration.startTimer();
+  res.on("finish", () => {
+    const route = req.route?.path
+      ? `${req.baseUrl}${req.route.path}`
+      : req.path;
+    const labels = {
+      method: req.method,
+      route,
+      status_code: res.statusCode,
+    };
+    end(labels);
+    httpRequestsTotal.inc(labels);
+  });
+  next();
+});
+
 app.use(
   pinoHttp({
     logger,
@@ -113,8 +136,9 @@ app.use("/api/push", pushRoutes);
 app.use("/api/user-key", userKeyRoutes);
 app.use("/api/user", userRoutes);
 
-app.get("/api/docs.json", (req, res) => {
-  res.json(openApiSpec);
+app.get("/metrics", async (req, res) => {
+  res.set("Content-Type", register.contentType);
+  res.end(await register.metrics());
 });
 
 app.use(
