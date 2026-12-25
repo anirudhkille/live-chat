@@ -20,6 +20,7 @@ import { prisma } from "./config/prisma.js";
 import { redis } from "./config/redis.js";
 import { sendResponse } from "./utils/response.js";
 import { env } from "./config/env.config.js";
+import pinoHttp from "pino-http";
 import { logger } from "./config/logger.js";
 
 const app = express();
@@ -57,6 +58,17 @@ app.use(
 
 app.use(express.json());
 app.use(cookieParser());
+app.use(
+  pinoHttp({
+    logger,
+    autoLogging: true,
+    customLogLevel: (req, res, err) => {
+      if (err || res.statusCode >= 500) return "error";
+      if (res.statusCode >= 400) return "warn";
+      return "info";
+    },
+  }),
+);
 app.use(compression());
 
 app.get("/api/health", (req, res) => {
