@@ -3,3 +3,5 @@ node_modules
 dist
 .worktrees/
 docs
+# API docs source lives in the server; only generated docs folders stay ignored
+!server/src/docs/

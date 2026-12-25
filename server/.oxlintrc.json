@@ -98,6 +98,12 @@
         "max-depth": "off",
         "complexity": "off"
       }
+    },
+    {
+      "files": ["src/docs/**"],
+      "rules": {
+        "max-lines": "off"
+      }
     }
   ],
   "ignorePatterns": [

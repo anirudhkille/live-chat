@@ -1,6 +1,8 @@
 import { Server } from "socket.io";
 import jwt from "jsonwebtoken";
+import { createAdapter } from "@socket.io/redis-adapter";
 import { env } from "./env.config.js";
+import { redis } from "./redis.js";
 import { logger } from "./logger.js";
 import { captureError, setSentryUser } from "../utils/sentry.js";
 import {
@@ -65,6 +67,16 @@ export const createSocketServer = (httpServer) => {
       credentials: true,
     },
   });
+
+  // Scale across multiple server instances via Redis pub/sub.
+  try {
+    const pubClient = redis.duplicate();
+    const subClient = redis.duplicate();
+    io.adapter(createAdapter(pubClient, subClient));
+    logger.info("Socket.IO Redis adapter enabled");
+  } catch (error) {
+    logger.warn({ err: error.message }, "Socket.IO Redis adapter disabled");
+  }
 
   io.use(async (socket, next) => {
     try {

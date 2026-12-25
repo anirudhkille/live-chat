@@ -136,6 +136,8 @@ npm start                    # Expo dev server (press i / a for a simulator)
 
 All responses use the envelope `{ success, message, data }`. Every route except the public auth endpoints requires a `Bearer` access token.
 
+Interactive API documentation (Swagger UI) is served at `/api/docs`, with the raw OpenAPI 3 document at `/api/docs.json`. Prometheus metrics are exposed at `/metrics`, and a dependency-aware readiness probe at `/api/ready`.
+
 ### Auth — `/api/auth`
 
 | Method | Path                | Description                                                                 |
