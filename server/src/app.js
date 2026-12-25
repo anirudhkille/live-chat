@@ -1,4 +1,5 @@
 import express from "express";
+import compression from "compression";
 import cors from "cors";
 import cookieParser from "cookie-parser";
 import path from "node:path";
@@ -45,6 +46,7 @@ app.use(
 
 app.use(express.json());
 app.use(cookieParser());
+app.use(compression());
 
 app.get("/api/health", (req, res) => {
   sendResponse(res, 200, "Api running successfully", {
