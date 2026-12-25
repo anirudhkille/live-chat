@@ -694,6 +694,26 @@ export const openApiSpec = {
       },
     },
 
+    "/ready": {
+      get: {
+        tags: ["Health"],
+        summary: "Readiness check",
+        description: "Checks database and Redis connectivity.",
+        security: [],
+        responses: {
+          200: ok("Service ready", {
+            type: "object",
+            properties: {
+              database: { type: "boolean" },
+              redis: { type: "boolean" },
+              uptime: { type: "number" },
+              timeStamp: { type: "integer" },
+            },
+          }),
+          503: err("Service not ready"),
+        },
+      },
+    },
     "/auth/send-login-otp": {
       post: {
         tags: ["Auth"],
