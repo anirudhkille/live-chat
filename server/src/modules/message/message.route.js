@@ -10,6 +10,7 @@ import {
 } from "./message.controller.js";
 import { validate } from "../../middleware/validate.middleware.js";
 import { rateLimit } from "../../middleware/rateLimit.middleware.js";
+import { idempotency } from "../../middleware/idempotency.middleware.js";
 import {
   updateMessageSchema,
   sendMessageSchema,
@@ -30,6 +31,7 @@ router.post(
   "/:conversationId",
   rateLimit({ windowMs: 60 * 1000, max: 120, keyPrefix: "message-send" }),
   validate(sendMessageSchema),
+  idempotency(),
   sendMessage,
 );
 router.get("/:conversationId", getMessages);

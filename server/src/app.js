@@ -136,6 +136,10 @@ app.use("/api/push", pushRoutes);
 app.use("/api/user-key", userKeyRoutes);
 app.use("/api/user", userRoutes);
 
+app.get("/api/docs.json", (req, res) => {
+  res.json(openApiSpec);
+});
+
 app.get("/metrics", async (req, res) => {
   res.set("Content-Type", register.contentType);
   res.end(await register.metrics());
