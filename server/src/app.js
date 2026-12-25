@@ -1,6 +1,7 @@
 import express from "express";
 import compression from "compression";
 import cors from "cors";
+import helmet from "helmet";
 import cookieParser from "cookie-parser";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -21,6 +22,13 @@ import { env } from "./config/env.config.js";
 const app = express();
 
 app.disable("x-powered-by");
+
+app.use(
+  helmet({
+    contentSecurityPolicy: false,
+    crossOriginEmbedderPolicy: false,
+  }),
+);
 
 // One hop in front of the app (the reverse proxy or container ingress). Without
 // this Express reports the proxy's address as req.ip, so every client shares a
