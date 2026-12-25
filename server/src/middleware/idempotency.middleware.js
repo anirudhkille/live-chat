@@ -3,7 +3,7 @@ import { logger } from "../config/logger.js";
 
 const IDEMPOTENCY_TTL_SECONDS = 60 * 60;
 
-export const idempotency = () => (req, res, next) => {
+export const idempotency = () => async (req, res, next) => {
   const key = req.get("Idempotency-Key");
   if (!key || typeof key !== "string" || key.length > 255) {
     return next();
@@ -12,47 +12,36 @@ export const idempotency = () => (req, res, next) => {
   const userId = req.user?._id ?? req.user?.id ?? "anon";
   const redisKey = `idempotency:${userId}:${key}`;
 
-  redis
-    .get(redisKey)
-    .then((cached) => {
-      if (cached) {
-        try {
-          const parsed = JSON.parse(cached);
-          res.status(parsed.status).json(parsed.body);
-          return;
-        } catch (error) {
-          logger.warn(
+  try {
+    const cached = await redis.get(redisKey);
+    if (cached) {
+      const parsed = JSON.parse(cached);
+      return res.status(parsed.status).json(parsed.body);
+    }
+  } catch (error) {
+    logger.warn({ err: error.message }, "Idempotency lookup failed");
+  }
+
+  const originalJson = res.json.bind(res);
+  res.json = (body) => {
+    const status = res.statusCode;
+    if (status >= 200 && status < 300) {
+      redis
+        .set(
+          redisKey,
+          JSON.stringify({ status, body }),
+          "EX",
+          IDEMPOTENCY_TTL_SECONDS,
+        )
+        .catch((error) =>
+          logger.error(
             { err: error.message },
-            "Invalid idempotency cache entry",
-          );
-        }
-      }
+            "Failed to store idempotency result",
+          ),
+        );
+    }
+    return originalJson(body);
+  };
 
-      const originalJson = res.json.bind(res);
-      res.json = (body) => {
-        const status = res.statusCode;
-        if (status >= 200 && status < 300) {
-          redis
-            .set(
-              redisKey,
-              JSON.stringify({ status, body }),
-              "EX",
-              IDEMPOTENCY_TTL_SECONDS,
-            )
-            .catch((error) =>
-              logger.error(
-                { err: error.message },
-                "Failed to store idempotency result",
-              ),
-            );
-        }
-        return originalJson(body);
-      };
-
-      next();
-    })
-    .catch((error) => {
-      logger.error({ err: error.message }, "Idempotency lookup failed");
-      next();
-    });
+  return next();
 };
