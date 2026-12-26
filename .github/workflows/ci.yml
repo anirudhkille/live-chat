@@ -35,7 +35,7 @@ jobs:
       run:
         working-directory: server
     env:
-      NODE_ENV: test
+      NODE_ENV: development
       PORT: 8080
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/livechat_test
       ALLOWED_ORIGINS: http://localhost:3000
