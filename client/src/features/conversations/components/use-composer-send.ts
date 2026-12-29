@@ -11,6 +11,7 @@ import {
   type EncryptionReadiness,
 } from "../lib/message-encryption";
 import { encryptOutgoingMessage } from "./encrypt-outgoing-message";
+import { enqueueMessage, isNetworkFailure } from "../lib/outbox";
 import type { PendingAttachment } from "./use-message-attachments";
 
 type SendMessageMutation = ReturnType<typeof useSendMessage>;
@@ -60,7 +61,7 @@ async function encryptContent({
         error:
           encrypted.reason === "group-encryption-failed"
             ? "Couldn't encrypt this message for everyone in the group. Please try again."
-            : "Encryption not ready. Try again in a moment.",
+            : "Encryption is still unlocking on this device. Your message was not sent. Try again once keys are restored.",
       };
     }
 
@@ -167,31 +168,53 @@ export function useComposerSend({
 
     sendingRef.current = true;
 
-    sendMessage.mutate(
-      {
-        conversationId,
-        content: encrypted.content,
-        cipherMeta: encrypted.cipherMeta,
-        attachmentIds: readyAttachmentIds,
-        ...(replyTo ? { replyToId: replyTo.messageId } : {}),
-      },
-      {
-        onSettled: () => {
-          sendingRef.current = false;
-        },
-        onSuccess: () => {
-          setSendError(null);
-          clearDraft(conversationId);
-          if (replyTo) setReplyTo(conversationId, null);
-          const sentLocalIds = new Set(pending.map((item) => item.localId));
-          for (const item of pending) URL.revokeObjectURL(item.previewUrl);
-          setPending((prev) => withoutSentItems(prev, sentLocalIds));
-        },
-        onError: () => {
-          setSendError("Failed to send message. Please try again.");
-        },
+    const input = {
+      conversationId,
+      content: encrypted.content,
+      cipherMeta: encrypted.cipherMeta,
+      attachmentIds: readyAttachmentIds,
+      clientMessageId: crypto.randomUUID(),
+      ...(replyTo ? { replyToId: replyTo.messageId } : {}),
+    };
+
+    const finishSent = () => {
+      setSendError(null);
+      clearDraft(conversationId);
+      if (replyTo) setReplyTo(conversationId, null);
+      const sentLocalIds = new Set(pending.map((item) => item.localId));
+      for (const item of pending) URL.revokeObjectURL(item.previewUrl);
+      setPending((prev) => withoutSentItems(prev, sentLocalIds));
+    };
+
+    const queueForLater = async () => {
+      try {
+        await enqueueMessage(input);
+        finishSent();
+        setSendError(null);
+      } catch {
+        setSendError("Failed to send message. Please try again.");
       }
-    );
+    };
+
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      sendingRef.current = false;
+      void queueForLater();
+      return;
+    }
+
+    sendMessage.mutate(input, {
+      onSettled: () => {
+        sendingRef.current = false;
+      },
+      onSuccess: finishSent,
+      onError: (error) => {
+        if (isNetworkFailure(error)) {
+          void queueForLater();
+          return;
+        }
+        setSendError("Failed to send message. Please try again.");
+      },
+    });
   }, [
     draft,
     readyAttachmentIds,

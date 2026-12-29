@@ -7,6 +7,7 @@ export type SendMessageInput = {
   attachmentIds?: string[];
   replyToId?: string;
   cipherMeta?: Record<string, unknown>;
+  clientMessageId?: string;
 };
 
 export function useSendMessage() {

@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { dbGet, dbSet } from "@/lib/crypto/storage";
+import {
+  dbGetSecure as dbGet,
+  dbSetSecure as dbSet,
+} from "@/lib/crypto/storage";
 import {
   deriveIdentityKeys,
   generateMasterSeed,
@@ -15,8 +18,8 @@ import {
 } from "./keyManager";
 
 vi.mock("@/lib/crypto/storage", () => ({
-  dbGet: vi.fn(async () => null),
-  dbSet: vi.fn(async () => {}),
+  dbGetSecure: vi.fn(async () => null),
+  dbSetSecure: vi.fn(async () => {}),
 }));
 
 const dbGetMock = vi.mocked(dbGet);

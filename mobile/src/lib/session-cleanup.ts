@@ -2,7 +2,9 @@ import { useCallStore } from "@/features/calls/call-store";
 import { clearPeerKeyCache } from "@/features/e2e/lib/peer-key-cache";
 import { useAuthStore } from "@/store/auth-store";
 
-import { queryClient } from "./query-client";
+import { clearOutbox } from "@/features/conversations/lib/outbox";
+
+import { queryCachePersister, queryClient } from "./query-client";
 import { resetSocketState } from "./socket";
 
 /**
@@ -11,6 +13,8 @@ import { resetSocketState } from "./socket";
  */
 export function clearSharedSessionState() {
   queryClient.clear();
+  void queryCachePersister.removeClient();
+  void clearOutbox();
   clearPeerKeyCache();
   useCallStore.getState().reset();
   resetSocketState();

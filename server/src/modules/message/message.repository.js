@@ -132,13 +132,20 @@ export const markReadPosition = (conversationId, userId) => {
   });
 };
 
-export const sendMessage = ({
+const findByClientMessageId = (senderId, clientMessageId) =>
+  prisma.message.findFirst({
+    where: { senderId, clientMessageId },
+    ...withDetails,
+  });
+
+const createMessage = ({
   senderId,
   conversationId,
   content,
   cipherMeta,
   attachmentIds,
   replyToId,
+  clientMessageId,
 }) => {
   const now = new Date();
   const ids = attachmentIds?.length ? [...new Set(attachmentIds)] : [];
@@ -152,6 +159,7 @@ export const sendMessage = ({
         createdAt: now,
         ...(cipherMeta ? { cipherMeta } : {}),
         ...(replyToId ? { replyToId } : {}),
+        ...(clientMessageId ? { clientMessageId } : {}),
       },
       include: withDetails.include,
     });
@@ -190,6 +198,30 @@ export const sendMessage = ({
       ...withDetails,
     });
   });
+};
+
+/**
+ * Create a message unless the sender already sent one with the same
+ * clientMessageId (a retry after a lost response). Returns `created: false`
+ * with the stored message in that case, so callers skip re-broadcasting.
+ */
+export const sendMessage = async (args) => {
+  const { senderId, clientMessageId } = args;
+  if (clientMessageId) {
+    const existing = await findByClientMessageId(senderId, clientMessageId);
+    if (existing) return { message: existing, created: false };
+  }
+
+  try {
+    const message = await createMessage(args);
+    return { message, created: true };
+  } catch (error) {
+    if (clientMessageId && error?.code === "P2002") {
+      const existing = await findByClientMessageId(senderId, clientMessageId);
+      if (existing) return { message: existing, created: false };
+    }
+    throw error;
+  }
 };
 
 export const findUserReaction = (messageId, userId) => {

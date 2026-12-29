@@ -86,7 +86,9 @@ model Message {
   replyTo   Message?  @relation("MessageReplies", fields: [replyToId], references: [id])
   replies   Message[] @relation("MessageReplies")
   reactions MessageReaction[]
+  clientMessageId String?
 
+  @@unique([senderId, clientMessageId])
   @@index([conversationId, createdAt])
   @@index([senderId])
 }

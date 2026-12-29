@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { deriveConversationKey } from "@/lib/crypto/conversationKey";
 import type { IdentityKeys } from "@/lib/crypto/identity";
 import { decryptGroupMessage, decryptMessage } from "@/lib/crypto/messaging";
+import { checkPeerKey, onPeerPinsChanged } from "@/lib/crypto/peer-pins";
 import { useAuthStore } from "@/store/auth-store";
 import type { Message } from "@/types/api";
 import { useE2EIdentity } from "./useE2EIdentity";
@@ -31,6 +32,7 @@ type DecryptContext = {
   conversationId: string;
   keys: IdentityKeys;
   currentUserId: string | null;
+  peerId: string | null;
   peerPublicKey: string | null | undefined;
   peerKeyPending: boolean;
   groupPublicKeys: Record<string, string>;
@@ -54,14 +56,16 @@ function tryDeriveConversationKey(args: {
 async function decryptDirectEntry(
   conversationKey: Uint8Array,
   message: Message,
-  keyId: string
+  keyId: string,
+  conversationId: string
 ): Promise<DecryptedEntry> {
   let text: string | null = null;
   try {
     text = await decryptMessage(
       conversationKey,
       message.content,
-      message.cipherMeta!
+      message.cipherMeta!,
+      { conversationId, senderId: message.senderId }
     );
   } catch {
     text = null;
@@ -80,6 +84,31 @@ async function decryptDirectPending(
     if (context.peerKeyPending) return results;
     for (const message of pending) {
       results[message.id] = entryFor(message, null, "keys-unavailable");
+    }
+    return results;
+  }
+
+  if (!context.currentUserId || !context.peerId) {
+    for (const message of pending) {
+      results[message.id] = entryFor(message, null, "keys-unavailable");
+    }
+    return results;
+  }
+
+  const pinStatus = await checkPeerKey(
+    context.currentUserId,
+    context.peerId,
+    context.peerPublicKey
+  );
+  if (pinStatus === "changed") {
+    for (const message of pending) {
+      results[message.id] = entryFor(
+        message,
+        null,
+        "key-changed",
+        context.peerPublicKey,
+        context.peerId ?? undefined
+      );
     }
     return results;
   }
@@ -106,7 +135,8 @@ async function decryptDirectPending(
     results[message.id] = await decryptDirectEntry(
       conversationKey,
       message,
-      context.peerPublicKey
+      context.peerPublicKey,
+      context.conversationId
     );
   }
   return results;
@@ -134,11 +164,29 @@ async function decryptGroupEntry(
     return entryFor(message, null, "keys-unavailable");
   }
 
+  if (message.senderId !== context.currentUserId) {
+    const pinStatus = await checkPeerKey(
+      context.currentUserId,
+      message.senderId,
+      senderPublicKey
+    );
+    if (pinStatus === "changed") {
+      return entryFor(
+        message,
+        null,
+        "key-changed",
+        senderPublicKey,
+        message.senderId
+      );
+    }
+  }
+
   let text: string | null = null;
   try {
     text = await decryptGroupMessage({
       privateKey: context.keys.privateKey,
       conversationId: context.conversationId,
+      senderId: message.senderId,
       senderPublicKey,
       recipientId: context.currentUserId,
       cipherMeta,
@@ -221,6 +269,10 @@ export function useDecryptedMessages(
   const { publicKeys: groupPublicKeys, isPending: groupKeysPending } =
     usePeerPublicKeys(groupSenderIds);
 
+  // Accepting a changed key must re-run decryption, even though the key id of
+  // the cached entries already matches the new key.
+  useEffect(() => onPeerPinsChanged(() => setDecrypted({})), []);
+
   useEffect(() => {
     if (!keys || !conversationId) return;
 
@@ -239,6 +291,7 @@ export function useDecryptedMessages(
         conversationId,
         keys,
         currentUserId: currentUserId ?? null,
+        peerId,
         peerPublicKey,
         peerKeyPending,
         groupPublicKeys,
@@ -258,6 +311,7 @@ export function useDecryptedMessages(
     keys,
     peerPublicKey,
     peerKeyPending,
+    peerId,
     conversationId,
     isGroup,
     currentUserId,

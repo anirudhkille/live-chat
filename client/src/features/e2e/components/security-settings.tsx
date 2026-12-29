@@ -9,8 +9,8 @@ import { formatFingerprint } from "@/features/e2e/lib/fingerprint";
 import type { IdentityKeys } from "@/lib/crypto/identity";
 import { isPasskeyRecoverySupported } from "@/lib/crypto/passkey";
 import {
+  isLegacyRecoveryBlob,
   isPasskeyRecoveryBlob,
-  isPassphraseRecoveryBlob,
   type PasskeyRecoveryBlob,
 } from "@/lib/crypto/recovery";
 import { useAuthStore } from "@/store/auth-store";
@@ -30,7 +30,7 @@ function recoveryDescription(recoveryBlob: unknown): string {
   if (isPasskeyRecoveryBlob(recoveryBlob)) {
     return "Passkey recovery is enabled. Use your device biometrics or PIN to restore your keys on another device.";
   }
-  if (isPassphraseRecoveryBlob(recoveryBlob)) {
+  if (isLegacyRecoveryBlob(recoveryBlob)) {
     return "Passphrase recovery is no longer supported. Enable passkey recovery to replace it.";
   }
   return "Not set. Your keys live only in this browser.";

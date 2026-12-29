@@ -1,4 +1,4 @@
-import { QueryClientProvider } from "@tanstack/react-query";
+import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import * as Notifications from "expo-notifications";
 import { router, Stack, useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -11,8 +11,9 @@ import {
   registerExpoPushToken,
   registerNotificationCategories,
 } from "@/features/push-notifications/register";
+import { OutboxFlusher } from "@/features/conversations/components/outbox-flusher";
 import { clearSharedSessionState } from "@/lib/session-cleanup";
-import { queryClient } from "@/lib/query-client";
+import { persistOptions, queryClient } from "@/lib/query-client";
 import { useAuthStore } from "@/store/auth-store";
 import { useAppTheme } from "@/theme/use-app-theme";
 
@@ -128,8 +129,12 @@ export default function RootLayout() {
   }, [token]);
 
   return (
-    <QueryClientProvider client={queryClient}>
+    <PersistQueryClientProvider
+      client={queryClient}
+      persistOptions={persistOptions}
+    >
       <NotificationRouter />
+      <OutboxFlusher />
       <SessionLifecycle />
       <CallProvider>
         <StatusBar style={scheme === "dark" ? "light" : "dark"} />
@@ -267,6 +272,6 @@ export default function RootLayout() {
           />
         </Stack>
       </CallProvider>
-    </QueryClientProvider>
+    </PersistQueryClientProvider>
   );
 }

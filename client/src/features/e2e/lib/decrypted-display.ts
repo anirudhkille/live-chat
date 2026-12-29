@@ -1,9 +1,13 @@
 import type { Message } from "@/types/api";
 
-export type MessageDecryptionError = "keys-unavailable" | "failed";
+export type MessageDecryptionError =
+  "keys-unavailable" | "failed" | "key-changed";
 
 export type DisplayMessage = Message & {
   decryptionError?: MessageDecryptionError;
+  // The user whose key changed. For a DM sent by the viewer this is the peer,
+  // not the sender, so the trust action still targets the right key.
+  keyChangedUserId?: string;
 };
 
 export type DecryptedEntry = {
@@ -11,6 +15,7 @@ export type DecryptedEntry = {
   error?: MessageDecryptionError;
   signature: string;
   keyId: string;
+  keyUserId?: string;
 };
 
 export const EMPTY_IDS: string[] = [];
@@ -26,18 +31,31 @@ function signatureOf(message: Message): string {
 
 function errorForMessage(
   message: Message,
-  error: MessageDecryptionError
+  error: MessageDecryptionError,
+  keyUserId?: string
 ): DisplayMessage {
-  return { ...message, content: "", decryptionError: error };
+  return {
+    ...message,
+    content: "",
+    decryptionError: error,
+    keyChangedUserId: keyUserId,
+  };
 }
 
 export function entryFor(
   message: Message,
   text: string | null,
   error?: MessageDecryptionError,
-  keyId = ""
+  keyId = "",
+  keyUserId?: string
 ): DecryptedEntry {
-  return { text, error, signature: signatureOf(message), keyId };
+  return {
+    text,
+    error,
+    signature: signatureOf(message),
+    keyId,
+    keyUserId,
+  };
 }
 
 export function pendingMessages(
@@ -86,7 +104,9 @@ function toDisplayMessage(
     return hasKeys ? null : errorForMessage(message, "keys-unavailable");
   }
 
-  if (entry.error) return errorForMessage(message, entry.error);
+  if (entry.error) {
+    return errorForMessage(message, entry.error, entry.keyUserId);
+  }
   if (entry.text === null) return errorForMessage(message, "failed");
   return { ...message, content: entry.text };
 }

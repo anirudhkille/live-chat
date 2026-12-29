@@ -41,6 +41,10 @@ export const sendMessageSchema = z
       .max(10, "At most 10 attachments are allowed")
       .optional(),
     replyToId: cuidSchema.optional(),
+    clientMessageId: z
+      .string()
+      .regex(/^[A-Za-z0-9_-]{8,64}$/, "clientMessageId is invalid")
+      .optional(),
   })
   .refine(
     (data) =>

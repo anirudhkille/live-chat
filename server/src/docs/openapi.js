@@ -256,7 +256,7 @@ export const openApiSpec = {
           "Opaque end-to-end encryption metadata. Known fields are listed; extra fields are allowed.",
         additionalProperties: true,
         properties: {
-          version: { type: "integer", example: 1 },
+          version: { type: "integer", example: 2 },
           iv: { type: "string" },
           mode: { type: "string", example: "group" },
           entries: {

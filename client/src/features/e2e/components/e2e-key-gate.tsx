@@ -115,6 +115,7 @@ export function E2EKeyGate() {
 
   const provisioningRef = useRef(false);
   const retryingRef = useRef(false);
+  const autoRestoreRef = useRef(false);
   const lastUserIdRef = useRef(userId);
 
   // A new account must get its own auto-provision attempt.
@@ -123,7 +124,27 @@ export function E2EKeyGate() {
     lastUserIdRef.current = userId;
     provisioningRef.current = false;
     retryingRef.current = false;
+    autoRestoreRef.current = false;
   }, [userId]);
+
+  // On a new device the server already holds a passkey recovery blob. Restore
+  // straight away so the user doesn't have to hunt for a button. One attempt per
+  // account; if the passkey prompt is dismissed the banner remains as fallback.
+  const recoveryBlob = userKey?.recoveryBlob;
+  const canAutoRestore =
+    Boolean(userKey?.hasKey) &&
+    !keys &&
+    !keysLoading &&
+    !userKeyLoading &&
+    isPasskeyRecoveryBlob(recoveryBlob);
+  const { restoreWithPasskey } = identity;
+
+  useEffect(() => {
+    if (!canAutoRestore || autoRestoreRef.current) return;
+    if (!isPasskeyRecoveryBlob(recoveryBlob)) return;
+    autoRestoreRef.current = true;
+    restoreWithPasskey(recoveryBlob).catch(() => {});
+  }, [canAutoRestore, recoveryBlob, restoreWithPasskey]);
 
   useEffect(() => {
     if (userKeyLoading || keysLoading) return;

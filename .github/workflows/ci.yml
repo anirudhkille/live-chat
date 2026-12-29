@@ -35,7 +35,7 @@ jobs:
       run:
         working-directory: server
     env:
-      NODE_ENV: test
+      NODE_ENV: development
       PORT: 8080
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/livechat_test
       ALLOWED_ORIGINS: http://localhost:3000
@@ -67,7 +67,7 @@ jobs:
           cache-dependency-path: server/package-lock.json
       - run: npm ci
       - run: npx prisma generate
-      - run: npx prisma db push --skip-generate
+      - run: npx prisma db push --accept-data-loss
       - run: npm run lint
       - run: npm test
       - name: Docker build

@@ -1,11 +1,48 @@
 "use client";
 
+import { useState } from "react";
 import { CornerUpRight, CheckCheck } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { formatMessageTime } from "@/lib/datetime";
+import { acceptPeerKey } from "@/lib/crypto/peer-pins";
+import { useAuthStore } from "@/store/auth-store";
 import type { Attachment, ReplyTo } from "@/types/api";
 import type { DisplayMessage } from "@/features/e2e/hooks/useDecryptedMessages";
+import { usePeerPublicKey } from "@/features/e2e/hooks/usePeerPublicKey";
+import { formatFingerprint } from "@/features/e2e/lib/fingerprint";
+
+function KeyChangedAction({ senderId }: { senderId: string }) {
+  const viewerId = useAuthStore((s) => s.user?.id ?? null);
+  const { data: publicKey } = usePeerPublicKey(senderId);
+  const [accepted, setAccepted] = useState(false);
+
+  if (!viewerId || viewerId === senderId || !publicKey || accepted) return null;
+
+  return (
+    <div className="border-warning/40 bg-warning/10 mt-2 space-y-1.5 rounded-lg border p-2 text-[12px]">
+      <p className="font-medium">New fingerprint</p>
+      <p className="font-mono break-all opacity-80">
+        {formatFingerprint(publicKey)}
+      </p>
+      <p className="opacity-80">
+        Only trust it after confirming this fingerprint with the sender in
+        person or on a call.
+      </p>
+      <button
+        type="button"
+        className="bg-warning/25 text-foreground hover:bg-warning/35 mt-0.5 rounded-md px-2.5 py-1 font-medium"
+        onClick={() => {
+          void acceptPeerKey(viewerId, senderId, publicKey).then(() =>
+            setAccepted(true)
+          );
+        }}
+      >
+        Trust this new key
+      </button>
+    </div>
+  );
+}
 
 function ReadReceipt({ readAt }: { readAt: string | null }) {
   if (!readAt) return null;
@@ -118,9 +155,17 @@ function MessageContent({
         <p className="text-[13px] leading-relaxed italic opacity-70">
           {message.decryptionError === "keys-unavailable"
             ? "Encryption keys unavailable"
-            : "Unable to decrypt"}
+            : message.decryptionError === "key-changed"
+              ? "Sender's encryption key changed. Verify it before trusting this message."
+              : "Unable to decrypt"}
         </p>
-      ) : message.content ? (
+      ) : null}
+      {message.decryptionError === "key-changed" ? (
+        <KeyChangedAction
+          senderId={message.keyChangedUserId ?? message.senderId}
+        />
+      ) : null}
+      {!message.decryptionError && message.content ? (
         <p className="leading-relaxed break-words whitespace-pre-wrap">
           {message.content}
         </p>

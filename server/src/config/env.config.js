@@ -9,7 +9,7 @@ const envSchema = z
     NODE_ENV: z.enum(["development", "production"]).default("development"),
     PORT: z.coerce.number().default(8080),
     DATABASE_URL: z.string(),
-    ALLOWED_ORIGNS: z
+    ALLOWED_ORIGINS: z
       .string()
       .transform((value) => value.split(",").map((origin) => origin.trim())),
     REDIS_URL: z.string().default("redis://localhost:6379"),

@@ -1,11 +1,11 @@
 import { describe, it, expect } from "vitest";
-import { isPasskeyRecoveryBlob, isPassphraseRecoveryBlob } from "./recovery";
+import { isLegacyRecoveryBlob, isPasskeyRecoveryBlob } from "./recovery";
 import { makeConversationKeys } from "./identity";
 
 describe("recovery", () => {
-  it("identifies passphrase and passkey blobs", () => {
+  it("identifies legacy and passkey blobs", () => {
     const keys = makeConversationKeys();
-    const passphraseBlob = {
+    const legacyBlob = {
       version: 1,
       iterations: 100000,
       salt: "salt",
@@ -21,9 +21,9 @@ describe("recovery", () => {
       publicKey: keys.publicKey,
     };
 
-    expect(isPassphraseRecoveryBlob(passphraseBlob)).toBe(true);
-    expect(isPasskeyRecoveryBlob(passphraseBlob)).toBe(false);
+    expect(isLegacyRecoveryBlob(legacyBlob)).toBe(true);
+    expect(isPasskeyRecoveryBlob(legacyBlob)).toBe(false);
     expect(isPasskeyRecoveryBlob(passkeyBlob)).toBe(true);
-    expect(isPassphraseRecoveryBlob(passkeyBlob)).toBe(false);
+    expect(isLegacyRecoveryBlob(passkeyBlob)).toBe(false);
   });
 });

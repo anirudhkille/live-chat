@@ -4,15 +4,6 @@ export type RecoveryPayload = {
   publicKey: string;
 };
 
-export type PassphraseRecoveryBlob = {
-  version: number;
-  method?: "passphrase";
-  iterations: number;
-  salt: string;
-  data: string;
-  publicKey: string;
-};
-
 export type PasskeyRecoveryBlob = {
   version: number;
   method: "passkey-prf";
@@ -43,9 +34,9 @@ export function isPasskeyRecoveryBlob(
   );
 }
 
-export function isPassphraseRecoveryBlob(
-  blob: unknown
-): blob is PassphraseRecoveryBlob {
+// Passphrase recovery was removed. Blobs stored by it are detected only so the
+// UI can tell the user to enable passkey recovery instead.
+export function isLegacyRecoveryBlob(blob: unknown): boolean {
   if (!blob || typeof blob !== "object") {
     return false;
   }
