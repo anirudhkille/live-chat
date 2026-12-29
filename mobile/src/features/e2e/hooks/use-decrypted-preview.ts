@@ -66,6 +66,7 @@ export function useDecryptedPreview({ message, peerId }: DecryptedPreviewArgs) {
           return await decryptGroupMessage({
             privateKey: keys.privateKey,
             conversationId: message.conversationId,
+            senderId: message.senderId,
             senderPublicKey,
             recipientId: currentUserId,
             cipherMeta: message.cipherMeta,
@@ -82,6 +83,10 @@ export function useDecryptedPreview({ message, peerId }: DecryptedPreviewArgs) {
           conversationKey,
           message.content,
           message.cipherMeta,
+          {
+            conversationId: message.conversationId,
+            senderId: message.senderId,
+          },
         );
       } catch {
         return null;

@@ -8,7 +8,8 @@ import {
 import { deriveConversationKey } from "./conversationKey";
 import type { CipherMeta, CipherMetaEntry } from "@/types/api";
 
-const VERSION = 1;
+const VERSION = 2;
+const LEGACY_VERSION = 1;
 
 export type EncryptedMessage = {
   content: string;
@@ -28,18 +29,52 @@ export type GroupEncryptedMessage = {
   cipherMeta: GroupCipherMeta;
 };
 
+export type DirectContext = {
+  conversationId: string;
+  senderId: string;
+};
+
+/**
+ * Additional authenticated data binds each ciphertext to the conversation,
+ * mode, sender and (for group entries) recipient. The pairwise key is
+ * symmetric, so without this the server could replay A->B ciphertext as B->A
+ * or move it into another conversation.
+ */
+function directAad({ conversationId, senderId }: DirectContext): string {
+  return JSON.stringify(["chat:v2", conversationId, "direct", senderId]);
+}
+
+function groupAad(
+  conversationId: string,
+  senderId: string,
+  recipientId: string
+): string {
+  return JSON.stringify([
+    "chat:v2",
+    conversationId,
+    "group",
+    senderId,
+    recipientId,
+  ]);
+}
+
 /**
  * Encrypt plaintext message content with AES-256-GCM using the per-conversation
- * key and a fresh random IV. Returns the base64 ciphertext plus non-secret
- * metadata (version, iv) that can be stored and relayed by the server.
+ * key, a fresh random IV, and the message context as additional data.
  */
 export async function encryptMessage(
   conversationKey: Uint8Array,
-  plaintext: string
+  plaintext: string,
+  context: DirectContext
 ): Promise<EncryptedMessage> {
   const content = plaintext ?? "";
   const iv = randomBytes(12);
-  const ciphertext = await aesEncrypt(conversationKey, content, iv);
+  const ciphertext = await aesEncrypt(
+    conversationKey,
+    content,
+    iv,
+    directAad(context)
+  );
   return {
     content: bytesToBase64(ciphertext),
     cipherMeta: {
@@ -69,6 +104,7 @@ function resolveRequiredIds(args: GroupMessageArgs): string[] {
  */
 async function encryptRecipientEntry(
   args: GroupMessageArgs,
+  recipientId: string,
   publicKey: string
 ): Promise<GroupCipherEntry | null> {
   const conversationKey = deriveConversationKey({
@@ -76,10 +112,16 @@ async function encryptRecipientEntry(
     peerPublicKey: publicKey,
     conversationId: args.conversationId,
   });
-  const encrypted = await encryptMessage(conversationKey, args.plaintext ?? "");
-  const iv = encrypted.cipherMeta.iv;
-  if (typeof iv !== "string" || !encrypted.content) return null;
-  return { iv, content: encrypted.content };
+  const iv = randomBytes(12);
+  const ciphertext = await aesEncrypt(
+    conversationKey,
+    args.plaintext ?? "",
+    iv,
+    groupAad(args.conversationId, args.currentUserId, recipientId)
+  );
+  const content = bytesToBase64(ciphertext);
+  if (!content) return null;
+  return { iv: bytesToBase64(iv), content };
 }
 
 async function encryptRecipientEntries(
@@ -91,7 +133,7 @@ async function encryptRecipientEntries(
     if (!userId || !publicKey) continue;
 
     try {
-      const entry = await encryptRecipientEntry(args, publicKey);
+      const entry = await encryptRecipientEntry(args, userId, publicKey);
       if (entry) entries[userId] = entry;
     } catch {
       // A malformed recipient key must not produce a partial envelope.
@@ -149,6 +191,7 @@ export async function encryptGroupMessage(
 export async function decryptGroupMessage(args: {
   privateKey: string;
   conversationId: string;
+  senderId: string;
   senderPublicKey: string;
   recipientId: string;
   cipherMeta: CipherMeta | null | undefined;
@@ -156,7 +199,7 @@ export async function decryptGroupMessage(args: {
   const cipherMeta = args.cipherMeta;
   if (
     !cipherMeta ||
-    cipherMeta.version !== VERSION ||
+    (cipherMeta.version !== VERSION && cipherMeta.version !== LEGACY_VERSION) ||
     cipherMeta.mode !== "group"
   ) {
     return null;
@@ -177,10 +220,15 @@ export async function decryptGroupMessage(args: {
       peerPublicKey: args.senderPublicKey,
       conversationId: args.conversationId,
     });
+    const aad =
+      cipherMeta.version === VERSION
+        ? groupAad(args.conversationId, args.senderId, args.recipientId)
+        : undefined;
     return await aesDecrypt(
       conversationKey,
       base64ToBytes(entry.content),
-      base64ToBytes(entry.iv)
+      base64ToBytes(entry.iv),
+      aad
     );
   } catch {
     return null;
@@ -189,20 +237,32 @@ export async function decryptGroupMessage(args: {
 
 /**
  * Decrypt message content. Returns plaintext, or null when the message can't
- * be decrypted (missing/legacy metadata, wrong key, or deleted content).
+ * be decrypted (missing/unknown metadata, wrong key, tampered context, or
+ * deleted content). Version 1 messages predate additional data and are
+ * accepted without it for backward compatibility.
  */
 export async function decryptMessage(
   conversationKey: Uint8Array | null,
   content: string | null,
-  cipherMeta: CipherMeta | null
+  cipherMeta: CipherMeta | null,
+  context: DirectContext
 ): Promise<string | null> {
   if (!conversationKey || !content) return null;
-  if (!cipherMeta || cipherMeta.version !== VERSION) return null;
+  if (!cipherMeta || cipherMeta.mode === "group") return null;
+  if (cipherMeta.version !== VERSION && cipherMeta.version !== LEGACY_VERSION) {
+    return null;
+  }
   const iv = cipherMeta.iv;
   if (typeof iv !== "string") return null;
   try {
     const ciphertext = base64ToBytes(content);
-    return await aesDecrypt(conversationKey, ciphertext, base64ToBytes(iv));
+    const aad = cipherMeta.version === VERSION ? directAad(context) : undefined;
+    return await aesDecrypt(
+      conversationKey,
+      ciphertext,
+      base64ToBytes(iv),
+      aad
+    );
   } catch {
     return null;
   }

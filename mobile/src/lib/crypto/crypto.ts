@@ -92,14 +92,18 @@ export function aesEncrypt(
   key: Uint8Array,
   plaintext: string,
   iv: Uint8Array,
+  additionalData?: string,
 ): Uint8Array {
-  return gcm(key, iv).encrypt(utf8ToBytes(plaintext));
+  const aad = additionalData ? utf8ToBytes(additionalData) : undefined;
+  return gcm(key, iv, aad).encrypt(utf8ToBytes(plaintext));
 }
 
 export function aesDecrypt(
   key: Uint8Array,
   ciphertext: Uint8Array,
   iv: Uint8Array,
+  additionalData?: string,
 ): string {
-  return bytesToUtf8(gcm(key, iv).decrypt(ciphertext));
+  const aad = additionalData ? utf8ToBytes(additionalData) : undefined;
+  return bytesToUtf8(gcm(key, iv, aad).decrypt(ciphertext));
 }

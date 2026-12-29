@@ -106,6 +106,7 @@ export type SendMessageParams = {
   attachmentIds?: string[];
   replyToId?: string;
   cipherMeta?: Record<string, unknown> | null;
+  clientMessageId?: string;
 };
 
 export async function sendMessage({
@@ -114,6 +115,7 @@ export async function sendMessage({
   attachmentIds,
   replyToId,
   cipherMeta,
+  clientMessageId,
 }: SendMessageParams): Promise<ApiResponse<Message>> {
   const response = await api.post<ApiResponse<Message>>(
     `/message/${conversationId}`,
@@ -122,6 +124,7 @@ export async function sendMessage({
       ...(cipherMeta ? { cipherMeta } : {}),
       ...(attachmentIds?.length ? { attachmentIds } : {}),
       ...(replyToId ? { replyToId } : {}),
+      ...(clientMessageId ? { clientMessageId } : {}),
     }
   );
   return response.data;

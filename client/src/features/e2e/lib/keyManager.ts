@@ -4,7 +4,7 @@ import {
   type IdentityKeys,
 } from "@/lib/crypto/identity";
 import { createPasskeyRecovery, type PasskeyUser } from "@/lib/crypto/passkey";
-import { dbGet, dbSet } from "@/lib/crypto/storage";
+import { dbGetSecure, dbSetSecure } from "@/lib/crypto/storage";
 
 const IDENTITY_KEY_PREFIX = "identity-keys";
 const IDENTITY_MARKER_PREFIX = "live-chat.keys-initialized";
@@ -70,7 +70,7 @@ export async function loadIdentityKeys(
 
   const cached = identityCache.get(userId);
   const stored =
-    cached ?? (await dbGet<IdentityKeys>(identityStorageKey(userId)));
+    cached ?? (await dbGetSecure<IdentityKeys>(identityStorageKey(userId)));
   const keys = validateIdentityKeys(stored, expectedPublicKey);
 
   if (!keys) {
@@ -90,7 +90,7 @@ export async function saveIdentityKeys(
   if (!userId) throw new Error("A user id is required to store keys");
   const validated = validateIdentityKeys(keys);
   if (!validated) throw new Error("Refusing to store an invalid key bundle");
-  await dbSet(identityStorageKey(userId), validated);
+  await dbSetSecure(identityStorageKey(userId), validated);
   identityCache.set(userId, validated);
   markIdentityInitialized(userId);
 }

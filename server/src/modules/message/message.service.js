@@ -164,6 +164,7 @@ export const sendMessage = async ({
   cipherMeta,
   attachmentIds,
   replyToId,
+  clientMessageId,
 }) => {
   await assertParticipant(conversationId, senderId);
   const uniqueAttachmentIds = await assertValidAttachments(
@@ -172,19 +173,22 @@ export const sendMessage = async ({
   );
   await assertReplyTarget(conversationId, replyToId);
 
-  const message = await messageRepository.sendMessage({
+  const { message, created } = await messageRepository.sendMessage({
     senderId,
     conversationId,
     content,
     cipherMeta,
     attachmentIds: uniqueAttachmentIds,
     replyToId,
+    clientMessageId,
   });
 
   const response = {
     ...toMessageResponse(message),
     conversationId,
   };
+
+  if (!created) return response;
 
   const isAudio =
     (message.attachments?.length ?? 0) > 0 &&

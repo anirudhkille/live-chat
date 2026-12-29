@@ -2,6 +2,10 @@ import { useEffect, useMemo, useState } from "react";
 
 import { deriveConversationKey } from "@/lib/crypto/conversation-key";
 import { decryptGroupMessage, decryptMessage } from "@/lib/crypto/messaging";
+import {
+  checkPeerKey,
+  onPeerPinsChanged,
+} from "@/lib/crypto/peer-pins";
 import { useAuthStore } from "@/store/auth-store";
 import type { Message } from "@/types/api";
 
@@ -9,11 +13,15 @@ import { useE2EIdentity } from "./use-e2e-identity";
 import { usePeerPublicKey, usePeerPublicKeys } from "./use-peer-public-key";
 
 export const DECRYPTION_PENDING_TEXT = "Decrypting…";
+export const KEY_CHANGED_TEXT =
+  "Sender's encryption key changed. Verify it before trusting this message.";
 
-export type MessageDecryptionState = "pending" | "failed";
+export type MessageDecryptionState = "pending" | "failed" | "key-changed";
 
 export type DisplayMessage = Message & {
   decryptionState?: MessageDecryptionState;
+  keyChangedUserId?: string;
+  keyChangedPublicKey?: string;
 };
 
 const EMPTY_IDS: string[] = [];
@@ -21,6 +29,9 @@ const EMPTY_IDS: string[] = [];
 type DecryptedEntry = {
   plaintext: string | null;
   fingerprint: string;
+  keyChanged?: boolean;
+  keyUserId?: string;
+  keyPublicKey?: string;
 };
 
 function getCipherFingerprint(message: Message) {
@@ -87,6 +98,9 @@ export function useDecryptedMessages(args: {
     }
   }, [conversationId, keys, peerPublicKey]);
 
+  const [pinRevision, setPinRevision] = useState(0);
+  useEffect(() => onPeerPinsChanged(() => setPinRevision((n) => n + 1)), []);
+
   useEffect(() => {
     if (!keys || !conversationId) return;
 
@@ -120,18 +134,49 @@ export function useDecryptedMessages(args: {
           // this effect can retry once the key arrives.
           if (!senderPublicKey) continue;
 
+          if (
+            message.senderId !== currentUserId &&
+            (await checkPeerKey(currentUserId, message.senderId, senderPublicKey)) ===
+              "changed"
+          ) {
+            results[message.id] = {
+              fingerprint,
+              plaintext: null,
+              keyChanged: true,
+              keyUserId: message.senderId,
+              keyPublicKey: senderPublicKey,
+            };
+            continue;
+          }
+
           results[message.id] = {
             fingerprint,
             plaintext: await decryptGroupMessage({
               privateKey: keys.privateKey,
               conversationId,
+              senderId: message.senderId,
               senderPublicKey,
               recipientId: currentUserId,
               cipherMeta,
             }),
           };
         } else {
-          if (!conversationKey) continue;
+          if (!conversationKey || !peerId || !peerPublicKey) continue;
+
+          if (
+            currentUserId &&
+            (await checkPeerKey(currentUserId, peerId, peerPublicKey)) ===
+              "changed"
+          ) {
+            results[message.id] = {
+              fingerprint,
+              plaintext: null,
+              keyChanged: true,
+              keyUserId: peerId,
+              keyPublicKey: peerPublicKey,
+            };
+            continue;
+          }
 
           results[message.id] = {
             fingerprint,
@@ -139,6 +184,7 @@ export function useDecryptedMessages(args: {
               conversationKey,
               message.content,
               cipherMeta,
+              { conversationId, senderId: message.senderId },
             ),
           };
         }
@@ -160,6 +206,9 @@ export function useDecryptedMessages(args: {
     conversationId,
     currentUserId,
     groupPublicKeys,
+    peerId,
+    peerPublicKey,
+    pinRevision,
   ]);
 
   const groupKeysPreparing =
@@ -204,6 +253,15 @@ export function useDecryptedMessages(args: {
         }
 
         if (plaintext === null) {
+          if (decryptedEntry?.keyChanged) {
+            return {
+              ...message,
+              content: "",
+              decryptionState: "key-changed",
+              keyChangedUserId: decryptedEntry.keyUserId,
+              keyChangedPublicKey: decryptedEntry.keyPublicKey,
+            };
+          }
           return { ...message, content: "", decryptionState: "failed" };
         }
 

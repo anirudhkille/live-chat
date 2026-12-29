@@ -49,10 +49,18 @@ import {
   conversationApi,
   messageApi,
 } from "@/features/conversations/api/conversation-api";
+import {
+  enqueueMessage,
+  isNetworkFailure,
+} from "@/features/conversations/lib/outbox";
+import { randomUUID } from "expo-crypto";
 import { UserAvatar } from "@/features/groups/components/user-avatar";
 import { useUserPreferences } from "@/features/users/hooks/use-user-preferences";
+import { acceptPeerKey } from "@/lib/crypto/peer-pins";
+import { formatFingerprint } from "@/features/e2e/lib/fingerprint";
 import {
   DECRYPTION_PENDING_TEXT,
+  KEY_CHANGED_TEXT,
   useDecryptedMessages,
   type DisplayMessage,
 } from "@/features/e2e/hooks/use-decrypted-messages";
@@ -741,11 +749,13 @@ export default function ChatScreen() {
       cipherMeta?: CipherMeta;
       replyToId?: string;
       attachmentIds?: string[];
+      clientMessageId: string;
     }) =>
       messageApi.send(id!, input.content, {
         cipherMeta: input.cipherMeta,
         replyToId: input.replyToId,
         attachmentIds: input.attachmentIds,
+        clientMessageId: input.clientMessageId,
       }),
     onSuccess: (message) => {
       addMessageToCache(message);
@@ -755,7 +765,23 @@ export default function ChatScreen() {
       setPendingAttachments([]);
       setComposerError(null);
     },
-    onError: (error) => {
+    onError: (error, input) => {
+      if (isNetworkFailure(error)) {
+        void enqueueMessage({
+          conversationId: id!,
+          content: input.content,
+          cipherMeta: input.cipherMeta,
+          replyToId: input.replyToId,
+          attachmentIds: input.attachmentIds,
+          clientMessageId: input.clientMessageId,
+        }).then(() => {
+          setText("");
+          setReplyTo(null);
+          setPendingAttachments([]);
+          setComposerError(null);
+        });
+        return;
+      }
       setComposerError(
         getApiErrorMessage(error, "Message not sent. Please try again."),
       );
@@ -1185,7 +1211,14 @@ export default function ChatScreen() {
         conversationId: id,
       });
 
-    return encryptMessage(key, plaintext);
+    if (!currentUserId) {
+      throw new Error("You must be signed in to send encrypted messages.");
+    }
+
+    return encryptMessage(key, plaintext, {
+      conversationId: id,
+      senderId: currentUserId,
+    });
   };
 
   const handleSend = async () => {
@@ -1274,6 +1307,7 @@ export default function ChatScreen() {
         cipherMeta,
         replyToId: replyTo?.id,
         attachmentIds,
+        clientMessageId: randomUUID(),
       });
     } catch (error) {
       setComposerError(
@@ -1392,7 +1426,9 @@ export default function ChatScreen() {
     const messageText =
       item.decryptionState === "pending"
         ? DECRYPTION_PENDING_TEXT
-        : item.content;
+        : item.decryptionState === "key-changed"
+          ? KEY_CHANGED_TEXT
+          : item.content;
 
     return (
       <View style={[styles.messageRow, own && styles.messageRowOwn]}>
@@ -1495,6 +1531,36 @@ export default function ChatScreen() {
               >
                 {item.deletedAt ? "This message was deleted" : messageText}
               </Text>
+            ) : null}
+
+            {item.decryptionState === "key-changed" &&
+            currentUserId &&
+            item.keyChangedUserId &&
+            item.keyChangedPublicKey ? (
+              <View style={styles.keyChangedBox}>
+                <Text style={styles.keyChangedTitle}>New fingerprint</Text>
+                <Text style={styles.keyChangedFingerprint}>
+                  {formatFingerprint(item.keyChangedPublicKey) ?? "Unavailable"}
+                </Text>
+                <Text style={styles.keyChangedHint}>
+                  Only trust it after confirming this fingerprint with the sender
+                  in person or on a call.
+                </Text>
+                <TouchableOpacity
+                  onPress={() => {
+                    void acceptPeerKey(
+                      currentUserId,
+                      item.keyChangedUserId!,
+                      item.keyChangedPublicKey!,
+                    );
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel="Trust this new key"
+                  style={styles.trustKeyButton}
+                >
+                  <Text style={styles.trustKeyText}>Trust this new key</Text>
+                </TouchableOpacity>
+              </View>
             ) : null}
 
             <View style={styles.metaRow}>
@@ -1922,6 +1988,30 @@ const createStyles = (palette: Palette) =>
     contentOwn: { color: palette.primaryText },
     deletedContent: { fontStyle: "italic" },
     decryptionPlaceholder: { fontStyle: "italic" },
+    keyChangedBox: {
+      marginTop: 8,
+      padding: 10,
+      gap: 4,
+      borderRadius: 10,
+      borderWidth: 1,
+      borderColor: palette.danger,
+    },
+    keyChangedTitle: { color: palette.danger, fontSize: 13, fontWeight: "600" },
+    keyChangedFingerprint: {
+      color: palette.text,
+      fontFamily: "monospace",
+      fontSize: 13,
+    },
+    keyChangedHint: { color: palette.textMuted, fontSize: 12, lineHeight: 17 },
+    trustKeyButton: {
+      marginTop: 6,
+      alignSelf: "flex-start",
+      paddingVertical: 6,
+      paddingHorizontal: 10,
+      borderRadius: 8,
+      backgroundColor: palette.danger,
+    },
+    trustKeyText: { color: palette.primaryText, fontSize: 13, fontWeight: "600" },
     attachments: { gap: 6 },
     attachmentImage: {
       borderRadius: 12,

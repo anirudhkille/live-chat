@@ -5,7 +5,7 @@ import { Ionicons } from "@expo/vector-icons";
 
 import { useE2EIdentity } from "@/features/e2e/hooks/use-e2e-identity";
 import { isPasskeyRecoverySupported } from "@/lib/crypto/passkey";
-import { isPassphraseRecoveryBlob } from "@/lib/crypto/recovery";
+import { isLegacyRecoveryBlob } from "@/lib/crypto/recovery";
 import { useAppTheme } from "@/theme/use-app-theme";
 
 export function E2ERecoveryPanel() {
@@ -28,7 +28,7 @@ export function E2ERecoveryPanel() {
   const needsRestore = status === "server-key-missing-local";
   const needsSetup = status === "ready" && !recoveryAvailable;
   const isEnabled = status === "ready" && recoveryAvailable;
-  const hasLegacyPassphrase = isPassphraseRecoveryBlob(recoveryBlob);
+  const hasLegacyPassphrase = isLegacyRecoveryBlob(recoveryBlob);
   const passkeySupported = isPasskeyRecoverySupported();
 
   if (!needsRestore && !needsSetup && !isEnabled) return null;

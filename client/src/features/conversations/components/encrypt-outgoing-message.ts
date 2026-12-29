@@ -55,14 +55,19 @@ export async function encryptOutgoingMessage({
     };
   }
 
-  if (!peerPublicKey) return { ok: false, reason: "keys-unavailable" };
+  if (!peerPublicKey || !currentUserId) {
+    return { ok: false, reason: "keys-unavailable" };
+  }
 
   const conversationKey = deriveConversationKey({
     privateKey: keys.privateKey,
     peerPublicKey,
     conversationId,
   });
-  const encrypted = await encryptMessage(conversationKey, plaintext);
+  const encrypted = await encryptMessage(conversationKey, plaintext, {
+    conversationId,
+    senderId: currentUserId,
+  });
 
   return {
     ok: true,

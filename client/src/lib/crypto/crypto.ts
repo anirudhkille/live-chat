@@ -46,11 +46,18 @@ export async function importAesKey(keyBytes: Uint8Array): Promise<CryptoKey> {
 export async function aesEncrypt(
   key: Uint8Array,
   plaintext: string,
-  iv: Uint8Array
+  iv: Uint8Array,
+  additionalData?: string
 ): Promise<Uint8Array> {
   const cryptoKey = await importAesKey(key);
   const cipher = await crypto.subtle.encrypt(
-    { name: "AES-GCM", iv: iv as BufferSource },
+    {
+      name: "AES-GCM",
+      iv: iv as BufferSource,
+      additionalData: additionalData
+        ? (encoder.encode(additionalData) as BufferSource)
+        : undefined,
+    },
     cryptoKey,
     encoder.encode(plaintext) as BufferSource
   );
@@ -60,11 +67,18 @@ export async function aesEncrypt(
 export async function aesDecrypt(
   key: Uint8Array,
   ciphertext: Uint8Array,
-  iv: Uint8Array
+  iv: Uint8Array,
+  additionalData?: string
 ): Promise<string> {
   const cryptoKey = await importAesKey(key);
   const plain = await crypto.subtle.decrypt(
-    { name: "AES-GCM", iv: iv as BufferSource },
+    {
+      name: "AES-GCM",
+      iv: iv as BufferSource,
+      additionalData: additionalData
+        ? (encoder.encode(additionalData) as BufferSource)
+        : undefined,
+    },
     cryptoKey,
     ciphertext as BufferSource
   );

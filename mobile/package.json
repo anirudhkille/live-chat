@@ -9,7 +9,9 @@
     "@noble/hashes": "^2.4.0",
     "@react-native-async-storage/async-storage": "2.2.0",
     "@react-native-google-signin/google-signin": "^17.0.0",
+    "@tanstack/query-async-storage-persister": "^5.109.0",
     "@tanstack/react-query": "^5.108.2",
+    "@tanstack/react-query-persist-client": "^5.109.0",
     "axios": "^1.21.1",
     "expo": "~58.1.4",
     "expo-audio": "~58.0.12",
@@ -39,6 +41,8 @@
   },
   "devDependencies": {
     "@types/react": "~19.3.0",
+    "eslint": "^9.0.0",
+    "eslint-config-expo": "~58.0.4",
     "oxlint": "^1.94.0",
     "prettier": "^3.10.1",
     "typescript": "~6.0.3"

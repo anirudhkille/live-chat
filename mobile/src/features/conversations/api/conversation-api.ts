@@ -125,6 +125,7 @@ export const messageApi = {
       attachmentIds?: string[];
       replyToId?: string;
       cipherMeta?: Record<string, unknown> | null;
+      clientMessageId?: string;
     },
   ) => {
     const { data } = await api.post<ApiResponse<Message>>(
@@ -136,6 +137,9 @@ export const messageApi = {
           ? { attachmentIds: opts.attachmentIds }
           : {}),
         ...(opts?.replyToId ? { replyToId: opts.replyToId } : {}),
+        ...(opts?.clientMessageId
+          ? { clientMessageId: opts.clientMessageId }
+          : {}),
       },
     );
     return data.data;

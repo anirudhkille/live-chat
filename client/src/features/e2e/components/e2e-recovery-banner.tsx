@@ -13,7 +13,13 @@ type E2ERecoveryBannerProps = {
   error: Error | null;
 };
 
-function RecoveryDescription({ mode }: { mode: Mode }) {
+function RecoveryDescription({
+  mode,
+  passkeyMode,
+}: {
+  mode: Mode;
+  passkeyMode: boolean;
+}) {
   if (mode === "reset") {
     return (
       <>
@@ -32,8 +38,9 @@ function RecoveryDescription({ mode }: { mode: Mode }) {
     <>
       <p className="text-sm font-medium">Restore encryption keys</p>
       <p className="text-muted-foreground text-xs">
-        Use the passkey saved on this device to unlock encrypted messages. No
-        passphrase needed.
+        {passkeyMode
+          ? "Use your passkey to unlock encrypted messages. No passphrase needed."
+          : "No passkey is saved for this account. Reset keys to start fresh."}
       </p>
     </>
   );
@@ -42,7 +49,6 @@ function RecoveryDescription({ mode }: { mode: Mode }) {
 function RecoveryActions({
   mode,
   passkeyMode,
-  canRestoreWithPasskey,
   isPending,
   showResetConfirm,
   onRestorePasskey,
@@ -51,7 +57,6 @@ function RecoveryActions({
 }: {
   mode: Mode;
   passkeyMode: boolean;
-  canRestoreWithPasskey: boolean;
   isPending: boolean;
   showResetConfirm: boolean;
   onRestorePasskey?: () => void;
@@ -93,16 +98,14 @@ function RecoveryActions({
                 ? "Confirm reset"
                 : "Reset keys"}
           </Button>
-          {canRestoreWithPasskey ? (
-            <Button
-              type="button"
-              variant="outline"
-              disabled={isPending}
-              onClick={() => onSwitchMode("restore")}
-            >
-              Back
-            </Button>
-          ) : null}
+          <Button
+            type="button"
+            variant="outline"
+            disabled={isPending}
+            onClick={() => onSwitchMode("restore")}
+          >
+            Back
+          </Button>
         </>
       )}
     </div>
@@ -137,24 +140,17 @@ export function E2ERecoveryBanner({
 
   return (
     <div className="bg-secondary flex flex-col gap-2 rounded-xl p-4">
-      <RecoveryDescription mode={mode} />
+      <RecoveryDescription mode={mode} passkeyMode={passkeyMode} />
 
       <RecoveryActions
         mode={mode}
         passkeyMode={passkeyMode}
-        canRestoreWithPasskey={canRestoreWithPasskey}
         isPending={isPending}
         showResetConfirm={showResetConfirm}
         onRestorePasskey={onRestorePasskey}
         onSwitchMode={switchMode}
         onReset={handleReset}
       />
-
-      {!canRestoreWithPasskey && mode === "restore" ? (
-        <p className="text-muted-foreground mt-2 text-xs">
-          Passkey recovery is not set up for this account.
-        </p>
-      ) : null}
 
       {mode === "reset" && showResetConfirm ? (
         <p className="text-destructive mt-2 text-xs">

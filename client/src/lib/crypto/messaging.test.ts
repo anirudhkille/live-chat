@@ -8,15 +8,18 @@ import {
 import { randomBytes } from "./crypto";
 import { makeConversationKeys } from "./identity";
 
+const ctx = { conversationId: "conv-1", senderId: "alice" };
+
 describe("messaging", () => {
   it("round-trips plaintext", async () => {
     const key = randomBytes(32);
     const plaintext = "hello secret world";
-    const encrypted = await encryptMessage(key, plaintext);
+    const encrypted = await encryptMessage(key, plaintext, ctx);
     const decrypted = await decryptMessage(
       key,
       encrypted.content,
-      encrypted.cipherMeta
+      encrypted.cipherMeta,
+      ctx
     );
     expect(decrypted).toBe(plaintext);
   });
@@ -24,17 +27,42 @@ describe("messaging", () => {
   it("returns null for wrong key", async () => {
     const key = randomBytes(32);
     const wrongKey = randomBytes(32);
-    const encrypted = await encryptMessage(key, "secret");
+    const encrypted = await encryptMessage(key, "secret", ctx);
     const decrypted = await decryptMessage(
       wrongKey,
       encrypted.content,
-      encrypted.cipherMeta
+      encrypted.cipherMeta,
+      ctx
+    );
+    expect(decrypted).toBeNull();
+  });
+
+  it("returns null when the sender is relabeled", async () => {
+    const key = randomBytes(32);
+    const encrypted = await encryptMessage(key, "secret", ctx);
+    const decrypted = await decryptMessage(
+      key,
+      encrypted.content,
+      encrypted.cipherMeta,
+      { conversationId: "conv-1", senderId: "bob" }
+    );
+    expect(decrypted).toBeNull();
+  });
+
+  it("returns null when the message is moved to another conversation", async () => {
+    const key = randomBytes(32);
+    const encrypted = await encryptMessage(key, "secret", ctx);
+    const decrypted = await decryptMessage(
+      key,
+      encrypted.content,
+      encrypted.cipherMeta,
+      { conversationId: "conv-2", senderId: "alice" }
     );
     expect(decrypted).toBeNull();
   });
 
   it("returns null when cipherMeta is missing", async () => {
-    const decrypted = await decryptMessage(randomBytes(32), "abc", null);
+    const decrypted = await decryptMessage(randomBytes(32), "abc", null, ctx);
     expect(decrypted).toBeNull();
   });
 });
@@ -70,31 +98,42 @@ describe("group messaging", () => {
       encrypted!.cipherMeta.entries.alice.iv
     );
 
-    const forAlice = await decryptGroupMessage({
+    const decryptFor = (keys: { privateKey: string }, recipientId: string) =>
+      decryptGroupMessage({
+        privateKey: keys.privateKey,
+        conversationId: "conv-group",
+        senderId: "alice",
+        senderPublicKey: alice.publicKey,
+        recipientId,
+        cipherMeta: encrypted!.cipherMeta,
+      });
+
+    expect(await decryptFor(alice, "alice")).toBe(plaintext);
+    expect(await decryptFor(bob, "bob")).toBe(plaintext);
+    expect(await decryptFor(carol, "carol")).toBe(plaintext);
+  });
+
+  it("returns null when the group sender is relabeled", async () => {
+    const alice = makeConversationKeys();
+    const bob = makeConversationKeys();
+
+    const encrypted = await encryptGroupMessage({
       privateKey: alice.privateKey,
       conversationId: "conv-group",
-      senderPublicKey: alice.publicKey,
-      recipientId: "alice",
-      cipherMeta: encrypted!.cipherMeta,
+      currentUserId: "alice",
+      plaintext: "hi",
+      recipientPublicKeys: { alice: alice.publicKey, bob: bob.publicKey },
     });
-    const forBob = await decryptGroupMessage({
+
+    const relabeled = await decryptGroupMessage({
       privateKey: bob.privateKey,
       conversationId: "conv-group",
+      senderId: "carol",
       senderPublicKey: alice.publicKey,
       recipientId: "bob",
       cipherMeta: encrypted!.cipherMeta,
     });
-    const forCarol = await decryptGroupMessage({
-      privateKey: carol.privateKey,
-      conversationId: "conv-group",
-      senderPublicKey: alice.publicKey,
-      recipientId: "carol",
-      cipherMeta: encrypted!.cipherMeta,
-    });
-
-    expect(forAlice).toBe(plaintext);
-    expect(forBob).toBe(plaintext);
-    expect(forCarol).toBe(plaintext);
+    expect(relabeled).toBeNull();
   });
 
   it("returns null when a required participant key is missing", async () => {
